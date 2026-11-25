@@ -1,0 +1,148 @@
+{
+  "note": "Plain-language help shown to customers. Facts come from knowledge.json (which stays unchanged for the retrieval experiment); each item lists the passages it is based on.",
+  "groups": [
+    {
+      "id": "cost",
+      "title_zh": "运费怎么算",
+      "title_en": "How shipping costs work",
+      "items": [
+        {
+          "id": "billable",
+          "calculator": true,
+          "q_zh": "为什么收费重量和我称的不一样？",
+          "q_en": "Why is the charged weight different from what I weighed?",
+          "a_zh": "又大又轻的箱子会按体积算重量。系统比较“实际重量”和“体积重”，取较大的那个，再向上取整到 0.5 kg。",
+          "a_en": "Large, light boxes are charged by size. The higher of the actual weight and the volumetric weight is used, then rounded up to the next 0.5 kg.",
+          "example_zh": "体积重 = 长 × 宽 × 高（cm）÷ 5000。50 × 40 × 30 cm、实重 10 kg 的箱子，体积重是 12 kg，所以按 12 kg 收费。",
+          "example_en": "Volumetric weight = length × width × height (cm) ÷ 5000. A 50 × 40 × 30 cm box weighing 10 kg has a volumetric weight of 12 kg, so it is charged as 12 kg.",
+          "sources": ["weight"]
+        },
+        {
+          "id": "zone",
+          "q_zh": "寄到美国不同地方，价格一样吗？",
+          "q_en": "Does the price depend on where in the US it goes?",
+          "a_zh": "略有不同。美国西部 8 个州（加州、华盛顿、俄勒冈、内华达、亚利桑那、犹他、爱达荷、科罗拉多）属于区 1，其他地区属于区 2，区 1 稍便宜一些。系统按收件邮编自动判断。",
+          "a_en": "Slightly. Eight western states (California, Washington, Oregon, Nevada, Arizona, Utah, Idaho and Colorado) are zone 1; the rest of the US is zone 2, which costs a little more. The ZIP code decides the zone automatically.",
+          "example_zh": "10 kg 的国际经济（IE）基础运费：区 1 为 3,860 元，区 2 为 3,888 元。",
+          "example_en": "Base charge for 10 kg International Economy (IE): CNY 3,860 in zone 1, CNY 3,888 in zone 2.",
+          "details_zh": ["区 1 邮编范围：CO 80000–81699、ID 83200–83999、UT 84000–84799、AZ 85000–86599、NV 89000–89899、CA 90000–96699、OR 97000–97999、WA 98000–99499。"],
+          "details_en": ["Zone 1 ZIP ranges: CO 80000–81699, ID 83200–83999, UT 84000–84799, AZ 85000–86599, NV 89000–89899, CA 90000–96699, OR 97000–97999, WA 98000–99499."],
+          "sources": ["us-zone"]
+        },
+        {
+          "id": "extra-fees",
+          "q_zh": "除了基础运费，还可能有哪些费用？",
+          "q_en": "What can be charged on top of the base rate?",
+          "a_zh": "寄到美国每票固定有一笔 19.30 元入境处理费，估算里已经算进去了。另外几项要看具体情况，估算里不会自动加：燃油附加费（每周变）、偏远地区费或住宅派送费、关税和清关费用。",
+          "a_en": "Every US shipment has a CNY 19.30 inbound processing fee, which the estimate already includes. Other charges depend on the shipment and are not added automatically: a weekly fuel surcharge, remote-area or residential delivery fees, and duties or clearance charges.",
+          "details_zh": [
+            "住宅派送费：24 元。如果已经收了偏远地区费，就不再另收住宅费。",
+            "偏远地区费：A 档 23 元；B 档 171 元或每公斤 3.90 元，取较高者；C 档 222 元或每公斤 5.10 元，取较高者。地址属于哪一档需要向承运人确认。",
+            "燃油附加费按周调整，本工具没有当周的数字。你可以在“寄件”页的高级选项里填一个百分比试算。"
+          ],
+          "details_en": [
+            "Residential delivery: CNY 24. It is not added when a remote-area fee applies.",
+            "Remote-area fee: tier A CNY 23; tier B the higher of CNY 171 or CNY 3.90/kg; tier C the higher of CNY 222 or CNY 5.10/kg. The tier for an address must be confirmed with the carrier.",
+            "The fuel surcharge changes weekly and this tool does not have the current figure. You can try a percentage under advanced options on the Shipping page."
+          ],
+          "sources": ["inbound", "remote", "fuel"]
+        },
+        {
+          "id": "final-price",
+          "q_zh": "这里算出来的是最终价格吗？",
+          "q_en": "Is the estimate the final price?",
+          "a_zh": "不是。它根据 FedEx 2026 年公开参考价表计算，用来比较和做预算。实际价格取决于你的账户折扣、当周燃油费和地址情况，以承运人最终报价为准。",
+          "a_en": "No. It uses FedEx's published 2026 reference table and is meant for comparison and budgeting. The actual price depends on your account discount, the week's fuel surcharge and the address; the carrier's quote is final.",
+          "details_zh": ["这份参考表适用于从广东、福建以外的中国大陆地区寄出，并且需要有客户账户、在中国付款。广东和福建寄出的包裹适用另一份价表，本工具会提示人工确认。"],
+          "details_en": ["The table applies to shipments from mainland China outside Guangdong and Fujian, with a customer account paying in China. Parcels from Guangdong or Fujian use a different table, so the tool asks for review instead."],
+          "sources": ["rate-scope"]
+        }
+      ]
+    },
+    {
+      "id": "restrictions",
+      "title_zh": "哪些东西需要特别注意",
+      "title_en": "What needs special care",
+      "items": [
+        {
+          "id": "batteries",
+          "q_zh": "电池、液体能寄吗？",
+          "q_en": "Can I ship batteries or liquids?",
+          "a_zh": "不一定，要先确认物品类别、包装方式和承运条件。国际经济（IE）服务不收危险品。物品描述里出现电池或液体时，本工具不会直接报价，而是提示你先核对。",
+          "a_en": "Not automatically. The item category, packaging and service acceptance must be checked first, and International Economy (IE) does not accept dangerous goods. When the description mentions batteries or liquids, this tool asks for that check instead of quoting.",
+          "sources": ["dangerous"]
+        },
+        {
+          "id": "oversize",
+          "q_zh": "箱子很大或很重怎么办？",
+          "q_en": "What if my box is very large or heavy?",
+          "a_zh": "超过下面任意一个尺寸，就属于“非标准包裹”，会有额外操作费和最低计费重量，需要人工确认价格。收费重量超过 20.5 kg 时，也超出了本工具的价表范围。",
+          "a_en": "A parcel over any of the limits below counts as non-standard: it carries an extra handling charge and a minimum charged weight, so the price needs review. A charged weight above 20.5 kg is also outside this tool's rate table.",
+          "details_zh": ["最长边超过 121 cm", "第二长边超过 76 cm", "长度 + 围长（长 + 2×宽 + 2×高）超过 266 cm", "体积超过 169,901 cm³"],
+          "details_en": ["Longest side over 121 cm", "Second-longest side over 76 cm", "Length plus girth (length + 2×width + 2×height) over 266 cm", "Volume over 169,901 cm³"],
+          "sources": ["nonstandard", "rate-scope"]
+        }
+      ]
+    },
+    {
+      "id": "documents",
+      "title_zh": "报关文件怎么填",
+      "title_en": "Customs documents",
+      "items": [
+        {
+          "id": "invoice",
+          "q_zh": "商业发票上要写什么？",
+          "q_en": "What goes on a commercial invoice?",
+          "a_zh": "寄件人和收件人的姓名、地址、电话，以及每件货品的描述、数量、单价、金额、币种和原产地。进口人信息、HS 编码和签字也要在寄出前核对。",
+          "a_en": "Names, addresses and phone numbers of the sender and recipient, plus each item's description, quantity, unit price, amount, currency and country of origin. Importer details, HS codes and the signature also need checking before shipping.",
+          "sources": ["invoice"]
+        },
+        {
+          "id": "description",
+          "q_zh": "货品描述怎么写才算清楚？",
+          "q_en": "How detailed should the item description be?",
+          "a_zh": "写清楚“是什么、什么材质、做什么用”。不要只写“礼物”“配件”这种笼统的词，否则可能影响清关。",
+          "a_en": "Say what it is, what it is made of and what it is for. Avoid vague words like \"gifts\" or \"parts\", which can hold up customs.",
+          "example_zh": "不好：Gifts。好：Men's T-shirt, 100% cotton, for personal wear。",
+          "example_en": "Vague: Gifts. Clear: Men's T-shirt, 100% cotton, for personal wear.",
+          "details_zh": ["HS 编码需要有分类依据。本工具会保留你填的编码，但不会替你判断编码是否正确。"],
+          "details_en": ["HS codes need a classification basis. This tool keeps the code you enter but does not decide whether it is correct."],
+          "sources": ["description"]
+        },
+        {
+          "id": "packing-list",
+          "q_zh": "装箱单和发票要一致吗？",
+          "q_en": "Must the packing list match the invoice?",
+          "a_zh": "要。每种货品的名称和数量在两份文件上应该一样，发票上每行的“数量 × 单价”加起来要等于总金额。“寄件文件”页的检查会直接指出哪一行对不上。",
+          "a_en": "Yes. Each item's name and quantity should be the same on both, and the invoice lines (quantity × unit price) should add up to the total. The check on the Documents page points to the line that does not match.",
+          "sources": ["packing"]
+        }
+      ]
+    },
+    {
+      "id": "delivery",
+      "title_zh": "送达与查询",
+      "title_en": "Delivery and tracking",
+      "items": [
+        {
+          "id": "arrival",
+          "q_zh": "能保证哪天送到吗？",
+          "q_en": "Can a delivery date be guaranteed?",
+          "a_zh": "不能。价表只有价格，没有具体地址的送达日期。如果你有截止日期，需要在寄件前向承运人确认你的邮编能否按时送到。",
+          "a_en": "No. The rate table gives prices, not an arrival date for a specific address. If you have a deadline, confirm with the carrier before shipping that your ZIP code can be reached in time.",
+          "sources": ["transit"]
+        },
+        {
+          "id": "tracking",
+          "q_zh": "怎么查我的包裹到哪了？",
+          "q_en": "How do I track my parcel?",
+          "a_zh": "打开“查询物流”页，输入运单号，勾选使用 Ship24 查询，就能看到最新轨迹。每次查询会用掉 Ship24 的额度。",
+          "a_en": "Open Tracking, enter your tracking number and tick the Ship24 option to see the latest events. Each lookup uses Ship24 quota.",
+          "details_zh": ["页面上的示例单号 SHIP24_SAMPLE_DELIVERED_000 是 Ship24 官方的模拟数据，有 4 个法国的物流节点，和你的包裹无关。"],
+          "details_en": ["The sample number SHIP24_SAMPLE_DELIVERED_000 is Ship24's official synthetic shipment, with four events in France. It is not your parcel."],
+          "sources": ["tracking"]
+        }
+      ]
+    }
+  ]
+}

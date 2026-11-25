@@ -14,7 +14,7 @@ from parcel.config import load_local_config,model_settings,save_model_settings
 CONFIG_PATH=ROOT/".env.local"
 load_local_config(CONFIG_PATH)
 
-from parcel.domain import quote,document_check,document_html,summary_html,select_service,task_progress,ValidationError,RATES
+from parcel.domain import quote,document_check,document_html,summary_html,select_service,task_progress,billable_weight,ValidationError,RATES
 from parcel.assistant import chat,update
 from parcel.knowledge import retrieve,DOCS
 from parcel.storage import Store,TaskNotFound
@@ -27,6 +27,7 @@ RATE_COUNT=sum(len(service["rates"])*len(service["rates"][0]["zones"]) for servi
 PAGES={"/","/shipping","/tracking","/documents","/checklist","/help","/project"}
 STATIC={"/app.js":"app.js","/drafts.js":"drafts.js","/style.css":"style.css","/dm-sans.ttf":"dm-sans.ttf",
         "/world-land.svg":"world-land.svg","/france-land.svg":"france-land.svg","/pacific-globe.svg":"pacific-globe.svg"}
+HELP=json.loads((ROOT/"data/parcel/help.json").read_text())
 CSV_TEMPLATES={"invoice":"description,quantity,unit_price,hs_code\nCotton T-shirt,2,25,\n",
                "packing":"description,quantity\nCotton T-shirt,2\n"}
 
@@ -116,6 +117,7 @@ class Handler(BaseHTTPRequestHandler):
             if path=="/api/tasks": return self.send({"tasks":STORE.list()})
             if path=="/api/track/sample": return self.send(track(SAMPLE))
             if path=="/api/task": return self.send(public_task(STORE.get(params.get("id",[""])[0])))
+            if path=="/api/help": return self.send(HELP)
             if path=="/api/sources": return self.send({"documents":DOCS,"rates_metadata":{k:v for k,v in RATES.items() if k!="services"}})
             if path=="/api/evaluation":
                 p=ROOT/"results/evaluation.json"; comparison=ROOT/"results/model_comparison/summary.json"
@@ -163,6 +165,10 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(save_model_settings(CONFIG_PATH,body))
             if path=="/api/tasks": return self.send(public_task(STORE.create(demo=body.get("demo") is True)),201)
             if path=="/api/search": return self.send({"results":retrieve(body.get("query",""),body.get("method","hybrid"))})
+            if path=="/api/weight":
+                result=billable_weight(body.get("weight_kg"),body.get("length_cm"),body.get("width_cm"),body.get("height_cm"))
+                result.pop("volumetric_exact")
+                return self.send(result)
             if path not in {"/api/task","/api/chat","/api/quote","/api/documents/check","/api/track","/api/import","/api/select"}: return self.send({"error":"Not found"},404)
             with LOCK:
                 task=STORE.get(body.get("id",""))

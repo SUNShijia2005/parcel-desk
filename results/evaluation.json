@@ -1,9 +1,9 @@
 {
   "status": "passed",
-  "generated_at": "2026-11-25T05:03:09.944336+00:00",
+  "generated_at": "2026-11-25T06:27:26.201178+00:00",
   "scope": "Offline component and HTTP tests. Optional model transport is mocked; no live LLM, real shipment or end-user study.",
-  "total": 157,
-  "passed": 157,
+  "total": 163,
+  "passed": 163,
   "categories": {
     "ConversationCorrectnessTests": {
       "passed": 34,
@@ -12,6 +12,18 @@
     "ConversationExperienceTests": {
       "passed": 10,
       "total": 10
+    },
+    "BillableWeightTests": {
+      "passed": 4,
+      "total": 4
+    },
+    "HelpContentTests": {
+      "passed": 1,
+      "total": 1
+    },
+    "HelpHTTPTests": {
+      "passed": 1,
+      "total": 1
     },
     "ModelConversationTests": {
       "passed": 16,
@@ -301,6 +313,36 @@
     {
       "id": "test_conversation_experience.ConversationExperienceTests.test_unrelated_city_and_weight_declarations_never_become_shipping_edits",
       "category": "ConversationExperienceTests",
+      "passed": true
+    },
+    {
+      "id": "test_help.BillableWeightTests.test_invalid_input",
+      "category": "BillableWeightTests",
+      "passed": true
+    },
+    {
+      "id": "test_help.BillableWeightTests.test_limits_are_reported",
+      "category": "BillableWeightTests",
+      "passed": true
+    },
+    {
+      "id": "test_help.BillableWeightTests.test_quote_uses_the_same_weight",
+      "category": "BillableWeightTests",
+      "passed": true
+    },
+    {
+      "id": "test_help.BillableWeightTests.test_volumetric_and_actual_weight",
+      "category": "BillableWeightTests",
+      "passed": true
+    },
+    {
+      "id": "test_help.HelpContentTests.test_every_item_is_bilingual_and_cites_known_passages",
+      "category": "HelpContentTests",
+      "passed": true
+    },
+    {
+      "id": "test_help.HelpHTTPTests.test_help_and_weight_endpoints",
+      "category": "HelpHTTPTests",
       "passed": true
     },
     {

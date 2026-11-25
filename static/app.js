@@ -27,6 +27,7 @@ const serviceNames = {IE:'国际经济', IP:'国际优先', IPE:'国际优先特
 const forms = {rates: $('rate-form'), documents: $('document-form')};
 let task, health, busy = false, currentView = 'workspace', drafts = {}, storageAvailable = true;
 let lastMessageKey = '', knowledgeLoaded = false, evaluationLoaded = false;
+let helpData = null, helpSources = {}, helpMatches = null, weightResult = null;
 let disabledByBusy = [], modelSettings = null, chatPending = false;
 let language = storageGet('parcel-language') === 'en' ? 'en' : 'zh';
 let historyRows = [], drawerTrigger, sampleTracking, inlineCollapsed = false;
@@ -58,6 +59,7 @@ function applyLanguage() {
     renderAssistantShipment();
   }
   if (modelSettings) renderModelSettings();
+  renderHelp();
 }
 $('language').onclick = () => {
   language = tr('en', 'zh');
@@ -235,7 +237,7 @@ function go(view, focus = false, updateHistory = true) {
   syncFlight();
   syncAssistantPlacement();
   if (view === 'summary' && task) renderSummary();
-  if (view === 'knowledge' && !knowledgeLoaded) loadKnowledge().catch(error => toast(error.message, true));
+  if (view === 'knowledge' && !knowledgeLoaded) loadHelp().catch(error => toast(error.message, true));
   if (view === 'evaluation' && !evaluationLoaded) loadEvaluation().catch(error => toast(error.message, true));
   if (focus) {
     window.scrollTo(0, 0);
@@ -770,11 +772,122 @@ async function switchTo(next) {
 function renderCards(documents) {
   $('search-output').innerHTML = documents.length ? documents.map(d => '<article class="card knowledge-card"><span class="retrieval-id">' + esc(d.id) + '</span><h3>' + esc(d.title) + '</h3><p>' + esc(d.text) + '</p><div class="source-footer"><span>资料日期 ' + esc(d.source_date || d.date || '见来源') + (d.page ? ' · 第 ' + esc(d.page) + ' 页' : '') + '</span><a target="_blank" rel="noopener" href="' + esc(d.source_url) + '">查看来源 ↗</a></div></article>').join('') : '<article class="card"><h3>没有找到匹配依据</h3><p>请换一个具体问题，例如体积重、货品描述或住宅派送。</p></article>';
 }
-async function loadKnowledge() { renderCards((await api('/api/sources')).documents); knowledgeLoaded = true; }
+async function loadHelp() {
+  const [help, sources] = await Promise.all([api('/api/help'), api('/api/sources')]);
+  helpData = help; helpSources = Object.fromEntries(sources.documents.map(doc => [doc.id, doc]));
+  knowledgeLoaded = true; renderHelp();
+}
+const helpText = (item, key) => item[key + '_' + language] ?? item[key + '_zh'];
+function sourceName(doc) {
+  const url = doc.source_url || doc.url || '';
+  const names = [['rates-exp', '2026 中国出口费率表', '2026 China export rate table'], ['rates-zi', '2026 分区表', '2026 zone chart'],
+    ['rates-sur', '2026 附加费表', '2026 surcharge table'], ['surcharges.html', '附加费页面', 'surcharges page'],
+    ['commercial-invoice', '商业发票填写指南', 'commercial invoice guide'], ['customs-documents', '报关文件指南', 'customs documents guide']];
+  const match = names.find(([key]) => url.includes(key));
+  if (url.includes('ship24')) return 'Ship24 ' + tr('文档', 'documentation');
+  return 'FedEx ' + (match ? tr(match[1], match[2]) : tr('资料', 'reference'));
+}
+function sourceLine(ids) {
+  const links = ids.map(id => helpSources[id]).filter(Boolean).map(doc =>
+    '<a target="_blank" rel="noopener" href="' + esc(doc.source_url || doc.url) + '">' + esc(sourceName(doc)) +
+    (doc.page ? tr(' 第 ' + doc.page + ' 页', ', p. ' + doc.page) : '') + '</a>');
+  return [...new Set(links)].join(tr('；', '; '));
+}
+function faqHtml(item, open = false) {
+  const details = helpText(item, 'details');
+  const example = helpText(item, 'example');
+  return '<details class="faq" id="faq-' + esc(item.id) + '"' + (open ? ' open' : '') + '><summary>' + esc(helpText(item, 'q')) + '</summary><div class="faq-body">' +
+    '<p>' + esc(helpText(item, 'a')) + '</p>' +
+    (example ? '<p class="faq-example"><strong>' + tr('例子', 'Example') + '</strong>' + esc(example) + '</p>' : '') +
+    (details?.length ? '<ul class="faq-details">' + details.map(line => '<li>' + esc(line) + '</li>').join('') + '</ul>' : '') +
+    (item.calculator ? '<p><button type="button" class="text-button" data-help-calculator>' + tr('用计算器算一下 ↓', 'Try the calculator ↓') + '</button></p>' : '') +
+    '<div class="faq-foot"><span>' + tr('来源：', 'Source: ') + sourceLine(item.sources) + '</span>' +
+    '<button type="button" class="text-button" data-ask="' + esc(helpText(item, 'q')) + '">' + tr('问 AI 助手 →', 'Ask the AI assistant →') + '</button></div></div></details>';
+}
+function renderHelp() {
+  if (!helpData) return;
+  $('help-topics').innerHTML = helpData.groups.map(group =>
+    '<a class="topic-chip" href="#help-' + esc(group.id) + '">' + esc(helpText(group, 'title')) + '</a>').join('');
+  $('help-groups').innerHTML = helpData.groups.map(group =>
+    '<section class="card help-group" id="help-' + esc(group.id) + '"><h2>' + esc(helpText(group, 'title')) + '</h2>' +
+    group.items.map(item => faqHtml(item)).join('') + '</section>').join('');
+  renderHelpMatches(); renderWeightResult();
+}
+function renderHelpMatches() {
+  if (!helpMatches) { $('help-results').replaceChildren(); return; }
+  const {query, items} = helpMatches;
+  $('help-results').innerHTML = '<article class="card help-group help-matches"><div class="card-head"><h2>' +
+    (items.length ? tr('和你的问题最相关', 'Closest answers') : tr('没有找到现成的答案', 'No ready answer found')) +
+    '</h2><button type="button" class="text-button" id="clear-help-search">' + tr('清除搜索', 'Clear search') + '</button></div>' +
+    (items.length ? items.map((item, i) => faqHtml(item, i === 0)).join('') :
+      '<p>' + tr('可以换个说法再搜，或者直接问 AI 助手。', 'Try other words, or ask the AI assistant directly.') + '</p><button type="button" class="button secondary" data-ask="' + esc(query) + '">' + tr('问 AI 助手', 'Ask the AI assistant') + '</button>') + '</article>';
+}
+async function searchHelp(query) {
+  const results = (await api('/api/search', {query, method:'hybrid'})).results;
+  const items = helpData.groups.flatMap(group => group.items);
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const direct = items.filter(item => words.length && words.every(word => (helpText(item, 'q') + helpText(item, 'a')).toLowerCase().includes(word)));
+  const ranked = results.flatMap(doc => items.filter(item => item.sources.includes(doc.id)));
+  helpMatches = {query, items:[...new Set([...direct, ...ranked])].slice(0, 3)};
+  renderHelpMatches();
+  revealResult('help-results');
+}
+const sizeLimits = {
+  longest_side:['最长边超过 121 cm', 'longest side over 121 cm'], second_side:['第二长边超过 76 cm', 'second-longest side over 76 cm'],
+  length_girth:['长度 + 围长超过 266 cm', 'length plus girth over 266 cm'], volume:['体积超过 169,901 cm³', 'volume over 169,901 cm³']
+};
+function renderWeightResult() {
+  const r = weightResult;
+  if (!r) { $('weight-result').replaceChildren(); return; }
+  if (r.error) { $('weight-result').innerHTML = '<p class="form-error">' + esc(r.error) + '</p>'; return; }
+  const dims = r.dims.map(n => Number(n).toLocaleString()).join(' × ');
+  const reason = r.charged_by === 'volume'
+    ? tr('箱子比较大，体积重高于实际重量，所以按体积重收费。', 'The box is large for its weight, so the volumetric weight is charged.')
+    : tr('实际重量高于体积重，所以按实际重量收费。', 'The actual weight is higher, so it is charged.');
+  const warnings = [];
+  if (r.nonstandard) warnings.push(tr('超出标准包裹尺寸（', 'Over standard parcel size (') + r.nonstandard_reasons.map(code => tr(...sizeLimits[code])).join(tr('、', ', ')) +
+    tr('），会有额外操作费和最低计费重量，需要人工确认价格。', '): extra handling charges and a minimum charged weight apply, so the price needs review.'));
+  if (!r.within_rate_table) warnings.push(tr('收费重量超过 20.5 kg，超出本工具的参考价表范围。', 'The charged weight is above 20.5 kg, beyond this tool\'s rate table.'));
+  $('weight-result').innerHTML = '<div class="weight-answer"><span>' + tr('按', 'Charged as') + '</span><strong>' + r.billable_kg + ' kg</strong>' + tr('<span>收费</span>', '') + '</div>' +
+    '<dl class="weight-steps"><div><dt>' + tr('实际重量', 'Actual weight') + '</dt><dd>' + r.actual_kg + ' kg</dd></div>' +
+    '<div><dt>' + tr('体积重', 'Volumetric weight') + '</dt><dd>' + dims + ' ÷ 5000 = ' + r.volumetric_kg + ' kg</dd></div></dl>' +
+    '<p>' + reason + tr('取两者中较大的，再向上取整到 0.5 kg。', ' The higher of the two is rounded up to the next 0.5 kg.') + '</p>' +
+    warnings.map(text => '<p class="help-warning">' + esc(text) + '</p>').join('') +
+    '<button type="button" class="text-button" data-go="rates">' + tr('用这个包裹估算运费 →', 'Estimate shipping for this parcel →') + '</button>';
+}
+async function calculateWeight() {
+  const ids = ['calc-weight', 'calc-length', 'calc-width', 'calc-height'];
+  if (!ids.every(id => $(id).checkValidity() && $(id).value !== '')) return;
+  const [weight, length, width, height] = ids.map(id => Number($(id).value));
+  try {
+    weightResult = {...await api('/api/weight', {weight_kg:weight, length_cm:length, width_cm:width, height_cm:height}), dims:[length, width, height]};
+  } catch (error) { weightResult = {error:error.message}; }
+  renderWeightResult();
+}
+$('weight-form').onsubmit = event => { event.preventDefault(); calculateWeight(); };
+$('weight-form').oninput = () => { clearTimeout(calculateWeight.timer); calculateWeight.timer = setTimeout(calculateWeight, 350); };
+$('help-search-form').onsubmit = event => {
+  event.preventDefault();
+  const query = $('help-query').value.trim();
+  if (query) run(tr('正在查找…', 'Searching…'), () => searchHelp(query));
+};
+$('view-knowledge').addEventListener('click', event => {
+  const ask = event.target.closest('[data-ask]');
+  if (ask) {
+    openAssistant(ask);
+    $('chat-message').value = ask.dataset.ask;
+    $('chat-message').focus();
+    return;
+  }
+  if (event.target.closest('[data-help-calculator]')) { $('weight-calculator').scrollIntoView({behavior:'smooth', block:'start'}); $('calc-weight').focus({preventScroll:true}); return; }
+  if (event.target.closest('#clear-help-search')) { helpMatches = null; $('help-query').value = ''; renderHelpMatches(); return; }
+  const chip = event.target.closest('.topic-chip');
+  if (chip) { event.preventDefault(); $(chip.getAttribute('href').slice(1))?.scrollIntoView({behavior:'smooth', block:'start'}); }
+});
 async function loadEvaluation() {
   const e = await api('/api/evaluation'); evaluationLoaded = true;
   if (e.status === 'not_run') { $('evaluation-output').innerHTML = '<article class="card"><h2>测试尚未运行</h2></article>'; return; }
-  const labels = {RateTests:'费用与范围',DocumentTests:'单证与CSV',WorkflowTests:'任务与对话',HTTPTests:'网页接口',ModelContractTests:'模型接口协议',ChatCorrectnessTests:'对话正确性',TaskFlowTests:'任务流程',ModelConversationTests:'模型对话',ConversationExperienceTests:'对话体验',ModelSettingsTests:'模型设置',ModelSettingsHTTPTests:'模型设置接口',EnglishStatementTests:'英文需求识别',ForcedToolTests:'模型工具调用',ChatRateErrorTests:'对话费用错误',CsvImportTests:'CSV 导入',DocumentTotalTests:'发票合计',StorageTests:'本地存储',NetworkErrorTests:'网络异常处理'};
+  const labels = {ConversationCorrectnessTests:'对话正确性',PreparationFlowTests:'准备流程',PreparationHTTPTests:'准备流程接口',RateTests:'费用与范围',DocumentTests:'单证与CSV',WorkflowTests:'任务与对话',HTTPTests:'网页接口',ModelContractTests:'模型接口协议',ChatCorrectnessTests:'对话正确性',TaskFlowTests:'任务流程',ModelConversationTests:'模型对话',ConversationExperienceTests:'对话体验',ModelSettingsTests:'模型设置',ModelSettingsHTTPTests:'模型设置接口',EnglishStatementTests:'英文需求识别',ForcedToolTests:'模型工具调用',HelpContentTests:'帮助内容',BillableWeightTests:'收费重量',HelpHTTPTests:'帮助页接口',ChatRateErrorTests:'对话费用错误',CsvImportTests:'CSV 导入',DocumentTotalTests:'发票合计',StorageTests:'本地存储',NetworkErrorTests:'网络异常处理'};
   $('evaluation-output').innerHTML = '<div class="eval-grid"><article class="card eval-stat"><small>已记录的 Python 组件测试</small><strong>' + e.passed + ' / ' + e.total + '</strong><span>不等同于完整用户任务准确率</span></article><article class="card eval-stat"><small>线上模型比较（满分 ' + esc(e.model_comparison?.arms?.tools?.max_score ?? '') + '）</small><strong>' + (e.model_comparison ? '工具 ' + esc(e.model_comparison.arms.tools.score) + ' · 检索 ' + esc(e.model_comparison.arms.rag.score) + ' · 仅模型 ' + esc(e.model_comparison.arms.baseline.score) : '尚未运行') + '</strong><span>' + (e.model_comparison ? esc(e.model_comparison.model) + '，12 个合成案例，开发者评分' : '模型协议使用模拟响应检查') + '</span></article><article class="card eval-stat"><small>结果日期</small><strong>' + esc(e.generated_at?.slice(0,10)) + '</strong><span>固定开发案例，非独立测试集</span></article></div><article class="card"><h2>组件检查</h2><div class="table-scroll"><table class="eval-table"><thead><tr><th>检查范围</th><th>通过／总数</th></tr></thead><tbody>' + Object.entries(e.categories || {}).map(([key,v]) => '<tr><td>' + esc(labels[key] || key) + '</td><td>' + v.passed + ' / ' + v.total + '</td></tr>').join('') + '</tbody></table></div></article><article class="card"><h2>检索比较</h2><p>' + esc(e.retrieval?.count) + ' 条开发问题。结果只反映这组固定问题。</p><table class="eval-table"><thead><tr><th>方法</th><th>Top 1</th><th>Top 3</th></tr></thead><tbody>' + Object.entries(e.retrieval?.methods || {}).map(([key,v]) => '<tr><td>' + esc(key) + '</td><td>' + v.top1 + ' / ' + e.retrieval.count + '</td><td>' + v.top3 + ' / ' + e.retrieval.count + '</td></tr>').join('') + '</tbody></table></article>';
 }
 function documentReadyToExport() {

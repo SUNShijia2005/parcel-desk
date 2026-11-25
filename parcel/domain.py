@@ -83,6 +83,27 @@ def clean_fields(fields):
     return result
 
 
+MAX_TABLE_KG = Decimal("20.5")
+
+
+def billable_weight(weight_kg, length_cm, width_cm, height_cm):
+    """Charged weight for one parcel: the higher of actual and L×W×H/5000, rounded up to 0.5 kg.
+
+    Also reports which non-standard size limits are exceeded. Used by quotes and the help calculator.
+    """
+    dims = [number(value, label) for value, label in [(length_cm, "长度"), (width_cm, "宽度"), (height_cm, "高度")]]
+    actual = number(weight_kg, "实际重量")
+    ordered = sorted(dims, reverse=True); volume = dims[0]*dims[1]*dims[2]
+    reasons = [code for code, exceeded in [
+        ("longest_side", ordered[0] > 121), ("second_side", ordered[1] > 76),
+        ("length_girth", ordered[0] + 2*(ordered[1] + ordered[2]) > 266), ("volume", volume > 169901)] if exceeded]
+    volumetric = volume/Decimal(5000)
+    billable = (max(actual, volumetric)*2).to_integral_value(rounding=ROUND_CEILING)/2
+    return {"actual_kg": float(actual), "volumetric_kg": round(float(volumetric), 2), "volumetric_exact": str(volumetric),
+            "billable_kg": float(billable), "charged_by": "volume" if volumetric > actual else "actual",
+            "nonstandard": bool(reasons), "nonstandard_reasons": reasons, "within_rate_table": billable <= MAX_TABLE_KG}
+
+
 def quote(fields):
     f = clean_fields(fields)
     missing = [k for k in SHIPMENT_REQUIRED if not f.get(k)]
@@ -114,13 +135,11 @@ def quote(fields):
         raise ValidationError("城市与州代码不一致，请核对目的地。")
     if city_state and ((city_state in {"CA", "WA"} and west_state != city_state) or (city_state == "NY" and not 10000 <= zip_int <= 14999)):
         raise ValidationError("城市与邮编不一致，请核对目的地。")
-    dims = [number(f[k]) for k in ["length_cm","width_cm","height_cm"]]
-    ordered = sorted(dims, reverse=True); volume = dims[0]*dims[1]*dims[2]
-    if ordered[0]>121 or ordered[1]>76 or ordered[0]+2*(ordered[1]+ordered[2])>266 or volume>169901:
+    weight = billable_weight(f["weight_kg"], f["length_cm"], f["width_cm"], f["height_cm"])
+    if weight["nonstandard"]:
         return {"status":"needs_review","message":"尺寸触发非标准小包条件，需要额外操作费与最低计费重量核算。","options":[]}
-    actual = number(f["weight_kg"]); volumetric = volume/Decimal(5000)
-    billable = (max(actual,volumetric)*2).to_integral_value(rounding=ROUND_CEILING)/2
-    if billable>Decimal("20.5"):
+    actual, volumetric, billable = (Decimal(str(weight[k])) for k in ["actual_kg","volumetric_exact","billable_kg"])
+    if not weight["within_rate_table"]:
         return {"status":"needs_review","message":"计费重量超过已提取的 20.5kg 普通小包档位。","billable_kg":float(billable),"options":[]}
     pending = ["税费、清关服务费及其他特殊费用","取件偏远地区资格","账户价格资格与当前服务覆盖"]
     fees = [{"label":"美国入境处理费（来源版本）","amount":19.30,"source":"inbound"}]

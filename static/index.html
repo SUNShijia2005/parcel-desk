@@ -243,8 +243,31 @@
       <details class="advanced"><summary data-en="Import items from CSV">导入已有的 CSV 明细</summary><div class="csv-row"><label class="file-button"><span data-en="Choose invoice CSV">选择发票 CSV</span><input type="file" accept=".csv,text/csv" id="import-invoice"></label><label class="file-button"><span data-en="Choose packing list CSV">选择装箱单 CSV</span><input type="file" accept=".csv,text/csv" id="import-packing"></label><a href="/api/csv-template?kind=invoice" data-en="Invoice template">发票示例</a><a href="/api/csv-template?kind=packing" data-en="Packing list template">装箱单示例</a></div></details>
     </article><div id="document-output"></div></section>
     <section class="view" id="view-summary"><div id="summary-output"></div></section>
-    <section class="view" id="view-knowledge"><article class="card"><div class="card-head"><h2 data-en="Find rules and document requirements">查询运输规则与文件要求</h2><a id="carrier-support" href="https://www.fedex.com/zh-cn/customer-support.html" target="_blank" rel="noopener noreferrer" data-en="FedEx customer support ↗">联系 FedEx 客服 ↗</a></div><form id="search-form" class="search-form"><label class="sr-only" for="search-query" data-en="Search shipping help">检索问题</label><input id="search-query" placeholder="例如：住宅派送费和偏远地区费会重复收吗？" data-placeholder-en="e.g. Can a delivery incur both residential and remote fees?" required><button class="button primary" type="submit" data-mutation data-en="Search">查找依据</button></form><details class="advanced"><summary data-en="Search options">检索方式与资料范围</summary><label><span data-en="Search method">检索方法</span><select id="search-method"><option value="hybrid" data-en="Hybrid">混合检索</option><option value="bm25">BM25</option><option value="keyword" data-en="Keyword">关键词基线</option></select></label></details></article><div id="search-output" class="knowledge-grid"></div></section>
-    <section class="view" id="view-evaluation"><div id="evaluation-output"></div><article class="card"><h2 data-en="Project scope">实现范围</h2><p data-en="Connect a model from the assistant settings. Component tests and end-to-end workflows are evaluated separately.">AI 对话状态见聊天页面；未配置模型时使用本地规则。线上模型比较与真实运单验证仍待完成，组件测试和用户完整操作测试分别报告。</p></article></section>
+    <section class="view" id="view-knowledge">
+      <article class="card help-intro">
+        <div class="card-head"><h2 data-en="What do you want to know?">你想了解什么？</h2><a id="carrier-support" href="https://www.fedex.com/zh-cn/customer-support.html" target="_blank" rel="noopener noreferrer" data-en="FedEx customer support ↗">联系 FedEx 客服 ↗</a></div>
+        <form id="help-search-form" class="search-form" role="search"><label class="sr-only" for="help-query" data-en="Search help">搜索帮助</label><input id="help-query" type="search" placeholder="搜索你的问题，如：电池能寄吗？" data-placeholder-en="Search, e.g. Can I ship batteries?" required><button class="button primary" type="submit" data-en="Search">搜索</button></form>
+        <nav class="help-topics" id="help-topics" aria-label="帮助主题" data-aria-en="Help topics"></nav>
+      </article>
+      <div id="help-results" aria-live="polite"></div>
+      <article class="card weight-calculator" id="weight-calculator">
+        <h2 data-en="Charged-weight calculator">收费重量计算器</h2>
+        <p class="help-lead" data-en="Enter the box's weight and outer size to see the weight you will be charged for.">输入包裹重量和外箱尺寸，马上看到会按几公斤收费。</p>
+        <form id="weight-form" class="calculator-form">
+          <label><span data-en="Actual weight">实际重量</span><span class="input-unit"><input id="calc-weight" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="例如 10" data-placeholder-en="e.g. 10" required><span aria-hidden="true">kg</span></span></label>
+          <fieldset class="dimensions"><legend data-en="Outer dimensions">外箱尺寸</legend><div class="dimension-grid">
+            <div class="input-unit"><input id="calc-length" type="number" step="0.1" min="0.1" inputmode="decimal" aria-label="长（cm）" data-aria-en="Length (cm)" placeholder="长" data-placeholder-en="L" required><span aria-hidden="true">cm</span></div>
+            <div class="input-unit"><input id="calc-width" type="number" step="0.1" min="0.1" inputmode="decimal" aria-label="宽（cm）" data-aria-en="Width (cm)" placeholder="宽" data-placeholder-en="W" required><span aria-hidden="true">cm</span></div>
+            <div class="input-unit"><input id="calc-height" type="number" step="0.1" min="0.1" inputmode="decimal" aria-label="高（cm）" data-aria-en="Height (cm)" placeholder="高" data-placeholder-en="H" required><span aria-hidden="true">cm</span></div>
+          </div></fieldset>
+          <button class="button primary" type="submit" data-en="Calculate">计算</button>
+        </form>
+        <div id="weight-result" class="weight-result" aria-live="polite"></div>
+      </article>
+      <div id="help-groups"></div>
+    </section>
+    <section class="view" id="view-evaluation"><div id="evaluation-output"></div><article class="card"><h2 data-en="Project scope">实现范围</h2><p data-en="Connect a model from the assistant settings. Component tests, the live model comparison and end-to-end workflows are reported separately. Real-shipment tracking has not been validated.">AI 对话状态见聊天页面；未配置模型时使用本地规则。组件测试、线上模型比较和用户完整操作分别报告；真实运单查询尚未验证。</p></article>
+      <article class="card"><h2 data-en="Retrieval experiment">资料检索实验</h2><p data-en="Searches the 13 source passages used by retrieval and the model comparison, with a choice of ranking method.">检索模型对比实验使用的 13 段原始资料，可切换排序方法。</p><form id="search-form" class="search-form"><label class="sr-only" for="search-query" data-en="Search source passages">检索原始资料</label><input id="search-query" placeholder="例如：住宅派送费和偏远地区费会重复收吗？" data-placeholder-en="e.g. Can a delivery incur both residential and remote fees?" required><button class="button primary" type="submit" data-mutation data-en="Search">检索</button></form><label class="inline-select"><span data-en="Ranking method">排序方法</span><select id="search-method"><option value="hybrid" data-en="Hybrid">混合检索</option><option value="bm25">BM25</option><option value="keyword" data-en="Keyword">关键词基线</option></select></label></article><div id="search-output" class="knowledge-grid"></div></section>
   </div>
 </main>
 <footer class="site-footer">
