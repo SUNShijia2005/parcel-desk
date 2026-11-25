@@ -1,5 +1,5 @@
 {
-  "note": "Plain-language help shown to customers. Facts come from knowledge.json (which stays unchanged for the retrieval experiment); each item lists the passages it is based on.",
+  "note": "Plain-language help shown to customers. Facts come from knowledge.json (which stays unchanged for the retrieval experiment); each item lists the passages it is based on. Items with links cite official external pages, checked on the date given; facts about how this site works come from the application itself.",
   "groups": [
     {
       "id": "cost",
@@ -15,19 +15,9 @@
           "a_en": "Large, light boxes are charged by size. The higher of the actual weight and the volumetric weight is used, then rounded up to the next 0.5 kg.",
           "example_zh": "体积重 = 长 × 宽 × 高（cm）÷ 5000。50 × 40 × 30 cm、实重 10 kg 的箱子，体积重是 12 kg，所以按 12 kg 收费。",
           "example_en": "Volumetric weight = length × width × height (cm) ÷ 5000. A 50 × 40 × 30 cm box weighing 10 kg has a volumetric weight of 12 kg, so it is charged as 12 kg.",
-          "sources": ["weight"]
-        },
-        {
-          "id": "zone",
-          "q_zh": "寄到美国不同地方，价格一样吗？",
-          "q_en": "Does the price depend on where in the US it goes?",
-          "a_zh": "略有不同。美国西部 8 个州（加州、华盛顿、俄勒冈、内华达、亚利桑那、犹他、爱达荷、科罗拉多）属于区 1，其他地区属于区 2，区 1 稍便宜一些。系统按收件邮编自动判断。",
-          "a_en": "Slightly. Eight western states (California, Washington, Oregon, Nevada, Arizona, Utah, Idaho and Colorado) are zone 1; the rest of the US is zone 2, which costs a little more. The ZIP code decides the zone automatically.",
-          "example_zh": "10 kg 的国际经济（IE）基础运费：区 1 为 3,860 元，区 2 为 3,888 元。",
-          "example_en": "Base charge for 10 kg International Economy (IE): CNY 3,860 in zone 1, CNY 3,888 in zone 2.",
-          "details_zh": ["区 1 邮编范围：CO 80000–81699、ID 83200–83999、UT 84000–84799、AZ 85000–86599、NV 89000–89899、CA 90000–96699、OR 97000–97999、WA 98000–99499。"],
-          "details_en": ["Zone 1 ZIP ranges: CO 80000–81699, ID 83200–83999, UT 84000–84799, AZ 85000–86599, NV 89000–89899, CA 90000–96699, OR 97000–97999, WA 98000–99499."],
-          "sources": ["us-zone"]
+          "sources": [
+            "weight"
+          ]
         },
         {
           "id": "extra-fees",
@@ -45,7 +35,11 @@
             "Remote-area fee: tier A CNY 23; tier B the higher of CNY 171 or CNY 3.90/kg; tier C the higher of CNY 222 or CNY 5.10/kg. The tier for an address must be confirmed with the carrier.",
             "The fuel surcharge changes weekly and this tool does not have the current figure. You can try a percentage under advanced options on the Shipping page."
           ],
-          "sources": ["inbound", "remote", "fuel"]
+          "sources": [
+            "inbound",
+            "remote",
+            "fuel"
+          ]
         },
         {
           "id": "final-price",
@@ -53,15 +47,217 @@
           "q_en": "Is the estimate the final price?",
           "a_zh": "不是。它根据 FedEx 2026 年公开参考价表计算，用来比较和做预算。实际价格取决于你的账户折扣、当周燃油费和地址情况，以承运人最终报价为准。",
           "a_en": "No. It uses FedEx's published 2026 reference table and is meant for comparison and budgeting. The actual price depends on your account discount, the week's fuel surcharge and the address; the carrier's quote is final.",
-          "details_zh": ["这份参考表适用于从广东、福建以外的中国大陆地区寄出，并且需要有客户账户、在中国付款。广东和福建寄出的包裹适用另一份价表，本工具会提示人工确认。"],
-          "details_en": ["The table applies to shipments from mainland China outside Guangdong and Fujian, with a customer account paying in China. Parcels from Guangdong or Fujian use a different table, so the tool asks for review instead."],
-          "sources": ["rate-scope"]
+          "details_zh": [
+            "这份参考表适用于从广东、福建以外的中国大陆地区寄出，并且需要有客户账户、在中国付款。广东和福建寄出的包裹适用另一份价表，本工具会提示人工确认。"
+          ],
+          "details_en": [
+            "The table applies to shipments from mainland China outside Guangdong and Fujian, with a customer account paying in China. Parcels from Guangdong or Fujian use a different table, so the tool asks for review instead."
+          ],
+          "sources": [
+            "rate-scope"
+          ]
+        },
+        {
+          "id": "cheaper",
+          "q_zh": "怎么让运费便宜一点？",
+          "q_en": "How can I make shipping cheaper?",
+          "a_zh": "三个办法最有效：选国际经济（IE）服务；用刚好装得下的箱子，减少体积重；如果重量刚好超过某个 0.5 kg 档位，减掉一点包装就能降一档。",
+          "a_en": "Three things help most: choose International Economy (IE); use the smallest box that fits, to cut the volumetric weight; and if the weight is just over a 0.5 kg step, trimming packaging can drop it a step.",
+          "example_zh": "10.2 kg 会按 10.5 kg 收费；如果能减到 10 kg，就按 10 kg 收费。",
+          "example_en": "10.2 kg is charged as 10.5 kg; getting it down to 10 kg means it is charged as 10 kg.",
+          "details_zh": [
+            "IE 不能寄危险品；含电池、液体的物品要先确认能用哪种服务。"
+          ],
+          "details_en": [
+            "IE does not accept dangerous goods; items with batteries or liquids need a service check first."
+          ],
+          "keywords_zh": "省钱 便宜 降低 运费",
+          "keywords_en": "save cheaper reduce cost",
+          "sources": [
+            "weight",
+            "rate-scope",
+            "dangerous"
+          ]
+        },
+        {
+          "id": "services",
+          "q_zh": "IPE、IP、IE 三种服务有什么区别？",
+          "q_en": "What is the difference between IPE, IP and IE?",
+          "a_zh": "三种都是 FedEx 国际快递。按参考价表，国际优先特快（IPE）最贵，国际优先（IP）居中，国际经济（IE）最便宜。具体几天送到，价表里没有写，需要向承运人确认。",
+          "a_en": "All three are FedEx international express services. In the reference table, International Priority Express (IPE) costs the most, International Priority (IP) is in the middle and International Economy (IE) is cheapest. The table does not give delivery days, so ask the carrier.",
+          "example_zh": "寄到区 1 的 10 kg 包裹，基础运费分别是：IPE 4,132 元，IP 3,931 元，IE 3,860 元。",
+          "example_en": "Base charges for 10 kg to zone 1: IPE CNY 4,132, IP CNY 3,931, IE CNY 3,860.",
+          "details_zh": [
+            "IE 不承运危险品。",
+            "IPE 需要确认目的地邮编是否在服务范围内。"
+          ],
+          "details_en": [
+            "IE does not carry dangerous goods.",
+            "IPE coverage for the destination ZIP code needs confirmation."
+          ],
+          "keywords_zh": "服务 区别 怎么选 优先 经济 特快",
+          "keywords_en": "service difference priority economy express",
+          "sources": [
+            "rate-scope",
+            "transit",
+            "dangerous"
+          ]
+        },
+        {
+          "id": "known-subtotal",
+          "q_zh": "“已知项目小计”是什么意思？",
+          "q_en": "What does \"known subtotal\" mean?",
+          "a_zh": "它只把已经能确定的费用加起来：基础运费和 19.30 元入境处理费；如果你确认了偏远地区档位、住宅地址，或者填了燃油百分比，也会加进去。其他还不能确定的费用列在“待确认项”里，所以它不是最终总价。",
+          "a_en": "It adds up only the charges that are already known: the base charge and the CNY 19.30 inbound fee, plus remote-area or residential fees and a fuel percentage if you confirmed or entered them. Charges that cannot be known yet are listed as pending items, so it is not the final total.",
+          "keywords_zh": "小计 总价 已知",
+          "keywords_en": "subtotal total known",
+          "sources": [
+            "inbound",
+            "remote",
+            "fuel"
+          ]
+        },
+        {
+          "id": "pending-items",
+          "q_zh": "“待确认项”是什么，要怎么确认？",
+          "q_en": "What are pending items and how do I confirm them?",
+          "a_zh": "这些是估算时还无法确定的费用和条件，比如关税和清关费用、当周燃油附加费、偏远地区或住宅派送费、账户价格资格，以及能否在你的期望日期前送到。这些都要向承运人确认；地址档位和燃油百分比确认后，可以填回“寄件”页重新比较。",
+          "a_en": "They are charges and conditions the estimate cannot settle: duties and clearance fees, the current fuel surcharge, remote-area or residential fees, account price eligibility and whether your preferred date can be met. Confirm them with the carrier; once you know the address tier or fuel percentage, enter it on the Shipping page and compare again.",
+          "keywords_zh": "待确认 未确认 确认",
+          "keywords_en": "pending unconfirmed confirm",
+          "sources": [
+            "fuel",
+            "remote",
+            "transit",
+            "rate-scope"
+          ]
+        },
+        {
+          "id": "budget",
+          "q_zh": "费用超出预算会怎样？",
+          "q_en": "What happens if the cost is over my budget?",
+          "a_zh": "如果填了预算，已知项目小计超过预算时，结果里会提示“已知费用超出预算”。反过来，没超预算也不代表最终一定够，因为还有待确认的费用。",
+          "a_en": "If you entered a budget, the result shows a warning when the known subtotal is over it. Being under budget does not guarantee the final cost will be, because pending charges are not included yet.",
+          "keywords_zh": "预算 超支",
+          "keywords_en": "budget over",
+          "sources": []
+        },
+        {
+          "id": "zone",
+          "q_zh": "寄到美国不同地方，价格一样吗？",
+          "q_en": "Does the price depend on where in the US it goes?",
+          "a_zh": "略有不同。美国西部 8 个州（加州、华盛顿、俄勒冈、内华达、亚利桑那、犹他、爱达荷、科罗拉多）属于区 1，其他地区属于区 2，区 1 稍便宜一些。系统按收件邮编自动判断。",
+          "a_en": "Slightly. Eight western states (California, Washington, Oregon, Nevada, Arizona, Utah, Idaho and Colorado) are zone 1; the rest of the US is zone 2, which costs a little more. The ZIP code decides the zone automatically.",
+          "example_zh": "10 kg 的国际经济（IE）基础运费：区 1 为 3,860 元，区 2 为 3,888 元。",
+          "example_en": "Base charge for 10 kg International Economy (IE): CNY 3,860 in zone 1, CNY 3,888 in zone 2.",
+          "details_zh": [
+            "区 1 邮编范围：CO 80000–81699、ID 83200–83999、UT 84000–84799、AZ 85000–86599、NV 89000–89899、CA 90000–96699、OR 97000–97999、WA 98000–99499。"
+          ],
+          "details_en": [
+            "Zone 1 ZIP ranges: CO 80000–81699, ID 83200–83999, UT 84000–84799, AZ 85000–86599, NV 89000–89899, CA 90000–96699, OR 97000–97999, WA 98000–99499."
+          ],
+          "sources": [
+            "us-zone"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "details",
+      "title_zh": "填写包裹信息",
+      "title_en": "Entering parcel details",
+      "items": [
+        {
+          "id": "measure",
+          "q_zh": "重量要算上箱子吗？尺寸怎么量？",
+          "q_en": "Does the weight include the box? How do I measure?",
+          "a_zh": "要。重量填装好以后整个包裹的重量，包括箱子和填充物。尺寸量外箱的长、宽、高，单位用厘米。",
+          "a_en": "Yes. Enter the weight of the whole packed parcel, including the box and padding. Measure the outer box's length, width and height in centimetres.",
+          "example_zh": "箱子鼓起来时，按最鼓的地方量；尺寸会影响体积重。",
+          "example_en": "If the box bulges, measure at the widest point; size affects the volumetric weight.",
+          "keywords_zh": "称重 测量 量尺寸 外箱",
+          "keywords_en": "weigh measure box dimensions",
+          "sources": [
+            "weight"
+          ]
+        },
+        {
+          "id": "origin",
+          "q_zh": "起运地怎么填？",
+          "q_en": "How do I enter the origin?",
+          "a_zh": "填寄出地所在的省份或城市，中文或英文都可以，比如“上海”“浙江”“Hangzhou”。从广东、福建寄出时，本工具的参考价表不适用，会提示人工确认。",
+          "a_en": "Enter the province or city you ship from, in Chinese or English, such as Shanghai, Zhejiang or Hangzhou. Shipments from Guangdong or Fujian are outside this tool's reference table and are marked for review.",
+          "keywords_zh": "起运地 省份 城市 寄出地",
+          "keywords_en": "origin province city",
+          "sources": [
+            "rate-scope"
+          ]
+        },
+        {
+          "id": "zip",
+          "q_zh": "不知道收件邮编怎么办？邮编和城市对不上怎么办？",
+          "q_en": "What if I do not know the ZIP code, or it does not match the city?",
+          "a_zh": "向收件人要，或者用美国邮政（USPS）官网按地址查询。邮编需要 5 位数字，也可以带 4 位扩展码。本工具会检查州、城市和邮编是否一致，对不上时会提示你核对。",
+          "a_en": "Ask the recipient, or look it up by address on the USPS website. Use a 5-digit ZIP code, optionally with the 4-digit extension. The tool checks that the state, city and ZIP code agree and asks you to check them if they do not.",
+          "example_zh": "90001 是洛杉矶的邮编；如果城市写洛杉矶、邮编却写 10001（纽约），就会提示不一致。",
+          "example_en": "90001 is a Los Angeles ZIP code; Los Angeles with 10001 (New York) is flagged as a mismatch.",
+          "keywords_zh": "邮编 ZIP 城市 州",
+          "keywords_en": "zip code city state",
+          "sources": [
+            "us-zone"
+          ],
+          "links": [
+            {
+              "title_zh": "USPS 邮编查询",
+              "title_en": "USPS ZIP Code lookup",
+              "url": "https://tools.usps.com/zip-code-lookup.htm"
+            }
+          ],
+          "checked": "2026-11-25"
+        },
+        {
+          "id": "residential",
+          "q_zh": "住宅地址和公司地址有什么区别？",
+          "q_en": "Does a home address cost more than a business address?",
+          "a_zh": "可能会。寄到美国住宅，非重货每票有 24 元住宅派送费；如果这个地址已经收偏远地区费，就不再另收住宅费。在“更多寄件信息”里选“住宅地址？”，不确定就选“不确定”，费用会列为待确认。",
+          "a_en": "It can. Non-freight delivery to a US home adds a CNY 24 residential fee, which is not added when the address already has a remote-area fee. Set \"Residential address?\" under More shipment details; choose Unsure if you do not know and it stays pending.",
+          "keywords_zh": "住宅 公司 地址 住宅费",
+          "keywords_en": "residential home business address",
+          "sources": [
+            "remote"
+          ]
+        },
+        {
+          "id": "remote-tier",
+          "q_zh": "怎么知道是不是偏远地区？",
+          "q_en": "How do I know if the address is a remote area?",
+          "a_zh": "偏远地区是按具体地址判断的，邮编本身不能确定，所以需要向承运人确认档位。确认后在“承运人确认的偏远地区档位”里选 A、B 或 C；如果承运人确认不是偏远地区，选“不适用”。",
+          "a_en": "Remote status depends on the exact address, not just the ZIP code, so the tier must come from the carrier. Once confirmed, choose A, B or C under the carrier-confirmed remote area tier, or Not applicable if it is not remote.",
+          "keywords_zh": "偏远 地区 ODA 档位",
+          "keywords_en": "remote area oda tier",
+          "sources": [
+            "remote"
+          ]
+        },
+        {
+          "id": "fuel-percent",
+          "q_zh": "燃油附加费百分比去哪找？填了有什么用？",
+          "q_en": "Where do I find the fuel percentage, and what does entering it do?",
+          "a_zh": "燃油附加费每周调整，要看 FedEx 当周公布的数字或问承运人。填在“燃油附加费试算（%）”里后，本工具会按基础运费乘这个百分比算一个试算金额，并标注“未在线核验”。",
+          "a_en": "The fuel surcharge changes weekly; check FedEx's current figure or ask the carrier. Enter it in the fuel surcharge scenario field and the tool applies it to the base charge as a trial amount, marked as not verified online.",
+          "example_zh": "基础运费 3,860 元、燃油 20% 时，试算燃油费为 772 元。",
+          "example_en": "With a CNY 3,860 base charge and 20% fuel, the trial fuel charge is CNY 772.",
+          "keywords_zh": "燃油 百分比 附加费",
+          "keywords_en": "fuel percentage surcharge",
+          "sources": [
+            "fuel"
+          ]
         }
       ]
     },
     {
       "id": "restrictions",
-      "title_zh": "哪些东西需要特别注意",
+      "title_zh": "哪些东西要特别注意",
       "title_en": "What needs special care",
       "items": [
         {
@@ -70,7 +266,32 @@
           "q_en": "Can I ship batteries or liquids?",
           "a_zh": "不一定，要先确认物品类别、包装方式和承运条件。国际经济（IE）服务不收危险品。物品描述里出现电池或液体时，本工具不会直接报价，而是提示你先核对。",
           "a_en": "Not automatically. The item category, packaging and service acceptance must be checked first, and International Economy (IE) does not accept dangerous goods. When the description mentions batteries or liquids, this tool asks for that check instead of quoting.",
-          "sources": ["dangerous"]
+          "sources": [
+            "dangerous"
+          ]
+        },
+        {
+          "id": "prohibited",
+          "q_zh": "哪些东西禁止寄？",
+          "q_en": "What can't be shipped?",
+          "a_zh": "法律禁止出口或进口的物品都不能寄，比如武器弹药、伪造的货币、毒品，以及中国禁止出境的珍贵文物和濒危动植物。另外还有一些“限制物品”，需要许可证或承运人事先批准。寄前请对照 FedEx 的禁运和限运清单。",
+          "a_en": "Anything the law forbids to export or import cannot be shipped, such as weapons and ammunition, counterfeit money, narcotics, and items China prohibits from leaving the country such as protected cultural relics and endangered species. Restricted items need permits or carrier approval in advance. Check FedEx's prohibited and restricted list before shipping.",
+          "keywords_zh": "禁运 违禁 禁止 限制 不能寄",
+          "keywords_en": "prohibited restricted forbidden banned",
+          "sources": [],
+          "links": [
+            {
+              "title_zh": "FedEx：禁运和限运物品",
+              "title_en": "FedEx: Prohibited and restricted items",
+              "url": "https://www.fedex.com/zh-cn/shipping/international-prohibited-items.html"
+            },
+            {
+              "title_zh": "商务部附件：引用《禁止出境物品表》",
+              "title_en": "MOFCOM notice citing China's list of goods prohibited from leaving the country",
+              "url": "https://www.mofcom.gov.cn/cms_files/filemanager/1077459795/attach/20239/1348026853418.doc"
+            }
+          ],
+          "checked": "2026-11-25"
         },
         {
           "id": "oversize",
@@ -78,9 +299,217 @@
           "q_en": "What if my box is very large or heavy?",
           "a_zh": "超过下面任意一个尺寸，就属于“非标准包裹”，会有额外操作费和最低计费重量，需要人工确认价格。收费重量超过 20.5 kg 时，也超出了本工具的价表范围。",
           "a_en": "A parcel over any of the limits below counts as non-standard: it carries an extra handling charge and a minimum charged weight, so the price needs review. A charged weight above 20.5 kg is also outside this tool's rate table.",
-          "details_zh": ["最长边超过 121 cm", "第二长边超过 76 cm", "长度 + 围长（长 + 2×宽 + 2×高）超过 266 cm", "体积超过 169,901 cm³"],
-          "details_en": ["Longest side over 121 cm", "Second-longest side over 76 cm", "Length plus girth (length + 2×width + 2×height) over 266 cm", "Volume over 169,901 cm³"],
-          "sources": ["nonstandard", "rate-scope"]
+          "details_zh": [
+            "最长边超过 121 cm",
+            "第二长边超过 76 cm",
+            "长度 + 围长（长 + 2×宽 + 2×高）超过 266 cm",
+            "体积超过 169,901 cm³"
+          ],
+          "details_en": [
+            "Longest side over 121 cm",
+            "Second-longest side over 76 cm",
+            "Length plus girth (length + 2×width + 2×height) over 266 cm",
+            "Volume over 169,901 cm³"
+          ],
+          "sources": [
+            "nonstandard",
+            "rate-scope"
+          ]
+        },
+        {
+          "id": "packaging",
+          "q_zh": "包装有什么要求？",
+          "q_en": "How should I pack it?",
+          "a_zh": "用结实、没有破损的纸箱，重物用双层瓦楞箱；物品四周至少留 8 cm 的缓冲材料，易碎品可以“箱中箱”；封箱用 5 cm 左右宽的胶带，在上下两面贴成“H”形。",
+          "a_en": "Use a sturdy, undamaged box, double-walled for heavy items; leave at least 8 cm of cushioning around the item, or use a box inside a box for fragile goods; seal top and bottom with about 5 cm wide tape in an H pattern.",
+          "details_zh": [
+            "木箱、塑料箱、金属箱等硬质外包装可能产生额外操作费。",
+            "FedEx 国际快递单件最重 68 kg；本工具的价表只算到 20.5 kg。"
+          ],
+          "details_en": [
+            "Wooden crates and plastic or metal cases may carry an additional handling surcharge.",
+            "FedEx international parcels can weigh up to 68 kg; this tool's table covers up to 20.5 kg."
+          ],
+          "keywords_zh": "包装 纸箱 打包 胶带 缓冲",
+          "keywords_en": "packing packaging box tape cushioning",
+          "sources": [],
+          "links": [
+            {
+              "title_zh": "FedEx 包装指南",
+              "title_en": "FedEx packing guide",
+              "url": "https://www.fedex.com/content/dam/fedex/apac-asia-pacific/downloads/fedex-comprehensive-packing-guide-en-gu.pdf"
+            },
+            {
+              "title_zh": "FedEx 包装速查",
+              "title_en": "FedEx essential packaging guide",
+              "url": "https://images.fedex.com/content/dam/fedex/apac-asia-pacific/downloads/fedex-essential-packaging-guide-en-apac.pdf"
+            }
+          ],
+          "checked": "2026-11-25"
+        },
+        {
+          "id": "id-card",
+          "q_zh": "寄快递需要身份证吗？",
+          "q_en": "Do I need ID to send a parcel from China?",
+          "a_zh": "需要。按照国内的实名收寄规定，寄件时要出示本人有效身份证件，快递公司会查验并登记；不出示证件的，快递公司不能收寄（信件除外）。",
+          "a_en": "Yes. Under China's real-name posting rules, the sender shows valid ID when sending, and the courier checks and records it; parcels cannot be accepted without it (letters are exempt).",
+          "keywords_zh": "身份证 实名 证件",
+          "keywords_en": "id identity real-name",
+          "sources": [],
+          "links": [
+            {
+              "title_zh": "《邮件快件实名收寄管理办法》",
+              "title_en": "Rules on real-name posting of mail and express items (China)",
+              "url": "https://www.gov.cn/gongbao/content/2019/content_5361979.htm"
+            }
+          ],
+          "checked": "2026-11-25"
+        },
+        {
+          "id": "scope-limits",
+          "q_zh": "能寄到美国以外，或者一次寄好几个箱子吗？",
+          "q_en": "Can I ship outside the US, or several boxes at once?",
+          "a_zh": "目前不行。本工具只计算从中国大陆（广东、福建除外）寄到美国、自备包装的单个包裹，收费重量 0.5–20.5 kg。多件、文件袋/信封类包装或其他国家，需要直接向承运人询价。",
+          "a_en": "Not yet. The tool covers one customer-packaged parcel from mainland China (outside Guangdong and Fujian) to the US, with a charged weight of 0.5–20.5 kg. For several boxes, envelopes or paks, or other countries, ask the carrier for a quote.",
+          "keywords_zh": "其他国家 多件 多个箱子 信封 文件袋 范围",
+          "keywords_en": "other countries multiple boxes envelope pak scope",
+          "sources": [
+            "rate-scope"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "customs",
+      "title_zh": "关税与清关",
+      "title_en": "Duties and customs",
+      "items": [
+        {
+          "id": "duties-payer",
+          "q_zh": "关税谁付？寄件人能替收件人付吗？",
+          "q_en": "Who pays duties? Can the sender pay them?",
+          "a_zh": "默认由收件人付。寄件人可以在运单上选择由寄件人支付关税和税费。要注意：如果收件人拒收或不付钱，寄件人最终要承担这些费用。",
+          "a_en": "By default the recipient pays. The sender can choose to pay duties and taxes on the air waybill. If the recipient refuses the parcel or does not pay, the sender is ultimately liable.",
+          "keywords_zh": "关税 税费 谁付 付款",
+          "keywords_en": "duties taxes who pays",
+          "sources": [],
+          "links": [
+            {
+              "title_zh": "FedEx：关税和税费由谁支付",
+              "title_en": "FedEx: Who pays duties and taxes?",
+              "url": "https://www.fedex.com/en-de/customer-support/faq/duties-taxes-imported-goods/paying-duties-taxes/who-pays-custom-duties-taxes.html"
+            }
+          ],
+          "checked": "2026-11-25"
+        },
+        {
+          "id": "de-minimis",
+          "q_zh": "寄到美国还有 800 美元以下免税吗？",
+          "q_en": "Is there still a US$800 duty-free limit?",
+          "a_zh": "没有了。从中国寄出的包裹自 2025 年 5 月 2 日起就不再适用，所有国家自 2025 年 8 月 29 日起暂停；2026 年 6 月 24 日美国海关把暂停写进法规，没有截止日期。所以现在不管金额多少，通常都要正式报关并缴纳适用的关税。",
+          "a_en": "No. It stopped applying to goods from China on 2 May 2025 and was suspended for all countries from 29 August 2025; on 24 June 2026 US Customs made the suspension indefinite in its regulations. Parcels now normally need customs entry and applicable duties whatever their value.",
+          "details_zh": [
+            "个人之间赠送、价值 100 美元以内的真正礼物（bona fide gift）仍然可以免税。",
+            "美国相关政策变化很快，寄件前请向承运人确认最新规定。"
+          ],
+          "details_en": [
+            "Bona fide gifts worth US$100 or less sent from one person to another remain duty-free.",
+            "US rules have changed often; confirm the latest position with the carrier before shipping."
+          ],
+          "keywords_zh": "免税 800 小额 de minimis 关税",
+          "keywords_en": "de minimis 800 duty-free threshold",
+          "sources": [],
+          "links": [
+            {
+              "title_zh": "美国联邦公报：无限期暂停小额免税（2026-06-24）",
+              "title_en": "Federal Register: indefinite de minimis suspension (2026-06-24)",
+              "url": "https://www.federalregister.gov/documents/2026/06/24/2026-12670/indefinite-suspension-of-the-de-minimis-exemption-for-merchandise-arriving-through-all-modes-other"
+            },
+            {
+              "title_zh": "白宫说明：全球暂停小额免税",
+              "title_en": "White House fact sheet: de minimis suspended globally",
+              "url": "https://www.whitehouse.gov/fact-sheets/2025/07/fact-sheet-president-donald-j-trump-is-protecting-the-united-states-national-security-and-economy-by-suspending-the-de-minimis-exemption-for-commercial-shipments-globally"
+            }
+          ],
+          "checked": "2026-11-25"
+        },
+        {
+          "id": "declared-value",
+          "q_zh": "申报价值怎么填？可以写低一点吗？",
+          "q_en": "What value should I declare? Can I declare less?",
+          "a_zh": "不能。海关申报价值要写货物的实际成交价；不是卖的东西，就写它在市场上的合理价格。价值不准确可能导致清关延误，被要求补充资料。另有一个“运输申报价值”，用来提高 FedEx 的赔偿上限，它不能高于海关申报价值，也不等于保险。",
+          "a_en": "No. The customs value is the actual sale price, or the fair market value if the goods are not being sold. Inaccurate values can delay clearance while more information is requested. A separate declared value for carriage raises FedEx's liability limit; it cannot exceed the customs value and is not insurance.",
+          "keywords_zh": "申报价值 低报 价值 保价 赔偿",
+          "keywords_en": "declared value customs value undervalue carriage insurance",
+          "sources": [],
+          "links": [
+            {
+              "title_zh": "FedEx：运输申报价值与海关申报价值",
+              "title_en": "FedEx: Declared Value for Carriage vs Customs",
+              "url": "https://www.fedex.com/en-jp/customer-support/faq/sending/shipping-terms/declared-value-customs-value.html"
+            },
+            {
+              "title_zh": "FedEx：货件信息填写说明",
+              "title_en": "FedEx: Shipment details help",
+              "url": "https://www.fedex.com/en-bj/online/shipping/help/shipment-details.html"
+            },
+            {
+              "title_zh": "FedEx：清关延误的常见原因",
+              "title_en": "FedEx: Clearance delay",
+              "url": "https://fedex.com/en-ca/contact-us/faq/track-packages/package-status/clearance-delay.html"
+            }
+          ],
+          "checked": "2026-11-25"
+        },
+        {
+          "id": "gifts",
+          "q_zh": "寄礼物或个人物品要怎么申报？",
+          "q_en": "How do I declare a gift or personal items?",
+          "a_zh": "还是要填发票，写清楚每件物品、数量和价值，寄件目的选“礼物”。“礼物”指个人寄给个人、不经过商家的物品。寄到美国、价值 100 美元以内的真正礼物可以免关税，超过的照常计税。",
+          "a_en": "You still need an invoice listing each item, quantity and value, with the purpose marked as gift. A gift means goods sent from one private person to another, not by or to a business. Bona fide gifts to the US worth US$100 or less are duty-free; above that, normal duties apply.",
+          "example_zh": "不要只写 Gift，要写 \"Wool scarf, gift, 1 pc, US$30\" 这样具体的描述。",
+          "example_en": "Not just \"Gift\": write \"Wool scarf, gift, 1 pc, US$30\".",
+          "keywords_zh": "礼物 个人物品 自用 申报",
+          "keywords_en": "gift personal items declare",
+          "sources": [
+            "description"
+          ],
+          "links": [
+            {
+              "title_zh": "FedEx：寄件目的说明（礼物）",
+              "title_en": "FedEx: Shipment purpose (gift)",
+              "url": "https://www.fedex.com/en-bi/online/shipping/help/shipment-details.html"
+            },
+            {
+              "title_zh": "白宫说明：全球暂停小额免税",
+              "title_en": "White House fact sheet: de minimis suspended globally",
+              "url": "https://www.whitehouse.gov/fact-sheets/2025/07/fact-sheet-president-donald-j-trump-is-protecting-the-united-states-national-security-and-economy-by-suspending-the-de-minimis-exemption-for-commercial-shipments-globally"
+            }
+          ],
+          "checked": "2026-11-25"
+        },
+        {
+          "id": "customs-hold",
+          "q_zh": "包裹被海关扣了怎么办？",
+          "q_en": "What if my parcel is held at customs?",
+          "a_zh": "先看物流详情里写的原因。常见原因是文件缺失、信息不完整或不准确、需要其他监管部门的文件。FedEx 会联系寄件人或收件人补充资料，按邮件或客服的要求把文件发过去就行。",
+          "a_en": "Check the reason in the tracking details first. Common causes are missing documents, incomplete or inaccurate information, or paperwork for another agency. FedEx contacts the sender or recipient for what is needed; reply with the documents by email or the contact form.",
+          "keywords_zh": "海关 扣留 清关延误 卡住",
+          "keywords_en": "customs held clearance delay stuck",
+          "sources": [],
+          "links": [
+            {
+              "title_zh": "FedEx：包裹为什么卡在海关",
+              "title_en": "FedEx: Why is my package stuck at customs?",
+              "url": "https://www.fedex.com/en-se/customer-support/faq/receiving/tracking-questions/why-is-my-package-stuck-at-customs.html"
+            },
+            {
+              "title_zh": "FedEx：清关延误的常见原因",
+              "title_en": "FedEx: Clearance delay",
+              "url": "https://fedex.com/en-ca/contact-us/faq/track-packages/package-status/clearance-delay.html"
+            }
+          ],
+          "checked": "2026-11-25"
         }
       ]
     },
@@ -95,7 +524,9 @@
           "q_en": "What goes on a commercial invoice?",
           "a_zh": "寄件人和收件人的姓名、地址、电话，以及每件货品的描述、数量、单价、金额、币种和原产地。进口人信息、HS 编码和签字也要在寄出前核对。",
           "a_en": "Names, addresses and phone numbers of the sender and recipient, plus each item's description, quantity, unit price, amount, currency and country of origin. Importer details, HS codes and the signature also need checking before shipping.",
-          "sources": ["invoice"]
+          "sources": [
+            "invoice"
+          ]
         },
         {
           "id": "description",
@@ -105,9 +536,15 @@
           "a_en": "Say what it is, what it is made of and what it is for. Avoid vague words like \"gifts\" or \"parts\", which can hold up customs.",
           "example_zh": "不好：Gifts。好：Men's T-shirt, 100% cotton, for personal wear。",
           "example_en": "Vague: Gifts. Clear: Men's T-shirt, 100% cotton, for personal wear.",
-          "details_zh": ["HS 编码需要有分类依据。本工具会保留你填的编码，但不会替你判断编码是否正确。"],
-          "details_en": ["HS codes need a classification basis. This tool keeps the code you enter but does not decide whether it is correct."],
-          "sources": ["description"]
+          "details_zh": [
+            "HS 编码需要有分类依据。本工具会保留你填的编码，但不会替你判断编码是否正确。"
+          ],
+          "details_en": [
+            "HS codes need a classification basis. This tool keeps the code you enter but does not decide whether it is correct."
+          ],
+          "sources": [
+            "description"
+          ]
         },
         {
           "id": "packing-list",
@@ -115,13 +552,101 @@
           "q_en": "Must the packing list match the invoice?",
           "a_zh": "要。每种货品的名称和数量在两份文件上应该一样，发票上每行的“数量 × 单价”加起来要等于总金额。“寄件文件”页的检查会直接指出哪一行对不上。",
           "a_en": "Yes. Each item's name and quantity should be the same on both, and the invoice lines (quantity × unit price) should add up to the total. The check on the Documents page points to the line that does not match.",
-          "sources": ["packing"]
+          "sources": [
+            "packing"
+          ]
+        },
+        {
+          "id": "hs-code",
+          "q_zh": "HS 编码是什么？去哪查？",
+          "q_en": "What is an HS code and where do I find it?",
+          "a_zh": "HS 编码是国际通用的商品分类编号，海关用它确定关税。寄到美国的可以在美国关税税则（HTS）网站按商品名查询；不确定时问承运人或报关行。本工具会保留你填的编码，但不会判断对不对。",
+          "a_en": "An HS code is the international product classification customs use to set duties. For US imports you can search by product on the US Harmonized Tariff Schedule site; ask the carrier or a customs broker if unsure. The tool keeps the code you enter but does not check it.",
+          "example_zh": "棉质针织 T 恤一般在 6109 类下面，具体的细分编码要按材质和款式确定。",
+          "example_en": "Cotton knitted T-shirts fall under heading 6109; the full code depends on material and style.",
+          "keywords_zh": "HS 编码 海关编码 税则 分类",
+          "keywords_en": "hs code tariff classification hts",
+          "sources": [
+            "description"
+          ],
+          "links": [
+            {
+              "title_zh": "美国关税税则查询（HTS）",
+              "title_en": "US Harmonized Tariff Schedule search",
+              "url": "https://hts.usitc.gov/"
+            }
+          ],
+          "checked": "2026-11-25"
+        },
+        {
+          "id": "invoice-fields",
+          "q_zh": "原产地、币种、发票编号怎么填？",
+          "q_en": "How do I fill in origin, currency and invoice number?",
+          "a_zh": "原产地填货物的生产国，在中国生产的就填中国（CN）；币种选你申报价格用的货币，比如美元（USD）；发票编号自己定一个不重复的编号就行，比如 INV-2026-001。",
+          "a_en": "Country of origin is where the goods were made, such as China (CN); currency is the one your prices are in, such as USD; the invoice number is any unique reference you choose, such as INV-2026-001.",
+          "keywords_zh": "原产地 币种 发票编号",
+          "keywords_en": "origin currency invoice number",
+          "sources": [
+            "invoice"
+          ]
+        },
+        {
+          "id": "zero-price",
+          "q_zh": "单价可以写 0 吗？数量为什么必须是整数？",
+          "q_en": "Can the unit price be 0? Why must quantities be whole numbers?",
+          "a_zh": "单价写 0 会被提示核对，因为海关需要真实价值，免费的样品也要写合理的价值。数量按件数计，所以必须是大于 0 的整数；单价最多保留两位小数。",
+          "a_en": "A zero unit price is flagged, because customs need a real value; even free samples need a fair value. Quantities count pieces, so they must be whole numbers above zero; unit prices allow two decimal places.",
+          "keywords_zh": "单价 0 免费 数量 整数 小数",
+          "keywords_en": "zero price free quantity whole number",
+          "sources": [
+            "invoice"
+          ]
+        },
+        {
+          "id": "csv",
+          "q_zh": "能用 CSV 批量导入货品吗？格式是什么样？",
+          "q_en": "Can I import items from a CSV file?",
+          "a_zh": "可以。在“寄件文件”页打开“导入已有的 CSV 明细”，可以下载发票和装箱单的示例文件。发票需要 description、quantity、unit_price 三列，hs_code 可选；装箱单需要 description、quantity。最多 100 行，同一种货品名称不能重复。",
+          "a_en": "Yes. On the Documents page, open Import items from CSV, where you can download invoice and packing-list templates. Invoices need description, quantity and unit_price columns (hs_code optional); packing lists need description and quantity. Up to 100 rows, with no repeated item names.",
+          "example_zh": "description,quantity,unit_price\nCotton T-shirt,2,25",
+          "example_en": "description,quantity,unit_price\nCotton T-shirt,2,25",
+          "details_zh": [
+            "导入时按货品名称和已有明细对应：导入发票不会改动装箱单数量，反过来也一样，方便发现两边不一致。"
+          ],
+          "details_en": [
+            "Rows are matched to existing items by name: importing an invoice leaves packing quantities alone and vice versa, so differences stay visible."
+          ],
+          "keywords_zh": "CSV 导入 批量 模板 表格",
+          "keywords_en": "csv import bulk template spreadsheet",
+          "sources": []
+        },
+        {
+          "id": "print",
+          "q_zh": "怎么导出发票、打印或存成 PDF？",
+          "q_en": "How do I print the invoice or save it as PDF?",
+          "a_zh": "在“寄件文件”页点“预览商业发票”或“预览装箱单”，页面上有“打印 / 另存为 PDF”按钮；在打印窗口里选“存储为 PDF”就能保存。",
+          "a_en": "On the Documents page, choose Preview invoice or Preview packing list and use the Print / Save as PDF button; pick Save as PDF in the print dialog.",
+          "keywords_zh": "打印 PDF 导出 下载 发票",
+          "keywords_en": "print pdf export download invoice",
+          "sources": []
+        },
+        {
+          "id": "signature",
+          "q_zh": "发票需要签字吗？",
+          "q_en": "Does the invoice need a signature?",
+          "a_zh": "本工具生成的是草稿，不包含签字。正式寄件前，请按承运人的要求核对进口人信息、HS 编码，并由寄件人签字确认。",
+          "a_en": "The tool produces a draft without a signature. Before shipping, check importer details and HS codes and sign as the carrier requires.",
+          "keywords_zh": "签字 签名 盖章",
+          "keywords_en": "signature sign",
+          "sources": [
+            "invoice"
+          ]
         }
       ]
     },
     {
       "id": "delivery",
-      "title_zh": "送达与查询",
+      "title_zh": "送达与物流",
       "title_en": "Delivery and tracking",
       "items": [
         {
@@ -130,7 +655,9 @@
           "q_en": "Can a delivery date be guaranteed?",
           "a_zh": "不能。价表只有价格，没有具体地址的送达日期。如果你有截止日期，需要在寄件前向承运人确认你的邮编能否按时送到。",
           "a_en": "No. The rate table gives prices, not an arrival date for a specific address. If you have a deadline, confirm with the carrier before shipping that your ZIP code can be reached in time.",
-          "sources": ["transit"]
+          "sources": [
+            "transit"
+          ]
         },
         {
           "id": "tracking",
@@ -138,9 +665,227 @@
           "q_en": "How do I track my parcel?",
           "a_zh": "打开“查询物流”页，输入运单号，勾选使用 Ship24 查询，就能看到最新轨迹。每次查询会用掉 Ship24 的额度。",
           "a_en": "Open Tracking, enter your tracking number and tick the Ship24 option to see the latest events. Each lookup uses Ship24 quota.",
-          "details_zh": ["页面上的示例单号 SHIP24_SAMPLE_DELIVERED_000 是 Ship24 官方的模拟数据，有 4 个法国的物流节点，和你的包裹无关。"],
-          "details_en": ["The sample number SHIP24_SAMPLE_DELIVERED_000 is Ship24's official synthetic shipment, with four events in France. It is not your parcel."],
-          "sources": ["tracking"]
+          "details_zh": [
+            "页面上的示例单号 SHIP24_SAMPLE_DELIVERED_000 是 Ship24 官方的模拟数据，有 4 个法国的物流节点，和你的包裹无关。"
+          ],
+          "details_en": [
+            "The sample number SHIP24_SAMPLE_DELIVERED_000 is Ship24's official synthetic shipment, with four events in France. It is not your parcel."
+          ],
+          "sources": [
+            "tracking"
+          ]
+        },
+        {
+          "id": "tracking-number",
+          "q_zh": "单号格式是什么样？查不到怎么办？",
+          "q_en": "What does a tracking number look like? What if it is not found?",
+          "a_zh": "单号由 5 到 100 位字母、数字、下划线或短横线组成。刚寄出的包裹可能还没有物流信息，过几个小时再查；一直查不到，就向寄件的承运人核对单号。",
+          "a_en": "Tracking numbers are 5 to 100 letters, digits, underscores or hyphens. A newly sent parcel may not have events yet, so try again in a few hours; if it never appears, check the number with the carrier.",
+          "keywords_zh": "单号 运单号 查不到 格式",
+          "keywords_en": "tracking number not found format",
+          "sources": [
+            "tracking"
+          ]
+        },
+        {
+          "id": "ship24",
+          "q_zh": "Ship24 是什么？为什么要勾选才能查？",
+          "q_en": "What is Ship24, and why do I have to tick a box?",
+          "a_zh": "Ship24 是一个汇总各家承运人物流信息的查询服务。每次真实查询都会用掉一次查询额度，所以要你主动勾选确认；没有配置 Ship24 密钥时无法实时查询。",
+          "a_en": "Ship24 is a service that collects tracking events from many carriers. Every live lookup uses quota, so the tool asks you to tick the box first; live lookups are unavailable until a Ship24 key is configured.",
+          "keywords_zh": "Ship24 勾选 额度 查询",
+          "keywords_en": "ship24 tick quota lookup",
+          "sources": [
+            "tracking"
+          ]
+        },
+        {
+          "id": "undeliverable",
+          "q_zh": "包裹送不到或被拒收会怎样？",
+          "q_en": "What happens if the parcel can't be delivered or is refused?",
+          "a_zh": "收件人可以拒收国际包裹。拒收后 FedEx 会联系寄件人，决定退回还是销毁；退回可能产生额外费用。如果关税没人付，寄件人最终要承担。",
+          "a_en": "The recipient may refuse an international parcel. FedEx then asks the sender whether to return or destroy it, and return charges may apply. Unpaid duties and taxes fall to the sender in the end.",
+          "keywords_zh": "拒收 退回 退件 送不到",
+          "keywords_en": "refused returned undeliverable",
+          "sources": [],
+          "links": [
+            {
+              "title_zh": "FedEx：拒收国际包裹",
+              "title_en": "FedEx: Refusing an international package",
+              "url": "https://fedex.com/en-mi/customer-support/faq/receiving/delivery-options-fedex/refuse-a-package-fedex.html"
+            },
+            {
+              "title_zh": "FedEx：关税和税费由谁支付",
+              "title_en": "FedEx: Who pays duties and taxes?",
+              "url": "https://www.fedex.com/en-de/customer-support/faq/duties-taxes-imported-goods/paying-duties-taxes/who-pays-custom-duties-taxes.html"
+            },
+            {
+              "title_zh": "FedEx 运输条款（费用定义）",
+              "title_en": "FedEx Conditions of Carriage (charges)",
+              "url": "https://www.fedex.com/en-bg/conditions-of-carriage/jan-2023.html"
+            }
+          ],
+          "checked": "2026-11-25"
+        },
+        {
+          "id": "pickup",
+          "q_zh": "能上门取件吗？",
+          "q_en": "Can a courier pick up the parcel?",
+          "a_zh": "可以。登录 fedex.com 后使用“安排和管理取件”，可以约当天或下一个工作日上门取件；需要先注册 fedex.com 用户 ID。也可以把包裹送到 FedEx 服务网点。",
+          "a_en": "Yes. Sign in to fedex.com and use Schedule & Manage Pickups to book the same or next business day; a fedex.com user ID is required. You can also drop the parcel at a FedEx location.",
+          "keywords_zh": "取件 上门 预约 网点",
+          "keywords_en": "pickup collect schedule drop off",
+          "sources": [],
+          "links": [
+            {
+              "title_zh": "FedEx 安排和管理取件指南",
+              "title_en": "FedEx pickup scheduling guide",
+              "url": "https://www.fedex.com/content/dam/fedex/apac-asia-pacific/downloads/fedex-apac-pickup-user-guide-zh-cn.pdf"
+            }
+          ],
+          "checked": "2026-11-25"
+        }
+      ]
+    },
+    {
+      "id": "using",
+      "title_zh": "怎么用这个网站",
+      "title_en": "Using this site",
+      "items": [
+        {
+          "id": "steps",
+          "q_zh": "一票寄件从头到尾要走哪几步？",
+          "q_en": "What are the steps from start to finish?",
+          "a_zh": "四步：在“寄件”页填包裹信息并比较运费；选一个参考服务方案；在“寄件文件”页填发票和装箱单，点“保存并检查”；最后查看准备清单，打印或存成 PDF。页面顶部的进度条会显示你在哪一步。",
+          "a_en": "Four steps: enter the parcel on the Shipping page and compare rates; choose a reference service; fill in the invoice and packing list on the Documents page and click Save and check; then view and print the checklist. The progress bar shows where you are.",
+          "details_zh": [
+            "想先看看效果，可以点页面底部的“体验寄件示例”，会新建一票虚构的 10 kg 上海寄洛杉矶示例。"
+          ],
+          "details_en": [
+            "To try it first, click Sample shipment at the bottom of the page to create a fictional 10 kg Shanghai to Los Angeles example."
+          ],
+          "keywords_zh": "步骤 流程 怎么用 开始",
+          "keywords_en": "steps process how to start",
+          "sources": []
+        },
+        {
+          "id": "not-booking",
+          "q_zh": "选了方案是不是就下单了？",
+          "q_en": "Does choosing a service book the shipment?",
+          "a_zh": "不是。本工具只帮你准备资料：选的方案只是记下一个参考选择，不会订舱、付款，也不会把文件提交给海关。正式寄件要通过承运人完成。改了重量、尺寸、目的地等信息后，原来的选择会失效，需要重新比较再选。",
+          "a_en": "No. The tool only prepares information: the choice is recorded as a reference, with no booking, payment or customs submission. Ship through the carrier. Changing weight, size or destination clears the choice, so compare and choose again.",
+          "keywords_zh": "下单 订舱 付款 预订",
+          "keywords_en": "book order pay reserve",
+          "sources": []
+        },
+        {
+          "id": "drafts",
+          "q_zh": "填到一半关掉网页，内容会丢吗？",
+          "q_en": "Will I lose my work if I close the page?",
+          "a_zh": "一般不会。保存过的寄件任务存在这台电脑上，下次打开还在；还没保存的表单修改会作为“草稿”留在浏览器里，并单独标出来。浏览器禁止本地存储或清除了网站数据时，草稿可能会丢失。",
+          "a_en": "Usually not. Saved shipments are stored on this computer and reopen next time; unsaved form edits stay in the browser as a labelled draft. Drafts can be lost if the browser blocks storage or site data is cleared.",
+          "keywords_zh": "保存 草稿 丢失 关闭",
+          "keywords_en": "save draft lose close",
+          "sources": []
+        },
+        {
+          "id": "tasks",
+          "q_zh": "怎么新建、切换寄件任务？",
+          "q_en": "How do I start or switch shipments?",
+          "a_zh": "在“寄件服务”区域点“新建寄件”开始一票新的；在“已保存任务”下拉框里能切换最近的任务；“下载任务”可以把当前任务导出成一个文件。“体验寄件示例”会单独新建一票示例，不会影响你自己的任务。",
+          "a_en": "Use New shipment to start another; pick from Saved tasks to switch between recent ones; Download task exports the current one as a file. Sample shipment creates a separate example and leaves your own tasks alone.",
+          "keywords_zh": "新建 切换 任务 历史 下载",
+          "keywords_en": "new switch task history download",
+          "sources": []
+        },
+        {
+          "id": "two-windows",
+          "q_zh": "在两个窗口同时修改会怎样？",
+          "q_en": "What if I edit the same shipment in two windows?",
+          "a_zh": "后保存的那个窗口会提示“另一个页面更新了任务”，并保留你这边的草稿，同时指出哪些字段两边改得不一样，不会悄悄覆盖。核对后重新填写再保存就行。",
+          "a_en": "The window that saves second is told the task changed elsewhere; its draft is kept and the conflicting fields are listed, so nothing is silently overwritten. Review and save again.",
+          "keywords_zh": "两个窗口 冲突 覆盖 同时",
+          "keywords_en": "two windows conflict overwrite",
+          "sources": []
+        },
+        {
+          "id": "checklist",
+          "q_zh": "准备清单是什么？",
+          "q_en": "What is the checklist?",
+          "a_zh": "它把这票寄件的关键信息汇总在一页：包裹信息、选定的参考方案和费用、单证检查结果，以及还要向承运人或海关确认的事项。可以打印或存成 PDF，寄件前对照着检查。",
+          "a_en": "It brings the shipment together on one page: parcel details, the chosen reference service and cost, the document check result and what still needs confirming with the carrier or customs. Print or save it as PDF to check before shipping.",
+          "keywords_zh": "清单 准备清单 汇总 打印",
+          "keywords_en": "checklist summary print",
+          "sources": []
+        },
+        {
+          "id": "privacy",
+          "q_zh": "我填的信息存在哪？会发给谁？",
+          "q_en": "Where is my information stored, and who sees it?",
+          "a_zh": "都存在这台电脑上。接通 AI 助手后，聊天内容和必要的包裹信息（重量、尺寸、目的地等）会发给你设置的模型服务商，联系人、地址、电话和货品明细不会自动附带；查询真实物流时，只有单号会发给 Ship24。API 密钥只保存在本机的配置文件里。",
+          "a_en": "Everything is stored on this computer. With the AI assistant connected, chat messages and essential parcel details (weight, size, destination) go to the model provider you set up; contacts, addresses, phone numbers and item lines are not attached automatically. Live tracking sends only the tracking number to Ship24. API keys stay in a local settings file.",
+          "keywords_zh": "隐私 数据 存储 安全 发送",
+          "keywords_en": "privacy data stored security sent",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "assistant",
+      "title_zh": "AI 助手",
+      "title_en": "AI assistant",
+      "items": [
+        {
+          "id": "can-do",
+          "q_zh": "AI 助手能做什么，不能做什么？",
+          "q_en": "What can the AI assistant do, and not do?",
+          "a_zh": "它能回答寄件问题，按价表算运费，在你明确要求时修改包裹信息、检查发票和装箱单，也能陪你聊别的话题。它不能下单、付款、联系承运人，也不会自动查你的真实运单。",
+          "a_en": "It answers shipping questions, calculates rates from the table, updates the parcel or checks your documents when you clearly ask, and can chat about other topics. It cannot book, pay, contact the carrier or look up your real tracking number by itself.",
+          "keywords_zh": "AI 助手 功能 能做什么",
+          "keywords_en": "ai assistant can do features",
+          "sources": []
+        },
+        {
+          "id": "connect",
+          "q_zh": "怎么接通 AI 助手？",
+          "q_en": "How do I connect the AI assistant?",
+          "a_zh": "打开右侧的 AI 助手，点“启用 AI 对话”或“设置”，填写模型名称、API 密钥，需要时再填 API 地址和接口格式，然后点“保存并启用”。使用费用由你选择的模型服务商收取。没接通时，助手仍能算运费、检查单证，但回答不了开放的问题。",
+          "a_en": "Open the assistant, choose Connect AI chat or Settings, enter the model name and API key (and the API URL and format if needed), then Save and connect. The model provider bills its own usage. Without a model it can still calculate rates and check documents, but cannot answer open-ended questions.",
+          "keywords_zh": "接通 设置 API 密钥 模型",
+          "keywords_en": "connect settings api key model",
+          "sources": []
+        },
+        {
+          "id": "scenario",
+          "q_zh": "问“如果改成 8 kg 会怎样”，会改掉我保存的数据吗？",
+          "q_en": "If I ask \"what if it were 8 kg?\", does it change my saved shipment?",
+          "a_zh": "不会。带“如果”“假设”“比较”这类说法的问题只做试算，并显示和当前包裹相差多少钱。要真正修改，直接说“把重量改成 8 kg”。",
+          "a_en": "No. Questions with \"if\", \"suppose\" or \"compare\" only run a trial and show the difference from your current parcel. To change it, say \"change the weight to 8 kg\".",
+          "example_zh": "“如果改成 8 kg 会便宜多少？” → 只试算；“把重量改成 8 kg” → 保存修改。",
+          "example_en": "\"How much cheaper at 8 kg?\" runs a trial; \"Change the weight to 8 kg\" saves it.",
+          "keywords_zh": "如果 假设 试算 修改 保存",
+          "keywords_en": "if what if trial change save",
+          "sources": []
+        },
+        {
+          "id": "english",
+          "q_zh": "可以用英文问吗？",
+          "q_en": "Can I ask in English?",
+          "a_zh": "可以。接通 AI 后，它会用你提问的语言回答；页面右上角也可以把整个网站切换成英文。",
+          "a_en": "Yes. With AI connected it answers in the language you use, and the switch at the top right changes the whole site to English.",
+          "keywords_zh": "英文 English 语言",
+          "keywords_en": "english language",
+          "sources": []
+        },
+        {
+          "id": "wrong-answer",
+          "q_zh": "觉得 AI 回答错了怎么办？",
+          "q_en": "What if the AI answer looks wrong?",
+          "a_zh": "价格以“寄件”页的费用明细为准，那些数字来自价表计算，不是 AI 自己写的。AI 的解释也可能出错，重要的事请向承运人确认，或者在本页找对应问题的来源。",
+          "a_en": "Rely on the cost breakdown on the Shipping page, which is calculated from the rate table rather than written by the AI. Its explanations can be wrong, so confirm important points with the carrier or check the sources on this page.",
+          "keywords_zh": "错误 不对 不准确 AI",
+          "keywords_en": "wrong incorrect ai",
+          "sources": []
         }
       ]
     }

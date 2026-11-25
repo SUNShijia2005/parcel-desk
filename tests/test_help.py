@@ -20,7 +20,7 @@ class HelpContentTests(unittest.TestCase):
     def test_every_item_is_bilingual_and_cites_known_passages(self):
         help_data = json.loads((ROOT / "data/parcel/help.json").read_text())
         known = {doc["id"] for doc in DOCS}
-        cited = set()
+        cited, ids = set(), []
         for group in help_data["groups"]:
             self.assertTrue(group["title_zh"] and group["title_en"])
             for item in group["items"]:
@@ -32,8 +32,16 @@ class HelpContentTests(unittest.TestCase):
                     if "details_zh" in item:
                         self.assertEqual(len(item["details_zh"]), len(item["details_en"]))
                     self.assertTrue(set(item["sources"]) <= known)
+                    for link in item.get("links", []):
+                        self.assertTrue(link["url"].startswith("https://"))
+                        self.assertTrue(link["title_zh"] and link["title_en"])
+                    if item.get("links"):
+                        self.assertRegex(item["checked"], r"^\d{4}-\d{2}-\d{2}$")
                     cited |= set(item["sources"])
+                    ids.append(item["id"])
         self.assertEqual(cited, known)
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertGreaterEqual(len(ids), 50)
 
 
 class BillableWeightTests(unittest.TestCase):
@@ -82,7 +90,7 @@ class HelpHTTPTests(unittest.TestCase):
         return json.load(urlopen(request, timeout=5))
 
     def test_help_and_weight_endpoints(self):
-        self.assertEqual(len(self.request("/api/help")["groups"]), 4)
+        self.assertEqual(len(self.request("/api/help")["groups"]), 8)
         result = self.request("/api/weight", {"weight_kg": 10, "length_cm": 50, "width_cm": 40, "height_cm": 30})
         self.assertEqual(result["billable_kg"], 12.0)
         self.assertNotIn("volumetric_exact", result)

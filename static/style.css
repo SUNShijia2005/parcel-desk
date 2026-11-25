@@ -810,3 +810,6 @@ body:has(.shipping-page.active) .nav.active::after { content: none; }
 .calculator-form label > .input-unit { margin-top: 5px; }
 .inline-select span { white-space: nowrap; }
 .inline-select { margin-top: 4px; }
+.topic-chip span { color: var(--muted); font-weight: 500; margin-left: 2px; }
+.help-more { margin-top: 8px; font-weight: 650; color: var(--rose-strong); }
+.faq-example { white-space: pre-line; }

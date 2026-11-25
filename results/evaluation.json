@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "generated_at": "2026-11-25T06:27:26.201178+00:00",
+  "generated_at": "2026-11-25T07:09:50.512414+00:00",
   "scope": "Offline component and HTTP tests. Optional model transport is mocked; no live LLM, real shipment or end-user study.",
   "total": 163,
   "passed": 163,

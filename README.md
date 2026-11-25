@@ -42,7 +42,7 @@ Each model request includes up to 24 recent messages, bounded to 18,000 history 
 | Rates | IPE/IP/IE; 41 half-kilogram breaks from 0.5–20.5 kg × 10 zones = **1,230 rate cells**; US routes use zones 1 and 2 |
 | Weight/charges | Higher of actual/dimensional weight, ceiling to 0.5 kg, source-version US processing fee, explicitly confirmed ODA/residential choices, optional base-freight fuel scenario |
 | Retrieval | **13 curated bilingual passages**; keyword, BM25 and BM25 + word/character TF-IDF rank fusion, with source/page/date links |
-| Help page | 11 bilingual plain-language questions in four topics, each citing its source passages; search maps hybrid retrieval to these answers; charged-weight calculator (`/api/weight`) sharing the quote's rounding and size-limit logic |
+| Help page | 53 bilingual plain-language questions in eight topics (costs, parcel details, restrictions, duties and customs, documents, delivery, using the site, AI assistant), citing the source passages or official pages they rely on; search maps hybrid retrieval to these answers; charged-weight calculator (`/api/weight`) sharing the quote's rounding and size-limit logic |
 | Documents | Shared contacts and editable items; CSV import, consistency checks, original printable drafts |
 | Tracking | Explicit real-number form with a Ship24-usage checkbox; independently opened cached official example |
 | Optional model | Responses or compatible Chat Completions, bounded conversation history and tool rounds, intent-gated writes, staged state and visible connection errors |

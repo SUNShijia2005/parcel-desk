@@ -28,6 +28,7 @@ const forms = {rates: $('rate-form'), documents: $('document-form')};
 let task, health, busy = false, currentView = 'workspace', drafts = {}, storageAvailable = true;
 let lastMessageKey = '', knowledgeLoaded = false, evaluationLoaded = false;
 let helpData = null, helpSources = {}, helpMatches = null, weightResult = null;
+const expandedHelpGroups = new Set(), HELP_PREVIEW = 3;
 let disabledByBusy = [], modelSettings = null, chatPending = false;
 let language = storageGet('parcel-language') === 'en' ? 'en' : 'zh';
 let historyRows = [], drawerTrigger, sampleTracking, inlineCollapsed = false;
@@ -787,11 +788,14 @@ function sourceName(doc) {
   if (url.includes('ship24')) return 'Ship24 ' + tr('文档', 'documentation');
   return 'FedEx ' + (match ? tr(match[1], match[2]) : tr('资料', 'reference'));
 }
-function sourceLine(ids) {
-  const links = ids.map(id => helpSources[id]).filter(Boolean).map(doc =>
+function sourceLine(item) {
+  const links = (item.sources || []).map(id => helpSources[id]).filter(Boolean).map(doc =>
     '<a target="_blank" rel="noopener" href="' + esc(doc.source_url || doc.url) + '">' + esc(sourceName(doc)) +
     (doc.page ? tr(' 第 ' + doc.page + ' 页', ', p. ' + doc.page) : '') + '</a>');
-  return [...new Set(links)].join(tr('；', '; '));
+  for (const link of item.links || []) links.push('<a target="_blank" rel="noopener" href="' + esc(link.url) + '">' + esc(helpText(link, 'title')) + '</a>');
+  if (!links.length) return '';
+  return '<span>' + tr('来源：', 'Sources: ') + [...new Set(links)].join(tr('；', '; ')) +
+    (item.checked ? tr('（' + item.checked + ' 查询）', ' (checked ' + item.checked + ')') : '') + '</span>';
 }
 function faqHtml(item, open = false) {
   const details = helpText(item, 'details');
@@ -801,16 +805,22 @@ function faqHtml(item, open = false) {
     (example ? '<p class="faq-example"><strong>' + tr('例子', 'Example') + '</strong>' + esc(example) + '</p>' : '') +
     (details?.length ? '<ul class="faq-details">' + details.map(line => '<li>' + esc(line) + '</li>').join('') + '</ul>' : '') +
     (item.calculator ? '<p><button type="button" class="text-button" data-help-calculator>' + tr('用计算器算一下 ↓', 'Try the calculator ↓') + '</button></p>' : '') +
-    '<div class="faq-foot"><span>' + tr('来源：', 'Source: ') + sourceLine(item.sources) + '</span>' +
+    '<div class="faq-foot">' + sourceLine(item) +
     '<button type="button" class="text-button" data-ask="' + esc(helpText(item, 'q')) + '">' + tr('问 AI 助手 →', 'Ask the AI assistant →') + '</button></div></div></details>';
 }
 function renderHelp() {
   if (!helpData) return;
   $('help-topics').innerHTML = helpData.groups.map(group =>
-    '<a class="topic-chip" href="#help-' + esc(group.id) + '">' + esc(helpText(group, 'title')) + '</a>').join('');
-  $('help-groups').innerHTML = helpData.groups.map(group =>
-    '<section class="card help-group" id="help-' + esc(group.id) + '"><h2>' + esc(helpText(group, 'title')) + '</h2>' +
-    group.items.map(item => faqHtml(item)).join('') + '</section>').join('');
+    '<a class="topic-chip" href="#help-' + esc(group.id) + '">' + esc(helpText(group, 'title')) + ' <span>' + group.items.length + '</span></a>').join('');
+  $('help-groups').innerHTML = helpData.groups.map(group => {
+    const expanded = expandedHelpGroups.has(group.id), hidden = group.items.length - HELP_PREVIEW;
+    const shown = expanded ? group.items : group.items.slice(0, HELP_PREVIEW);
+    return '<section class="card help-group" id="help-' + esc(group.id) + '"><h2>' + esc(helpText(group, 'title')) + '</h2>' +
+      shown.map(item => faqHtml(item)).join('') +
+      (hidden > 0 ? '<button type="button" class="text-button help-more" data-help-group="' + esc(group.id) + '" aria-expanded="' + expanded + '">' +
+        (expanded ? tr('收起', 'Show fewer') : tr('显示全部 ' + group.items.length + ' 个问题', 'Show all ' + group.items.length + ' questions')) + '</button>' : '') +
+      '</section>';
+  }).join('');
   renderHelpMatches(); renderWeightResult();
 }
 function renderHelpMatches() {
@@ -822,14 +832,39 @@ function renderHelpMatches() {
     (items.length ? items.map((item, i) => faqHtml(item, i === 0)).join('') :
       '<p>' + tr('可以换个说法再搜，或者直接问 AI 助手。', 'Try other words, or ask the AI assistant directly.') + '</p><button type="button" class="button secondary" data-ask="' + esc(query) + '">' + tr('问 AI 助手', 'Ask the AI assistant') + '</button>') + '</article>';
 }
+function helpTokens(text) {
+  const lower = text.toLowerCase(), tokens = lower.match(/[a-z0-9]{3,}/g) || [];
+  for (const run of lower.match(/[\u4e00-\u9fff]+/g) || []) {
+    if (run.length === 1) tokens.push(run);
+    for (let i = 0; i < run.length - 1; i++) tokens.push(run.slice(i, i + 2));
+  }
+  return [...new Set(tokens)];
+}
+function scoreHelpItem(item, tokens) {
+  const question = (item.q_zh + ' ' + item.q_en).toLowerCase();
+  const body = [item.a_zh, item.a_en, item.keywords_zh, item.keywords_en, item.example_zh, item.example_en].join(' ').toLowerCase();
+  let hits = 0, score = 0;
+  for (const token of tokens) {
+    // Latin words match at a word start ("batter" finds "batteries"); Chinese uses character pairs.
+    const pattern = /^[a-z0-9]+$/.test(token) ? new RegExp('\\b' + token) : null;
+    const found = text => pattern ? pattern.test(text) : text.includes(token);
+    const inQuestion = found(question), inBody = found(body);
+    if (inQuestion || inBody) hits++;
+    score += (inQuestion ? 3 : 0) + (inBody ? 1 : 0);
+  }
+  return {score, coverage: tokens.length ? hits / tokens.length : 0};
+}
 async function searchHelp(query) {
   if (!helpData) await loadHelp();
-  const results = (await api('/api/search', {query, method:'hybrid'})).results;
   const items = helpData.groups.flatMap(group => group.items);
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const direct = items.filter(item => words.length && words.every(word => (helpText(item, 'q') + helpText(item, 'a')).toLowerCase().includes(word)));
+  const tokens = helpTokens(query);
+  // Local matching covers the plain-language answers, including site and customs topics.
+  const local = items.map(item => ({item, ...scoreHelpItem(item, tokens)}))
+    .filter(row => row.coverage >= 0.5).sort((a, b) => b.score - a.score).map(row => row.item);
+  // Hybrid retrieval over the source passages adds answers phrased differently from the query.
+  const results = (await api('/api/search', {query, method:'hybrid'})).results;
   const ranked = results.flatMap(doc => items.filter(item => item.sources.includes(doc.id)));
-  helpMatches = {query, items:[...new Set([...direct, ...ranked])].slice(0, 3)};
+  helpMatches = {query, items:[...new Set([...local.slice(0, 4), ...ranked])].slice(0, 5)};
   renderHelpMatches();
   revealResult('help-results');
 }
@@ -882,6 +917,16 @@ $('view-knowledge').addEventListener('click', event => {
   }
   if (event.target.closest('[data-help-calculator]')) { $('weight-calculator').scrollIntoView({behavior:'smooth', block:'start'}); $('calc-weight').focus({preventScroll:true}); return; }
   if (event.target.closest('#clear-help-search')) { helpMatches = null; $('help-query').value = ''; renderHelpMatches(); return; }
+  const more = event.target.closest('[data-help-group]');
+  if (more) {
+    const id = more.dataset.helpGroup;
+    if (expandedHelpGroups.has(id)) expandedHelpGroups.delete(id); else expandedHelpGroups.add(id);
+    renderHelp();
+    const button = document.querySelector('[data-help-group="' + id + '"]');
+    if (button) button.focus({preventScroll:true});
+    if (!expandedHelpGroups.has(id)) $('help-' + id)?.scrollIntoView({block:'nearest'});
+    return;
+  }
   const chip = event.target.closest('.topic-chip');
   if (chip) { event.preventDefault(); $(chip.getAttribute('href').slice(1))?.scrollIntoView({behavior:'smooth', block:'start'}); }
 });
