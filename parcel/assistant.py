@@ -37,7 +37,9 @@ CITIES = [
 ]
 HYPOTHETICAL = re.compile(r"如果|假如|假设|要是|设想|例如|举例|比较|对比|\b(?:if|suppose|hypothetical|compare)\b", re.I)
 NEGATED = re.compile(r"不要|先不|暂不|不修改|不更新|不改动|保持原|维持原|不(?:想|打算|需要).{0,12}(?:改|修改|更新|调整|设置)|(?:别|不(?:用|必|需要|打算|想|应|能)?)(?:再|先|给我|帮我)?(?:改|修改|更新|调整|更正|换|设置)|\b(?:don['’]?t|do not|never|without (?:changing|updating|saving|modifying)|keep (?:the )?(?:original|current))\b", re.I)
-QUESTION = re.compile(r"[?？]|怎么|如何|是否|能否|多少|哪个|哪种|区别|为什么|吗|够不够|能不能|可不可以|会不会|行不行|可否|\b(?:how|why|which|what|would|could|can|is|does|are)\b", re.I)
+# English auxiliaries ("is", "can"...) only signal a question at the start of a clause;
+# otherwise statements such as "the weight is 8kg" would never be saved.
+QUESTION = re.compile(r"[?？]|怎么|如何|是否|能否|多少|哪个|哪种|区别|为什么|吗|够不够|能不能|可不可以|会不会|行不行|可否|\bhow (?:much|many|long)\b|(?:^|[.!;,。！；，]\s*)(?:how|why|which|what|would|could|can|is|does|do|are|will|should)\b", re.I)
 CHANGE = re.compile(r"改成|改为|改到|修改|更新|更正|换成|换到|调整|设置|\b(?:change|update|set|correct|replace)\b", re.I)
 QUOTE_INTENT = re.compile(r"报价|运费|多少钱|估算|便宜|费用|\b(?:quote|cost|price|estimate|cheaper)\b", re.I)
 TRACKING_INTENT = re.compile(r"运单|单号|跟踪|签收|物流(?:查询|状态|进度|轨迹|节点)|(?:查|查询|查看|查一下).{0,12}物流|物流.{0,12}(?:到哪|在哪里|在哪|状态|进度)|\b(?:tracking|track|delivered|shipment status)\b", re.I)
@@ -45,6 +47,14 @@ DOCUMENT_INTENT = re.compile(r"发票|单证|装箱|\b(?:invoice|document|packin
 CHECK_INTENT = re.compile(r"检查|核对|\b(?:check|validate)\b", re.I)
 CHECK_REQUEST = re.compile(r"^(?:检查|核对)|(?:请|帮我|替我|现在|立即|重新|再).{0,10}(?:检查|核对)|\b(?:please|can you|could you|would you).{0,20}(?:check|validate)\b|^(?:check|validate)\b", re.I)
 SHIPPING_TOPIC = re.compile(r"寄件|寄送|包裹|快递|起运|目的地|运费|运输|物流|体积重|计费重|重量|尺寸|预算|邮编|住宅|偏远|燃油|海关|清关|申报|税费|单证|发票|装箱|运单|HS\s*编码|\b(?:parcel|shipping|shipment|freight|dimensional|billable|budget|invoice|packing|customs|tracking|zip|fedex|ship24|IE|IP|IPE)\b", re.I)
+
+
+def _safe_quote(fields):
+    """Rate-tool result for chat: inconsistent input becomes a reply, not a failed request."""
+    try:
+        return quote(fields)
+    except ValidationError as error:
+        return {"status": "needs_correction", "message": str(error), "options": []}
 
 
 def _local_conversation(message, task, english):
@@ -198,7 +208,11 @@ def _quote_text(result, english, prefix=""):
         if english:
             missing = result.get("missing", [])
             names = [RATE_FIELD_NAMES_EN.get(field, field.replace("_", " ")) for field in missing]
-            return prefix + ("Please provide " + ", ".join(names) + "." if names else "Confirm eligibility with the carrier before comparing rates.")
+            if names:
+                return prefix + "Please provide " + ", ".join(names) + "."
+            if result["status"] == "needs_correction":
+                return prefix + "Please check the shipment details: " + result["message"]
+            return prefix + "Confirm eligibility with the carrier before comparing rates."
         return prefix + result["message"]
     options = "; ".join(option["service"] + " ¥" + format(option["known_subtotal"], ",.2f") for option in result["options"])
     return prefix + (
@@ -235,7 +249,7 @@ def chat(task, message):
                 candidate = {"fields": estimate_fields, "quote": None, "checks": None}
                 update(candidate, decision["fields"])
                 estimate_fields = candidate["fields"]
-            result = quote(estimate_fields)
+            result = _safe_quote(estimate_fields)
             if decision["intent"] != "scenario":
                 working["quote"] = result
             citations.extend(references(result.get("source_ids", [])))
@@ -269,7 +283,7 @@ def chat(task, message):
         candidate = {"fields": deepcopy(original["fields"]), "quote": None, "checks": None}
         update(candidate, decision["fields"])
         result = execute("estimate_rates", {})
-        baseline = quote(original["fields"])
+        baseline = _safe_quote(original["fields"])
         before = {row["service"]: row["known_subtotal"] for row in baseline.get("options", [])}
         differences = [{"service": row["service"], "before": before[row["service"]], "after": row["known_subtotal"], "delta": round(row["known_subtotal"] - before[row["service"]], 2)} for row in result.get("options", []) if row["service"] in before]
         scenario = {"fields": candidate["fields"], "quote": result, "baseline": baseline, "differences": differences}

@@ -5,28 +5,20 @@ Credentials: https://docs.ship24.com/getting-started
 """
 
 import json
-import os
 from pathlib import Path
 import sys
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, build_opener, HTTPRedirectHandler
+from urllib.request import Request
 
-
-class NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return None
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from parcel.net import opener
+from parcel.tracking import read_key
 
 
 def main():
-    key = os.environ.get("SHIP24_API_KEY", "").strip()
+    key = read_key()
     if not key:
-        path = Path(__file__).with_name("ship24_key.txt")
-        if not path.exists():
-            print("请先将 API Key 保存到 ship24_key.txt。")
-            return 2
-        key = path.read_text(encoding="utf-8-sig").strip()
-    if not key or key == "PASTE_YOUR_SHIP24_API_KEY_HERE":
-        print("配置文件已准备好，等待你粘贴并保存 API Key。")
+        print("请设置 SHIP24_API_KEY，或把 Key 保存到项目根目录的 ship24_key.txt。")
         return 2
     if any(char.isspace() for char in key) or not key.isascii():
         print("Key 格式需要检查：文件中只保留 Key 本身，不含说明或空格。")
@@ -37,7 +29,7 @@ def main():
         method="GET",
     )
     try:
-        with build_opener(NoRedirect()).open(request, timeout=25) as response:
+        with opener().open(request, timeout=25) as response:
             result = json.load(response)
         if not isinstance(result, dict) or not isinstance(result.get("data"), dict):
             print("服务器有响应，但返回结构需要进一步核对。")

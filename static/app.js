@@ -84,7 +84,8 @@ async function api(path, body) {
   const timer = setTimeout(() => controller.abort(), path === '/api/chat' ? 190000 : path === '/api/track' ? 75000 : 15000);
   try {
     const response = await fetch(path, {signal:controller.signal, ...(body !== undefined ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {})});
-    const data = await response.json();
+    // A proxy or crashed server can answer with non-JSON; keep the status-based message.
+    const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       if (data.task) { task = data.task; render(); }
       throw new Error(response.status === 409 ? '另一个页面更新了任务。已保留本页草稿，请核对冲突字段后重新填写。' : data.error || '请求未完成，请稍后重试。');
@@ -773,7 +774,7 @@ async function loadKnowledge() { renderCards((await api('/api/sources')).documen
 async function loadEvaluation() {
   const e = await api('/api/evaluation'); evaluationLoaded = true;
   if (e.status === 'not_run') { $('evaluation-output').innerHTML = '<article class="card"><h2>测试尚未运行</h2></article>'; return; }
-  const labels = {RateTests:'费用与范围',DocumentTests:'单证与CSV',WorkflowTests:'任务与对话',HTTPTests:'网页接口',ModelContractTests:'模型接口协议',ChatCorrectnessTests:'对话正确性',TaskFlowTests:'任务流程',ModelConversationTests:'模型对话',ConversationExperienceTests:'对话体验',ModelSettingsTests:'模型设置',ModelSettingsHTTPTests:'模型设置接口'};
+  const labels = {RateTests:'费用与范围',DocumentTests:'单证与CSV',WorkflowTests:'任务与对话',HTTPTests:'网页接口',ModelContractTests:'模型接口协议',ChatCorrectnessTests:'对话正确性',TaskFlowTests:'任务流程',ModelConversationTests:'模型对话',ConversationExperienceTests:'对话体验',ModelSettingsTests:'模型设置',ModelSettingsHTTPTests:'模型设置接口',EnglishStatementTests:'英文需求识别',ChatRateErrorTests:'对话费用错误',CsvImportTests:'CSV 导入',DocumentTotalTests:'发票合计',StorageTests:'本地存储',NetworkErrorTests:'网络异常处理'};
   $('evaluation-output').innerHTML = '<div class="eval-grid"><article class="card eval-stat"><small>已记录的 Python 组件测试</small><strong>' + e.passed + ' / ' + e.total + '</strong><span>不等同于完整用户任务准确率</span></article><article class="card eval-stat"><small>线上模型比较</small><strong>尚未运行</strong><span>模型协议使用模拟响应检查</span></article><article class="card eval-stat"><small>结果日期</small><strong>' + esc(e.generated_at?.slice(0,10)) + '</strong><span>固定开发案例，非独立测试集</span></article></div><article class="card"><h2>组件检查</h2><div class="table-scroll"><table class="eval-table"><thead><tr><th>检查范围</th><th>通过／总数</th></tr></thead><tbody>' + Object.entries(e.categories || {}).map(([key,v]) => '<tr><td>' + esc(labels[key] || key) + '</td><td>' + v.passed + ' / ' + v.total + '</td></tr>').join('') + '</tbody></table></div></article><article class="card"><h2>检索比较</h2><p>' + esc(e.retrieval?.count) + ' 条开发问题。结果只反映这组固定问题。</p><table class="eval-table"><thead><tr><th>方法</th><th>Top 1</th><th>Top 3</th></tr></thead><tbody>' + Object.entries(e.retrieval?.methods || {}).map(([key,v]) => '<tr><td>' + esc(key) + '</td><td>' + v.top1 + ' / ' + e.retrieval.count + '</td><td>' + v.top3 + ' / ' + e.retrieval.count + '</td></tr>').join('') + '</tbody></table></article>';
 }
 function documentReadyToExport() {

@@ -1,11 +1,9 @@
 """Parcel Desk: dependency-free local application. Run: python3 app.py"""
 import argparse
 import csv
-from datetime import date
 import io
 import json
 import mimetypes
-import os
 from pathlib import Path
 import threading
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
@@ -19,12 +17,18 @@ load_local_config(CONFIG_PATH)
 from parcel.domain import quote,document_check,document_html,summary_html,select_service,task_progress,ValidationError,RATES
 from parcel.assistant import chat,update
 from parcel.knowledge import retrieve,DOCS
-from parcel.storage import Store
+from parcel.storage import Store,TaskNotFound
 from parcel.tracking import track,SAMPLE,configured as tracking_configured
 from parcel.model import configured as model_configured
 
 LOCK=threading.RLock()
 STORE=None
+RATE_COUNT=sum(len(service["rates"])*len(service["rates"][0]["zones"]) for service in RATES["services"])
+PAGES={"/","/shipping","/tracking","/documents","/checklist","/help","/project"}
+STATIC={"/app.js":"app.js","/drafts.js":"drafts.js","/style.css":"style.css","/dm-sans.ttf":"dm-sans.ttf",
+        "/world-land.svg":"world-land.svg","/france-land.svg":"france-land.svg","/pacific-globe.svg":"pacific-globe.svg"}
+CSV_TEMPLATES={"invoice":"description,quantity,unit_price,hs_code\nCotton T-shirt,2,25,\n",
+               "packing":"description,quantity\nCotton T-shirt,2\n"}
 
 
 def public_task(task):
@@ -36,34 +40,45 @@ def public_task(task):
 
 
 def import_csv(fields,text,kind):
+    """Merge CSV quantities into the item list by description, keeping the existing row order.
+
+    Rows present in only one document get quantity 0 for the other, so the document
+    check reports the mismatch instead of silently copying a value.
+    """
     if kind not in {"invoice","packing"}: raise ValidationError("导入类型无效。")
     if not isinstance(text,str) or len(text)>100000: raise ValidationError("CSV 文件过大。")
     reader=csv.DictReader(io.StringIO(text.lstrip("\ufeff")))
-    if reader.fieldnames and len(set(reader.fieldnames)) != len(reader.fieldnames):
-        raise ValidationError("CSV 列名不能重复。")
-    if not {"description","quantity"}.issubset(set(reader.fieldnames or [])):
+    columns=reader.fieldnames or []
+    if len(set(columns))!=len(columns): raise ValidationError("CSV 列名不能重复。")
+    if not {"description","quantity"}.issubset(columns):
         raise ValidationError("CSV 需要 description、quantity 列；发票还需要 unit_price 列。")
-    if kind=="invoice" and "unit_price" not in reader.fieldnames: raise ValidationError("发票 CSV 缺少 unit_price 列。")
+    if kind=="invoice" and "unit_price" not in columns: raise ValidationError("发票 CSV 缺少 unit_price 列。")
     rows=list(reader)
     if not rows or len(rows)>100: raise ValidationError("CSV 需要 1–100 行货品。")
     incoming={}
     for row in rows:
-        if None in row: raise ValidationError("CSV 数据列数与表头不一致。")
-        name=(row.get("description") or "").strip(); key=name.casefold()
+        # Extra cells appear under the key None; missing cells appear as None values.
+        if None in row or None in row.values(): raise ValidationError("CSV 数据列数与表头不一致。")
+        name=row["description"].strip(); key=name.casefold()
         if not name or key in incoming: raise ValidationError("CSV 货品描述不能为空或重复，请先合并同名货品。")
         incoming[key]=row
     old_rows=[r for r in (fields.get("items") or []) if isinstance(r,dict)]
-    old={str(r.get("description","")).strip().casefold():r for r in old_rows}
-    if len(old)!=len(old_rows): raise ValidationError("现有明细含同名货品，请先合并后再导入 CSV。")
+    old_keys=[str(r.get("description") or "").strip().casefold() for r in old_rows]
+    named=[k for k in old_keys if k]
+    if len(set(named))!=len(named): raise ValidationError("现有明细含同名货品，请先合并后再导入 CSV。")
+    own="quantity" if kind=="invoice" else "packing_quantity"
     items=[]
-    for key in sorted(old.keys()|incoming.keys()):
-        item=dict(old.get(key,{})); row=incoming.get(key)
+    for key,old in zip(old_keys,old_rows):
+        item=dict(old); row=incoming.pop(key,None) if key else None
         if row:
             item["description"]=row["description"].strip()
-            item["quantity" if kind=="invoice" else "packing_quantity"]=row["quantity"]
-            if kind=="invoice": item["unit_price"]=row.get("unit_price"); item["hs_code"]=row.get("hs_code","")
-        elif kind=="invoice": item["quantity"]=0
-        else: item["packing_quantity"]=0
+            item[own]=row["quantity"]
+            if kind=="invoice": item["unit_price"]=row["unit_price"]; item["hs_code"]=row.get("hs_code") or item.get("hs_code") or ""
+        elif key: item[own]=0
+        items.append(item)
+    for row in incoming.values():
+        item={"description":row["description"].strip(),own:row["quantity"]}
+        if kind=="invoice": item.update(unit_price=row["unit_price"],hs_code=row.get("hs_code") or "")
         items.append(item)
     return items
 
@@ -92,7 +107,11 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if not self.valid_host(): return self.send({"error":"Invalid local host"},403)
             url=urlsplit(self.path); params=parse_qs(url.query); path=url.path
-            if path=="/api/health": return self.send({"status":"ok","model_configured":model_configured(),"model":model_settings()["model"],"api_style":model_settings()["api_style"],"tracking_configured":tracking_configured(),"mode":"model" if model_configured() else "workflow","rate_count":1230,"document_count":len(DOCS),"database":"local SQLite"})
+            if path=="/api/health":
+                settings=model_settings()
+                return self.send({"status":"ok","model_configured":model_configured(),"model":settings["model"],"api_style":settings["api_style"],
+                                  "tracking_configured":tracking_configured(),"mode":"model" if model_configured() else "workflow",
+                                  "rate_count":RATE_COUNT,"document_count":len(DOCS),"database":"local SQLite"})
             if path=="/api/model/settings": return self.send(model_settings())
             if path=="/api/tasks": return self.send({"tasks":STORE.list()})
             if path=="/api/track/sample": return self.send(track(SAMPLE))
@@ -112,19 +131,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(summary_html(task),ctype="text/html; charset=utf-8")
             if path=="/api/csv-template":
                 kind=params.get("kind",["invoice"])[0]
-                text="description,quantity,unit_price,hs_code\nCotton T-shirt,2,25,\n" if kind=="invoice" else "description,quantity\nCotton T-shirt,2\n"
-                return self.send(text,ctype="text/csv; charset=utf-8",download=kind+"-template.csv")
-            pages={"/","/shipping","/tracking","/documents","/checklist","/help","/project"}
-            static={"/app.js":"app.js","/drafts.js":"drafts.js","/style.css":"style.css",
-                    "/dm-sans.ttf":"dm-sans.ttf","/world-land.svg":"world-land.svg","/france-land.svg":"france-land.svg",
-                    "/pacific-globe.svg":"pacific-globe.svg"}
-            asset="index.html" if path in pages else static.get(path)
+                if kind not in CSV_TEMPLATES: raise ValidationError("模板类型无效。")
+                return self.send(CSV_TEMPLATES[kind],ctype="text/csv; charset=utf-8",download=kind+"-template.csv")
+            asset="index.html" if path in PAGES else STATIC.get(path)
             if asset:
                 f=ROOT/"static"/asset
                 mime=mimetypes.guess_type(f.name)[0] or "application/octet-stream"
                 return self.send(f.read_bytes(),ctype=mime+("; charset=utf-8" if mime.startswith("text/") else ""))
             self.send({"error":"Not found"},404)
-        except KeyError: self.send({"error":"运输任务不存在。"},404)
+        except TaskNotFound: self.send({"error":"运输任务不存在。"},404)
         except (ValidationError,ValueError) as error: self.send({"error":str(error)},400)
         except (BrokenPipeError,ConnectionResetError): pass
         except Exception: self.send({"error":"本地服务处理失败，请检查运行终端。"},500)
@@ -160,7 +175,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=="/api/select": output=select_service(task,body.get("service"))
                 task["version"]+=1; STORE.save(task)
                 self.send({"task":public_task(task),"output":output})
-        except KeyError: self.send({"error":"运输任务不存在。"},404)
+        except TaskNotFound: self.send({"error":"运输任务不存在。"},404)
         except (ValidationError,ValueError,TypeError) as error: self.send({"error":str(error)},400)
         except (BrokenPipeError,ConnectionResetError): pass
         except Exception: self.send({"error":"本地服务处理失败，请检查配置和输入。"},500)

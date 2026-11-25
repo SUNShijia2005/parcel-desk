@@ -5,28 +5,26 @@ Endpoint: https://docs.ship24.com/trackers
 """
 
 import json
-import os
 from datetime import datetime, timezone
 from pathlib import Path
 import sys
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, build_opener
+from urllib.request import Request
 
-from ship24_connection_check import NoRedirect
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from parcel.net import opener
+from parcel.tracking import SAMPLE as TRACKING_NUMBER, read_key
 
-ROOT = Path(__file__).resolve().parent
 OUTPUT = ROOT / "data" / "ship24" / "official_sample_delivered.json"
-TRACKING_NUMBER = "SHIP24_SAMPLE_DELIVERED_000"
 
 
 def main():
     if OUTPUT.exists():
         print("官方示例结果已保存；本次读取本地记录，没有再次调用 API。")
         return 0
-    key = os.environ.get("SHIP24_API_KEY", "").strip()
-    if not key:
-        key = (ROOT / "ship24_key.txt").read_text(encoding="utf-8-sig").strip()
-    if not key or key == "PASTE_YOUR_SHIP24_API_KEY_HERE" or any(c.isspace() for c in key):
+    key = read_key()
+    if not key or any(c.isspace() for c in key):
         print("请先检查本地 API Key 配置。")
         return 2
     request = Request(
@@ -40,12 +38,12 @@ def main():
         method="POST",
     )
     try:
-        with build_opener(NoRedirect()).open(request, timeout=60) as response:
+        with opener().open(request, timeout=60) as response:
             result = json.load(response)
     except HTTPError as error:
         print("示例查询未成功，HTTP 状态码：" + str(error.code))
         return 1
-    except (URLError, TimeoutError):
+    except (URLError, TimeoutError, OSError):
         print("网络连接失败或超时。")
         return 1
     except ValueError:

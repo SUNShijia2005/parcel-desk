@@ -20,7 +20,7 @@ Six FedEx PDFs within air_sources contain import/export rates, service zones, de
 - Encoded US zones, dimensional-weight rounding and source-version surcharge logic.
 - Prepared 13 topic passages for retrieval; this is a curated subset of the wider collection.
 - Authored printable invoice/packing-list drafts with CSV import and consistency checks; no downloaded official template is claimed.
-- Added 53 offline tests, 18 retrieval questions and 12 prepared model-comparison cases.
+- Added offline tests (current count in `results/evaluation.json`), 18 retrieval questions and 12 prepared model-comparison cases.
 
 Real-shipment lookup and live-model comparison remain unverified/unrun. Derived price cells are not independent shipments.
 

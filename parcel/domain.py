@@ -194,7 +194,8 @@ def document_check(fields):
         declared=Decimal(str(f["invoice_total"]))
         if declared != declared.quantize(Decimal(".01")):
             issue("invalid_total_precision","发票合计最多保留两位小数。","invoice_total")
-        elif declared!=total:
+        elif declared!=total and len(lines)==len(items):
+            # A partial sum would report a misleading mismatch while row errors remain.
             issue("total_mismatch",f"填写合计与逐行计算结果 {money(total):.2f} 不一致。","invoice_total")
     return {"status":"needs_correction" if issues else "checked","issues":issues,"calculated_total":money(total),"currency":f.get("currency"),"lines":lines,
             "review_items":["进口人信息与适用文件要求","HS 编码、签字与最终申报信息"],"source_ids":["invoice","description","packing"]}
@@ -210,7 +211,7 @@ body{{font:14px/1.6 Arial,sans-serif;color:#182b35;max-width:850px;margin:40px a
 <button onclick="window.print()">打印 / 另存为 PDF</button><p class="draft">DRAFT · 待客户与承运人核对的文件草稿</p><h1>{title}</h1>
 <p>Reference: {esc(f.get('invoice_number'))}　Date: {esc(f.get('ship_date'))}</p><div class="parties"><section><h3>SHIPPER / EXPORTER</h3><p>{esc(f.get('sender_name'))}<br>{esc(f.get('sender_address'))}<br>{esc(f.get('sender_phone'))}</p></section><section><h3>CONSIGNEE</h3><p>{esc(f.get('recipient_name'))}<br>{esc(f.get('recipient_address'))}<br>{esc(f.get('recipient_phone'))}</p></section></div>
 <p>Country of origin: {esc(f.get('country_of_origin'))}　Currency: {esc(f.get('currency'))}</p><p>Packages: 1 · Gross weight: {esc(f.get('weight_kg'))} kg · Dimensions: {esc(f.get('length_cm'))} × {esc(f.get('width_cm'))} × {esc(f.get('height_cm'))} cm</p><table><thead><tr><th>Description</th><th>HS code (review)</th><th>Quantity</th>{'<th>Unit price</th><th>Amount</th>' if kind=='invoice' else ''}</tr></thead><tbody>{rows}</tbody></table>
-{'<h3>Total: '+str(checked['calculated_total'])+' '+esc(f.get('currency'))+'</h3>' if kind=='invoice' else ''}
+{'<h3>Total: '+format(checked['calculated_total'],'.2f')+' '+esc(f.get('currency'))+'</h3>' if kind=='invoice' else ''}
 <p>Importer / HS codes / signature: review before use.</p>{'<h3>待补充与修正</h3><ul>'+issues+'</ul>' if issues else '<p>基础字段、金额和数量一致性检查已通过。</p>'}<p>Prepared by Parcel Desk · Document draft, subject to final review.</p></html>'''
 
 

@@ -29,7 +29,7 @@ class ModelConversationTests(unittest.TestCase):
                 requests.append({"url":request.full_url,"body":json.loads(request.data)})
                 return io.BytesIO(json.dumps(responses.pop(0),ensure_ascii=False).encode())
 
-        with patch("parcel.model.build_opener",return_value=Opener()):
+        with patch("parcel.model.opener",return_value=Opener()):
             answer=model.respond(message,task or self.task,lambda name,args:executions.append((name,args)) or {"status":"estimated"},mode=mode)
         return answer,requests,executions
 
@@ -146,7 +146,7 @@ class ModelConversationTests(unittest.TestCase):
         for status,expected in [(401,"密钥"),(402,"额度"),(404,"接口"),(429,"限制"),(503,"稍后重试")]:
             with self.subTest(status=status):
                 error=HTTPError("https://example.invalid/v1/responses",status,"sensitive-provider-message",{},io.BytesIO(b"PRIVATE_PROVIDER_RESPONSE"))
-                with patch("parcel.model.build_opener") as opener:
+                with patch("parcel.model.opener") as opener:
                     opener.return_value.open.side_effect=error
                     with self.assertRaises(RuntimeError) as caught:
                         model.respond("hello",self.task,lambda *args:None)
@@ -155,20 +155,20 @@ class ModelConversationTests(unittest.TestCase):
                 self.assertNotIn("sensitive",str(caught.exception))
 
     def test_network_failures_are_reported_as_model_connection_failures(self):
-        with patch("parcel.model.build_opener") as opener:
+        with patch("parcel.model.opener") as opener:
             opener.return_value.open.side_effect=URLError("private network detail")
             with self.assertRaisesRegex(RuntimeError,"连接不上模型"):
                 model.respond("hello",self.task,lambda *args:None)
 
     def test_socket_timeouts_return_an_actionable_model_error(self):
-        with patch("parcel.model.build_opener") as opener:
+        with patch("parcel.model.opener") as opener:
             opener.return_value.open.side_effect=socket.timeout("private network detail")
             with self.assertRaisesRegex(RuntimeError,"响应超时"):
                 model.respond("hello",self.task,lambda *args:None)
 
     def test_invalid_protocol_or_non_https_endpoint_never_sends_request(self):
         for changes in [{"LLM_API_STYLE":"unknown"},{"LLM_BASE_URL":"http://example.invalid/v1"}]:
-            with self.subTest(changes=changes),patch.dict(os.environ,changes),patch("parcel.model.build_opener") as opener:
+            with self.subTest(changes=changes),patch.dict(os.environ,changes),patch("parcel.model.opener") as opener:
                 with self.assertRaises(RuntimeError):model.respond("hello",self.task,lambda *args:None)
                 opener.assert_not_called()
 

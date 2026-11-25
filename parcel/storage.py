@@ -1,9 +1,14 @@
 """Per-task SQLite persistence; runtime customer records stay out of Git."""
+from contextlib import contextmanager
 from datetime import datetime, timezone
 import json
 from pathlib import Path
 import sqlite3
 import uuid
+
+
+class TaskNotFound(KeyError):
+    """Raised for an unknown task id; the HTTP layer maps only this to 404."""
 
 
 class Store:
@@ -12,18 +17,25 @@ class Store:
         with self.connect() as conn:
             conn.execute("CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, body TEXT NOT NULL, updated TEXT NOT NULL)")
 
+    @contextmanager
     def connect(self):
+        """Commit on success and always close; sqlite3's own context manager does not close."""
         conn=sqlite3.connect(self.path,timeout=15)
-        conn.execute("PRAGMA journal_mode=WAL")
-        return conn
+        try:
+            conn.execute("PRAGMA journal_mode=WAL")
+            with conn:
+                yield conn
+        finally:
+            conn.close()
 
     def create(self, demo=False):
         task={"id":uuid.uuid4().hex,"version":0,"fields":{},"messages":[],"quote":None,"checks":None,"tracking":None,"selected_service":None,"is_demo":bool(demo)}
         self.save(task); return task
 
     def get(self,task_id):
+        if not isinstance(task_id,str): raise TaskNotFound("运输任务不存在。")
         with self.connect() as conn: row=conn.execute("SELECT body FROM tasks WHERE id=?",(task_id,)).fetchone()
-        if not row: raise KeyError("运输任务不存在。")
+        if not row: raise TaskNotFound("运输任务不存在。")
         task=json.loads(row[0]);task.setdefault('selected_service',None);task.setdefault('is_demo',False)
         return task
 

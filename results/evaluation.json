@@ -1,9 +1,9 @@
 {
   "status": "passed",
-  "generated_at": "2026-11-18T00:33:38.837657+00:00",
+  "generated_at": "2026-11-25T04:31:38.517146+00:00",
   "scope": "Offline component and HTTP tests. Optional model transport is mocked; no live LLM, real shipment or end-user study.",
-  "total": 144,
-  "passed": 144,
+  "total": 155,
+  "passed": 155,
   "categories": {
     "ConversationCorrectnessTests": {
       "passed": 34,
@@ -44,6 +44,30 @@
     "WorkflowTests": {
       "passed": 9,
       "total": 9
+    },
+    "ChatRateErrorTests": {
+      "passed": 1,
+      "total": 1
+    },
+    "CsvImportTests": {
+      "passed": 3,
+      "total": 3
+    },
+    "DocumentTotalTests": {
+      "passed": 1,
+      "total": 1
+    },
+    "EnglishStatementTests": {
+      "passed": 2,
+      "total": 2
+    },
+    "NetworkErrorTests": {
+      "passed": 3,
+      "total": 3
+    },
+    "StorageTests": {
+      "passed": 1,
+      "total": 1
     },
     "PreparationFlowTests": {
       "passed": 15,
@@ -683,6 +707,61 @@
     {
       "id": "test_project.WorkflowTests.test_09_document_edit_preserves_rate",
       "category": "WorkflowTests",
+      "passed": true
+    },
+    {
+      "id": "test_regressions.ChatRateErrorTests.test_inconsistent_destination_is_answered_and_saved",
+      "category": "ChatRateErrorTests",
+      "passed": true
+    },
+    {
+      "id": "test_regressions.CsvImportTests.test_existing_order_and_blank_rows_are_kept",
+      "category": "CsvImportTests",
+      "passed": true
+    },
+    {
+      "id": "test_regressions.CsvImportTests.test_invoice_import_keeps_existing_hs_code_when_column_absent",
+      "category": "CsvImportTests",
+      "passed": true
+    },
+    {
+      "id": "test_regressions.CsvImportTests.test_short_row_is_rejected",
+      "category": "CsvImportTests",
+      "passed": true
+    },
+    {
+      "id": "test_regressions.DocumentTotalTests.test_no_total_mismatch_while_rows_are_invalid",
+      "category": "DocumentTotalTests",
+      "passed": true
+    },
+    {
+      "id": "test_regressions.EnglishStatementTests.test_english_questions_still_do_not_write",
+      "category": "EnglishStatementTests",
+      "passed": true
+    },
+    {
+      "id": "test_regressions.EnglishStatementTests.test_statements_with_is_are_saved",
+      "category": "EnglishStatementTests",
+      "passed": true
+    },
+    {
+      "id": "test_regressions.NetworkErrorTests.test_model_connection_reset_becomes_readable_error",
+      "category": "NetworkErrorTests",
+      "passed": true
+    },
+    {
+      "id": "test_regressions.NetworkErrorTests.test_redirects_are_refused",
+      "category": "NetworkErrorTests",
+      "passed": true
+    },
+    {
+      "id": "test_regressions.NetworkErrorTests.test_tracking_connection_reset_becomes_validation_error",
+      "category": "NetworkErrorTests",
+      "passed": true
+    },
+    {
+      "id": "test_regressions.StorageTests.test_unknown_task_and_connection_closed",
+      "category": "StorageTests",
       "passed": true
     },
     {

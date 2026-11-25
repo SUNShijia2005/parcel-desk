@@ -5,10 +5,10 @@ Contract: https://developers.openai.com/api/docs/guides/function-calling
 import json
 import os
 import socket
-from urllib.request import Request,build_opener
+from urllib.request import Request
 from urllib.parse import urlsplit
-from urllib.error import HTTPError,URLError
-from ship24_connection_check import NoRedirect
+from urllib.error import HTTPError
+from .net import NETWORK_ERRORS, opener
 
 CONVERSATION_SYSTEM="""You are Parcel Desk, a capable conversational assistant in a shipping workspace.
 Reply naturally in the user's language and respond to what they actually said. You can chat,
@@ -156,12 +156,12 @@ def respond(message,task,execute,mode="tools",context=None):
             endpoint="/chat/completions"
         req=Request(base+endpoint,data=json.dumps(payload,ensure_ascii=False).encode(),headers={"Authorization":"Bearer "+os.environ["LLM_API_KEY"],"Content-Type":"application/json"},method="POST")
         try:
-            with build_opener(NoRedirect()).open(req,timeout=45) as response: result=json.load(response)
+            with opener().open(req,timeout=45) as response: result=json.load(response)
         except HTTPError as error:
             hints={401:"API key 验证失败，请检查密钥。",403:"这个密钥没有访问所选模型的权限。",402:"模型账户额度不足，请检查服务商余额。",404:"找不到模型或接口，请核对模型名、接口地址和格式。",429:"模型服务达到额度或请求限制，请检查额度后重试。",503:"模型服务暂时不可用（HTTP 503），请稍后重试。"}
             raise RuntimeError(hints.get(error.code,"模型服务暂时未能回应（HTTP "+str(error.code)+"）。")) from None
         except (socket.timeout,TimeoutError): raise RuntimeError("模型响应超时，请稍后重试。") from None
-        except (URLError,ValueError): raise RuntimeError("暂时连接不上模型服务，请稍后重试。") from None
+        except NETWORK_ERRORS: raise RuntimeError("暂时连接不上模型服务，请稍后重试。") from None
         if not isinstance(result,dict):
             raise RuntimeError("模型服务返回了无法读取的响应。")
         if style=="responses":

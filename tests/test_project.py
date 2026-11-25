@@ -145,10 +145,10 @@ class WorkflowTests(unittest.TestCase):
     def test_04_english_retrieval(self):
         answer=chat(self.task,'How is dimensional weight calculated?');self.assertIn('5000',answer['text']);self.assertIn('Volumetric',answer['text'])
     def test_05_offline_tracking(self):
-        with patch('parcel.tracking.build_opener',side_effect=AssertionError('No network expected')):result=track()
+        with patch('parcel.tracking.opener',side_effect=AssertionError('No network expected')):result=track()
         self.assertEqual(len(result['events']),4);self.assertEqual(result['data_type'],'official_synthetic_sample');self.assertEqual(result['status'],'delivered')
     def test_06_no_accidental_live_query(self):
-        with patch('parcel.tracking.build_opener',side_effect=AssertionError('No network expected')),self.assertRaises(ValidationError):track('TEST12345')
+        with patch('parcel.tracking.opener',side_effect=AssertionError('No network expected')),self.assertRaises(ValidationError):track('TEST12345')
     def test_07_trace_and_citations(self):
         result=chat(self.task,'体积重如何计算？');self.assertEqual(result['trace'][0]['tool'],'search_rules');self.assertTrue(result['citations'][0]['source_url'].startswith('https://'))
     def test_08_timestamps_sorted_in_utc(self):
@@ -167,7 +167,7 @@ class ModelContractTests(unittest.TestCase):
             def open(self,req,timeout):
                 requests.append(json.loads(req.data))
                 return io.BytesIO(json.dumps({'status':'completed','output':[{'type':'message','content':[{'type':'output_text','text':'Reference answer.'}]}]}).encode())
-        with patch.dict(os.environ,{'LLM_API_KEY':'test-only','LLM_MODEL':'test-model','LLM_BASE_URL':'https://example.invalid/v1','LLM_API_STYLE':'responses'}),patch('parcel.model.build_opener',return_value=Opener()):
+        with patch.dict(os.environ,{'LLM_API_KEY':'test-only','LLM_MODEL':'test-model','LLM_BASE_URL':'https://example.invalid/v1','LLM_API_STYLE':'responses'}),patch('parcel.model.opener',return_value=Opener()):
             for mode in ['baseline','rag']:
                 model.respond('question',{'fields':{},'messages':[]},lambda *args:self.fail('No tools expected'),mode=mode,context=[{'id':'weight','text':'5000'}] if mode=='rag' else None)
         self.assertEqual(requests[0]['tools'],[]);self.assertEqual(requests[1]['tools'],[])
@@ -178,7 +178,7 @@ class ModelContractTests(unittest.TestCase):
         requests=[];calls=[]
         class Opener:
             def open(self,req,timeout):requests.append(json.loads(req.data));return io.BytesIO(json.dumps(responses.pop(0)).encode())
-        with patch.dict(os.environ,{'LLM_API_KEY':'test-only','LLM_MODEL':'test-model','LLM_BASE_URL':'https://example.invalid/v1','LLM_API_STYLE':'responses'}),patch('parcel.model.build_opener',return_value=Opener()):
+        with patch.dict(os.environ,{'LLM_API_KEY':'test-only','LLM_MODEL':'test-model','LLM_BASE_URL':'https://example.invalid/v1','LLM_API_STYLE':'responses'}),patch('parcel.model.opener',return_value=Opener()):
             text=model.respond('estimate',{'fields':{},'messages':[]},lambda name,args:calls.append((name,args)) or {'status':'needs_input'})
         self.assertEqual(calls,[('estimate_rates',{})]);self.assertEqual(text,'Saved reference estimate.')
         self.assertEqual(requests[1]['input'][-1]['type'],'function_call_output');self.assertFalse(requests[0]['store'])

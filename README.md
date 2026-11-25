@@ -61,7 +61,7 @@ python3 scripts/evaluate.py
 node tests/drafts.test.cjs
 ```
 
-The current Python status, totals, categories and individual outcomes are recorded in `results/evaluation.json` by the command above. The separate JavaScript draft-state suite has **17 checks** and requires Node.js; the app itself does not require Node. Cases include conversational routing, negated/hypothetical requests, protected model writes and rollback, model context and protocol handling, configuration persistence, selection invalidation, document issue locations, draft merges and conflict rebasing.
+The current Python status, totals, categories and individual outcomes are recorded in `results/evaluation.json` by the command above. `tests/test_regressions.py` covers fixes from the November 24 cleanup: English statements such as “the weight is 8kg”, rate errors returned as chat replies, CSV row order, partial invoice totals, SQLite connection closing and network resets. The separate JavaScript draft-state suite has **17 checks** and requires Node.js; the app itself does not require Node. Cases include conversational routing, negated/hypothetical requests, protected model writes and rollback, model context and protocol handling, configuration persistence, selection invalidation, document issue locations, draft merges and conflict rebasing.
 
 On the unchanged 18-question retrieval set, top-1 is keyword **16/18**, BM25 **17/18**, hybrid **17/18**; all top-3 are **18/18**. This is a small developer-authored set, not a held-out benchmark. Component totals are separate from browser interaction checks and do not establish end-user completion or live-model accuracy.
 
@@ -81,11 +81,13 @@ Use the chat settings panel, or copy `.env.example` to `.env.local`. Configurati
 | Path | Purpose |
 | --- | --- |
 | `app.py`, `static/`, `parcel/` | Local application, customer flow and business tools |
+| `parcel/net.py` | Shared no-redirect HTTP opener and network-error list for Ship24 and model requests |
 | `static/drafts.js`, `tests/drafts.test.cjs` | Browser draft merging/storage helpers and Node checks |
 | `data/parcel/` | Rate cells and bilingual reference passages |
 | `scripts/prepare_parcel_data.py` | Re-extract retained PDF rates; optional pypdf dependency |
 | `scripts/evaluate.py`, `tests/test_*.py` | Python regression tests and retrieval comparison |
 | `scripts/compare_models.py` | Prepared optional model experiment |
+| `scripts/ship24_connection_check.py`, `scripts/ship24_sample_check.py` | Ship24 credential check and one-time capture of the official synthetic sample |
 | `results/evaluation.json`, `results/README.md` | Recorded results and interpretation |
 | `docs/demo.md` | Current walkthrough and interaction regression checks |
 | `data/README.md` | Wider data inventory |
