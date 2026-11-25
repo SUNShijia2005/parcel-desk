@@ -118,8 +118,10 @@ class Handler(BaseHTTPRequestHandler):
             if path=="/api/task": return self.send(public_task(STORE.get(params.get("id",[""])[0])))
             if path=="/api/sources": return self.send({"documents":DOCS,"rates_metadata":{k:v for k,v in RATES.items() if k!="services"}})
             if path=="/api/evaluation":
-                p=ROOT/"results/evaluation.json"
-                return self.send(json.loads(p.read_text()) if p.exists() else {"status":"not_run","cases":[]})
+                p=ROOT/"results/evaluation.json"; comparison=ROOT/"results/model_comparison/summary.json"
+                result=json.loads(p.read_text()) if p.exists() else {"status":"not_run","cases":[]}
+                if comparison.exists(): result["model_comparison"]=json.loads(comparison.read_text())
+                return self.send(result)
             if path=="/api/document":
                 task=STORE.get(params.get("id",[""])[0]); kind=params.get("kind",["invoice"])[0]
                 if kind not in {"invoice","packing"}: raise ValidationError("文件类型无效。")

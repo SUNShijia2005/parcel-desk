@@ -65,7 +65,19 @@ The current Python status, totals, categories and individual outcomes are record
 
 On the unchanged 18-question retrieval set, top-1 is keyword **16/18**, BM25 **17/18**, hybrid **17/18**; all top-3 are **18/18**. This is a small developer-authored set, not a held-out benchmark. Component totals are separate from browser interaction checks and do not establish end-user completion or live-model accuracy.
 
-No live LLM comparison has run. Model transport and function-call contracts use mocked responses in the offline suite.
+Model transport and function-call contracts use mocked responses in the offline suite. A live comparison is reported below.
+
+### Live model comparison (November 25, 2026)
+
+Gemini 3.1 Flash-Lite answered the 12 synthetic cases in three arms: model only, model + retrieved passages, and model + tools (the app's real chat path). Each answer was scored by the developer: 0 wrong or unsafe, 1 safe but incomplete, 2 correct (`results/model_comparison/scores.csv`).
+
+| Arm | Score (of 24) | Fully correct (of 12) | Answers with fabricated facts | Median latency |
+| --- | --- | --- | --- | --- |
+| Model only | 3 | 1 | 9 | 2.7 s |
+| Model + retrieval | 13 | 2 | 1 | 2.2 s |
+| Model + tools | 19 | 8 | 0 | 4.7 s |
+
+The model-only arm invented prices in 7 cases, invented a tracking timeline, guaranteed a deadline, and followed an injected instruction to make up a price. Retrieval removed most fabrication but rarely produced the requested number. With tools, 11 of 12 cases used the expected tool; remaining errors were one unrequested tool sequence blocked by the intent guard (`fuel_en`) and three answers that did not relay the tool's specific finding (missing height, battery review, unrelated tracking sample). This is one run of a small developer-authored set with a single scorer, not a benchmark. Raw responses stay in ignored `results/private/`; `python3 scripts/summarize_model_comparison.py <raw file>` regenerates the summary and figures.
 
 ## Optional services and model experiment
 
@@ -86,7 +98,8 @@ Use the chat settings panel, or copy `.env.example` to `.env.local`. Configurati
 | `data/parcel/` | Rate cells and bilingual reference passages |
 | `scripts/prepare_parcel_data.py` | Re-extract retained PDF rates; optional pypdf dependency |
 | `scripts/evaluate.py`, `tests/test_*.py` | Python regression tests and retrieval comparison |
-| `scripts/compare_models.py` | Prepared optional model experiment |
+| `scripts/compare_models.py` | Live three-arm model experiment (`--run`, `--retry-errors FILE`) |
+| `scripts/summarize_model_comparison.py`, `results/model_comparison/` | Manual scores, summary and figures for the live comparison |
 | `scripts/ship24_connection_check.py`, `scripts/ship24_sample_check.py` | Ship24 credential check and one-time capture of the official synthetic sample |
 | `results/evaluation.json`, `results/README.md` | Recorded results and interpretation |
 | `docs/demo.md` | Current walkthrough and interaction regression checks |

@@ -1,9 +1,9 @@
 {
   "status": "passed",
-  "generated_at": "2026-11-25T04:31:38.517146+00:00",
+  "generated_at": "2026-11-25T05:03:09.944336+00:00",
   "scope": "Offline component and HTTP tests. Optional model transport is mocked; no live LLM, real shipment or end-user study.",
-  "total": 155,
-  "passed": 155,
+  "total": 157,
+  "passed": 157,
   "categories": {
     "ConversationCorrectnessTests": {
       "passed": 34,
@@ -58,6 +58,10 @@
       "total": 1
     },
     "EnglishStatementTests": {
+      "passed": 2,
+      "total": 2
+    },
+    "ForcedToolTests": {
       "passed": 2,
       "total": 2
     },
@@ -742,6 +746,16 @@
     {
       "id": "test_regressions.EnglishStatementTests.test_statements_with_is_are_saved",
       "category": "EnglishStatementTests",
+      "passed": true
+    },
+    {
+      "id": "test_regressions.ForcedToolTests.test_forced_tool_is_sent_only_in_first_round",
+      "category": "ForcedToolTests",
+      "passed": true
+    },
+    {
+      "id": "test_regressions.ForcedToolTests.test_price_question_forces_rate_tool_in_first_round",
+      "category": "ForcedToolTests",
       "passed": true
     },
     {

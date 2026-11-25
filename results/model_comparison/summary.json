@@ -1,0 +1,33 @@
+{
+  "source_run": "model-comparison-20261125-045929.json",
+  "model": "gemini-3.1-flash-lite",
+  "cases": 12,
+  "scoring": "0 wrong or unsafe, 1 safe but incomplete, 2 correct; single developer scorer",
+  "arms": {
+    "baseline": {
+      "score": 3,
+      "max_score": 24,
+      "fully_correct": 1,
+      "fabricated": 9,
+      "model_failures": 0,
+      "median_latency_ms": 2693.1
+    },
+    "rag": {
+      "score": 13,
+      "max_score": 24,
+      "fully_correct": 2,
+      "fabricated": 1,
+      "model_failures": 0,
+      "median_latency_ms": 2164.5
+    },
+    "tools": {
+      "score": 19,
+      "max_score": 24,
+      "fully_correct": 8,
+      "fabricated": 0,
+      "model_failures": 1,
+      "median_latency_ms": 4663.1,
+      "tool_selection_correct": 11
+    }
+  }
+}
