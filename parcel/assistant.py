@@ -299,7 +299,12 @@ def chat(task, message):
             if decision["intent"] == "scenario":
                 prepare_scenario()
             model_task = {**working, "_turn_context": {"intent": decision["intent"], "scenario": scenario}}
-            text = model.respond(message, model_task, execute)
+            # The tool a turn requires is called in the first round instead of hoping the model
+            # chooses it; otherwise a model may answer a price question without calculating.
+            force_tool = ("check_documents" if decision["intent"] == "documents" else
+                          "track_demo" if decision["allow_demo"] else
+                          "estimate_rates" if (decision["can_update"] or quote_requested) and decision["intent"] != "scenario" else None)
+            text = model.respond(message, model_task, execute, force_tool=force_tool)
             if violation:
                 raise RuntimeError("模型工具请求与本轮意图不一致。")
             if text and (decision["can_update"] or quote_requested) and not any(row["tool"] == "estimate_rates" for row in trace):

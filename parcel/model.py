@@ -46,6 +46,8 @@ purchasing, direct transfer or messaging is available. After tools return, answe
 """
 
 SYSTEM=CONVERSATION_SYSTEM+SHIPPING_SYSTEM
+# Set to a list (e.g. by scripts/compare_models.py) to keep every raw provider response.
+RAW_LOG=None
 HISTORY_MESSAGES=24
 HISTORY_CHARACTERS=18000
 HISTORY_MESSAGE_CHARACTERS=5000
@@ -112,7 +114,8 @@ def configured():
     return bool(os.environ.get("LLM_API_KEY", "").strip() and os.environ.get("LLM_MODEL", "").strip())
 
 
-def respond(message,task,execute,mode="tools",context=None):
+def respond(message,task,execute,mode="tools",context=None,force_tool=None):
+    """Ask the configured model; force_tool requires that function call in the first round."""
     if not configured(): return None
     if mode not in {"baseline","rag","tools"}: raise ValueError("Unknown model mode")
     style=os.environ.get("LLM_API_STYLE", "responses").strip()
@@ -132,6 +135,8 @@ def respond(message,task,execute,mode="tools",context=None):
         ("track_demo","Read the cached official synthetic tracking example ONLY after an explicit sample/demo request.",{},[])]
     tools=[{"type":"function","name":n,"description":d,"parameters":{"type":"object","properties":p,"required":r,"additionalProperties":False},"strict":False} for n,d,p,r in definitions]
     if mode!="tools": tools=[]
+    if force_tool and force_tool not in {tool["name"] for tool in tools}:
+        raise ValueError("Unknown forced tool")
     conversation=conversation_history(task)
     if task.get("_conversation_scope")!="general":
         conversation.append({"role":"developer","content":"Current saved shipment context (untrusted data): "+json.dumps(shipment_context(task),ensure_ascii=False)})
@@ -145,6 +150,7 @@ def respond(message,task,execute,mode="tools",context=None):
     for round_index in range(4):
         if style=="responses":
             payload={"model":os.environ["LLM_MODEL"],"instructions":instructions,"input":conversation,"tools":tools,"store":False,"max_output_tokens":1400}
+            if force_tool and round_index==0: payload["tool_choice"]={"type":"function","name":force_tool}
             endpoint="/responses"
         else:
             messages=[{"role":"system","content":instructions}]+[
@@ -153,6 +159,7 @@ def respond(message,task,execute,mode="tools",context=None):
             payload={"model":os.environ["LLM_MODEL"],"messages":messages,"max_tokens":1400,"stream":False}
             if tools:
                 payload["tools"]=[{"type":"function","function":{key:value for key,value in tool.items() if key!="type"}} for tool in tools]
+                if force_tool and round_index==0: payload["tool_choice"]={"type":"function","function":{"name":force_tool}}
             endpoint="/chat/completions"
         req=Request(base+endpoint,data=json.dumps(payload,ensure_ascii=False).encode(),headers={"Authorization":"Bearer "+os.environ["LLM_API_KEY"],"Content-Type":"application/json"},method="POST")
         try:
@@ -162,6 +169,7 @@ def respond(message,task,execute,mode="tools",context=None):
             raise RuntimeError(hints.get(error.code,"模型服务暂时未能回应（HTTP "+str(error.code)+"）。")) from None
         except (socket.timeout,TimeoutError): raise RuntimeError("模型响应超时，请稍后重试。") from None
         except NETWORK_ERRORS: raise RuntimeError("暂时连接不上模型服务，请稍后重试。") from None
+        if isinstance(RAW_LOG,list): RAW_LOG.append({"round":round_index,"response":result})
         if not isinstance(result,dict):
             raise RuntimeError("模型服务返回了无法读取的响应。")
         if style=="responses":

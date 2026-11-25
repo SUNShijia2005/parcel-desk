@@ -108,5 +108,50 @@ class NetworkErrorTests(unittest.TestCase):
         self.assertIsNone(NoRedirect().redirect_request(None, None, 302, "", {}, "https://other.invalid"))
 
 
+class ForcedToolTests(unittest.TestCase):
+    def test_price_question_forces_rate_tool_in_first_round(self):
+        seen = {}
+
+        def reply(message, task, execute, **options):
+            seen.update(options)
+            execute(options["force_tool"], {})
+            return "IE 参考小计 3,879.30 元。"
+        t = empty_task()
+        t["fields"] = {"origin_province": "Shanghai", "destination_country": "US", "destination_zip": "90001",
+                       "goods": "Cotton T-shirts", "weight_kg": 10, "length_cm": 30, "width_cm": 20, "height_cm": 10}
+        with patch("parcel.assistant.model.configured", return_value=True), patch("parcel.assistant.model.respond", side_effect=reply):
+            result = chat(t, "请比较三种服务的已知参考费用，给出计费重量。")
+        self.assertEqual(seen["force_tool"], "estimate_rates")
+        self.assertEqual(result["mode"], "model")
+
+    def test_forced_tool_is_sent_only_in_first_round(self):
+        payloads = []
+
+        class Response:
+            def __init__(self, body): self.body = body
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self, *args): return self.body
+
+        replies = [
+            {"choices": [{"finish_reason": "tool_calls", "message": {"content": None, "tool_calls": [
+                {"id": "c1", "type": "function", "function": {"name": "estimate_rates", "arguments": "{}"}}]}}]},
+            {"choices": [{"finish_reason": "stop", "message": {"content": "done"}}]},
+        ]
+
+        class Opener:
+            def open(self, request, timeout):
+                import json
+                payloads.append(json.loads(request.data))
+                return Response(json.dumps(replies[len(payloads) - 1]).encode())
+        env = {"LLM_API_KEY": "test-only", "LLM_MODEL": "test-model",
+               "LLM_BASE_URL": "https://example.invalid/v1", "LLM_API_STYLE": "chat_completions"}
+        with patch.dict("os.environ", env), patch("parcel.model.opener", return_value=Opener()):
+            text = model.respond("price?", empty_task(), lambda *args: {"status": "estimated"}, force_tool="estimate_rates")
+        self.assertEqual(text, "done")
+        self.assertEqual(payloads[0]["tool_choice"], {"type": "function", "function": {"name": "estimate_rates"}})
+        self.assertNotIn("tool_choice", payloads[1])
+
+
 if __name__ == "__main__":
     unittest.main()

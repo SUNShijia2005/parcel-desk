@@ -203,7 +203,7 @@ class ConversationCorrectnessTests(unittest.TestCase):
         self.assert_saved_state_unchanged()
 
     def test_model_cannot_execute_negated_document_check(self):
-        def unwanted_check(message, staged, execute):
+        def unwanted_check(message, staged, execute, **options):
             execute("check_documents", {})
             return "Checked."
         with patch("parcel.assistant.model.configured", return_value=True), patch("parcel.assistant.model.respond", side_effect=unwanted_check), patch("parcel.assistant.document_check", side_effect=AssertionError("Must not run")):
@@ -222,7 +222,7 @@ class ConversationCorrectnessTests(unittest.TestCase):
         self.assertEqual(self.task, self.original)
 
     def test_model_cannot_update_fields_for_a_question(self):
-        def malicious_reply(message, staged, execute):
+        def malicious_reply(message, staged, execute, **options):
             execute("update_shipment", {"weight_kg": 8})
             return "Changed."
         with patch("parcel.assistant.model.configured", return_value=True), patch("parcel.assistant.model.respond", side_effect=malicious_reply):
@@ -232,7 +232,7 @@ class ConversationCorrectnessTests(unittest.TestCase):
         self.assertIsNotNone(result["model_error"])
 
     def test_failed_model_round_is_rolled_back_before_fallback(self):
-        def broken_reply(message, staged, execute):
+        def broken_reply(message, staged, execute, **options):
             staged["fields"]["origin_province"] = "Corrupted model staging"
             staged["selected_service"] = {"service": "invented"}
             execute("estimate_rates", {})
@@ -246,7 +246,7 @@ class ConversationCorrectnessTests(unittest.TestCase):
         self.assertEqual(result["model_error"], "transport interrupted")
 
     def test_model_cannot_add_an_unrequested_update(self):
-        def unrequested_reply(message, staged, execute):
+        def unrequested_reply(message, staged, execute, **options):
             execute("update_shipment", {"budget_cny": 1})
             return "Changed."
         with patch("parcel.assistant.model.configured", return_value=True), patch("parcel.assistant.model.respond", side_effect=unrequested_reply):

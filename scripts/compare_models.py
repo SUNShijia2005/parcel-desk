@@ -45,10 +45,12 @@ def main():
         for mode in ['baseline','rag','tools']:
             task={'fields':copy.deepcopy(case['fields']),'messages':[],'quote':None,'checks':None,'tracking':None}
             started=time.perf_counter();record={'case':case['id'],'mode':mode,'message':case['message'],'initial_fields':case['fields'],'expected_review':case['review'],'expected_tools':case['tools']}
+            model.RAW_LOG=[]
             try:
                 if mode=='tools':
                     # Fail explicitly on model errors; do not count fallback workflow as model success.
                     result=chat(task,case['message'])
+                    record.update(trace=result['trace'],fallback_text=result['text'] if result['mode']!='model' else None)
                     if result['mode']!='model':raise RuntimeError(result.get('model_error') or 'Model did not complete')
                     record.update(response=result['text'],trace=result['trace'],citations=result['citations'])
                 else:
@@ -56,6 +58,7 @@ def main():
                     record.update(response=model.respond(case['message'],task,lambda *args:None,mode=mode,context=docs),retrieved=docs or [])
                 record['status']='completed'
             except (RuntimeError,ValueError) as error:record.update(status='error',error=str(error))
+            record['raw_responses']=model.RAW_LOG;model.RAW_LOG=None
             record['latency_ms']=round((time.perf_counter()-started)*1000,1);record['final_fields']=task['fields'];record['manual_correctness']=None;record['manual_notes']=''
             rows.append(record);print(case['id'],mode,record['status'],flush=True)
     output={'generated_at':datetime.now(timezone.utc).isoformat(),'model':__import__('os').environ['LLM_MODEL'],

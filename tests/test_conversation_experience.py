@@ -71,7 +71,7 @@ class ConversationExperienceTests(unittest.TestCase):
         self.assert_business_preserved()
 
     def test_scenario_reaches_model_with_grounded_temporary_result(self):
-        def reply(message, task, execute):
+        def reply(message, task, execute, **options):
             scenario = task["_turn_context"]["scenario"]
             self.assertEqual(task["fields"]["weight_kg"], 10)
             self.assertEqual(scenario["quote"]["billable_kg"], 8)
