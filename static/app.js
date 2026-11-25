@@ -823,6 +823,7 @@ function renderHelpMatches() {
       '<p>' + tr('可以换个说法再搜，或者直接问 AI 助手。', 'Try other words, or ask the AI assistant directly.') + '</p><button type="button" class="button secondary" data-ask="' + esc(query) + '">' + tr('问 AI 助手', 'Ask the AI assistant') + '</button>') + '</article>';
 }
 async function searchHelp(query) {
+  if (!helpData) await loadHelp();
   const results = (await api('/api/search', {query, method:'hybrid'})).results;
   const items = helpData.groups.flatMap(group => group.items);
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
