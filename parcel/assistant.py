@@ -46,7 +46,7 @@ TRACKING_INTENT = re.compile(r"运单|单号|跟踪|签收|物流(?:查询|状�
 DOCUMENT_INTENT = re.compile(r"发票|单证|装箱|\b(?:invoice|document|packing)\b", re.I)
 CHECK_INTENT = re.compile(r"检查|核对|\b(?:check|validate)\b", re.I)
 CHECK_REQUEST = re.compile(r"^(?:检查|核对)|(?:请|帮我|替我|现在|立即|重新|再).{0,10}(?:检查|核对)|\b(?:please|can you|could you|would you).{0,20}(?:check|validate)\b|^(?:check|validate)\b", re.I)
-SHIPPING_TOPIC = re.compile(r"寄件|寄送|包裹|快递|起运|目的地|运费|运输|物流|体积重|计费重|重量|尺寸|预算|邮编|住宅|偏远|燃油|海关|清关|申报|税费|单证|发票|装箱|运单|HS\s*编码|\b(?:parcel|shipping|shipment|freight|dimensional|billable|budget|invoice|packing|customs|tracking|zip|fedex|ship24|IE|IP|IPE)\b", re.I)
+SHIPPING_TOPIC = re.compile(r"寄件|寄送|包裹|快递|起运|目的地|运费|运输|物流|体积重|计费重|重量|尺寸|预算|邮编|住宅|偏远|燃油|海关|清关|申报|税费|单证|发票|装箱|运单|HS\s*编码|\b(?:parcel|shipping|shipment|freight|dimensional|billable|budget|invoice|packing|customs|tracking|zip|fedex|ship24|IE|IP|IPE|fuel|surcharges?|residential|oda|remote area)\b", re.I)
 
 
 def _safe_quote(fields):
