@@ -633,22 +633,19 @@ body:has(.shipping-page.active) .nav.active::after { content: none; }
 .field-title { display: block; font-size: 13px; font-weight: 650; }
 .country-field > label { display: block; margin-top: 12px; }
 .country-token {
+  /* Fixed route, not an input: plain text so it does not look clickable. */
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 5px;
-  padding: 7px 10px;
-  min-height: 40px;
-  border: 1px solid var(--input-line);
-  background: #fbf4f2;
-  border-radius: 7px;
+  margin-top: 4px;
+  font-size: 15px;
 }
 .country-code { color: var(--rose-strong); font-weight: 700; font-size: 10px; letter-spacing: .04em; }
 .rate-grid .route-arrow {
   align-self: start;
   height: 31px;
   width: 27px;
-  margin-top: 29px;
+  margin-top: 18px;
   border-radius: 6px;
   background: var(--blush);
 }
