@@ -1,0 +1,1445 @@
+{
+ "title": "FedEx Standard List Rates (U.S. export to zone N, mainland China)",
+ "source_url": "https://www.fedex.com/content/dam/fedex/us-united-states/services/FedEx_Standard_List_Rates_2026.pdf",
+ "source_sha256": "1540c626aa09bb556dfe044d052d8d65abbcc409b538b17e77c765fa1255659b",
+ "effective_from": "2026-01-05",
+ "updated": "2026-06-01",
+ "collected_on": "2026-11-26",
+ "currency": "USD",
+ "zone": "N",
+ "source_pages": [
+  64,
+  65
+ ],
+ "weight_rule": "Each package weight is rounded up to the next whole pound; rates cover 1\u2013100 lb, heavier shipments use multiweight pricing (p. 68).",
+ "dimensional_rule": "Dimensional weight = length \u00d7 width \u00d7 height in inches (each rounded up) \u00f7 139, rounded up to the next pound (FedEx Service Guide).",
+ "services": [
+  {
+   "code": "IPE",
+   "name": "FedEx International Priority Express",
+   "source_page": "64\u201365",
+   "rates": [
+    {
+     "weight_lb": 1,
+     "usd": 170.14
+    },
+    {
+     "weight_lb": 2,
+     "usd": 196.57
+    },
+    {
+     "weight_lb": 3,
+     "usd": 221.42
+    },
+    {
+     "weight_lb": 4,
+     "usd": 251.08
+    },
+    {
+     "weight_lb": 5,
+     "usd": 304.26
+    },
+    {
+     "weight_lb": 6,
+     "usd": 333.0
+    },
+    {
+     "weight_lb": 7,
+     "usd": 359.7
+    },
+    {
+     "weight_lb": 8,
+     "usd": 376.17
+    },
+    {
+     "weight_lb": 9,
+     "usd": 377.82
+    },
+    {
+     "weight_lb": 10,
+     "usd": 378.58
+    },
+    {
+     "weight_lb": 11,
+     "usd": 379.34
+    },
+    {
+     "weight_lb": 12,
+     "usd": 384.88
+    },
+    {
+     "weight_lb": 13,
+     "usd": 495.29
+    },
+    {
+     "weight_lb": 14,
+     "usd": 572.16
+    },
+    {
+     "weight_lb": 15,
+     "usd": 600.29
+    },
+    {
+     "weight_lb": 16,
+     "usd": 614.7
+    },
+    {
+     "weight_lb": 17,
+     "usd": 616.15
+    },
+    {
+     "weight_lb": 18,
+     "usd": 617.39
+    },
+    {
+     "weight_lb": 19,
+     "usd": 618.63
+    },
+    {
+     "weight_lb": 20,
+     "usd": 619.87
+    },
+    {
+     "weight_lb": 21,
+     "usd": 623.61
+    },
+    {
+     "weight_lb": 22,
+     "usd": 623.98
+    },
+    {
+     "weight_lb": 23,
+     "usd": 624.28
+    },
+    {
+     "weight_lb": 24,
+     "usd": 624.85
+    },
+    {
+     "weight_lb": 25,
+     "usd": 636.03
+    },
+    {
+     "weight_lb": 26,
+     "usd": 859.65
+    },
+    {
+     "weight_lb": 27,
+     "usd": 883.34
+    },
+    {
+     "weight_lb": 28,
+     "usd": 920.91
+    },
+    {
+     "weight_lb": 29,
+     "usd": 974.19
+    },
+    {
+     "weight_lb": 30,
+     "usd": 979.54
+    },
+    {
+     "weight_lb": 31,
+     "usd": 1031.08
+    },
+    {
+     "weight_lb": 32,
+     "usd": 1036.24
+    },
+    {
+     "weight_lb": 33,
+     "usd": 1042.32
+    },
+    {
+     "weight_lb": 34,
+     "usd": 1079.84
+    },
+    {
+     "weight_lb": 35,
+     "usd": 1083.99
+    },
+    {
+     "weight_lb": 36,
+     "usd": 1149.41
+    },
+    {
+     "weight_lb": 37,
+     "usd": 1155.96
+    },
+    {
+     "weight_lb": 38,
+     "usd": 1163.56
+    },
+    {
+     "weight_lb": 39,
+     "usd": 1222.96
+    },
+    {
+     "weight_lb": 40,
+     "usd": 1229.36
+    },
+    {
+     "weight_lb": 41,
+     "usd": 1229.62
+    },
+    {
+     "weight_lb": 42,
+     "usd": 1270.1
+    },
+    {
+     "weight_lb": 43,
+     "usd": 1270.37
+    },
+    {
+     "weight_lb": 44,
+     "usd": 1348.52
+    },
+    {
+     "weight_lb": 45,
+     "usd": 1360.65
+    },
+    {
+     "weight_lb": 46,
+     "usd": 1373.32
+    },
+    {
+     "weight_lb": 47,
+     "usd": 1374.6
+    },
+    {
+     "weight_lb": 48,
+     "usd": 1376.37
+    },
+    {
+     "weight_lb": 49,
+     "usd": 1411.68
+    },
+    {
+     "weight_lb": 50,
+     "usd": 1420.05
+    },
+    {
+     "weight_lb": 51,
+     "usd": 1420.89
+    },
+    {
+     "weight_lb": 52,
+     "usd": 1423.62
+    },
+    {
+     "weight_lb": 53,
+     "usd": 1478.01
+    },
+    {
+     "weight_lb": 54,
+     "usd": 1483.45
+    },
+    {
+     "weight_lb": 55,
+     "usd": 1516.64
+    },
+    {
+     "weight_lb": 56,
+     "usd": 1549.84
+    },
+    {
+     "weight_lb": 57,
+     "usd": 1583.02
+    },
+    {
+     "weight_lb": 58,
+     "usd": 1616.22
+    },
+    {
+     "weight_lb": 59,
+     "usd": 1622.77
+    },
+    {
+     "weight_lb": 60,
+     "usd": 1752.79
+    },
+    {
+     "weight_lb": 61,
+     "usd": 1761.15
+    },
+    {
+     "weight_lb": 62,
+     "usd": 1764.34
+    },
+    {
+     "weight_lb": 63,
+     "usd": 1772.76
+    },
+    {
+     "weight_lb": 64,
+     "usd": 1773.01
+    },
+    {
+     "weight_lb": 65,
+     "usd": 1837.12
+    },
+    {
+     "weight_lb": 66,
+     "usd": 1843.91
+    },
+    {
+     "weight_lb": 67,
+     "usd": 1846.52
+    },
+    {
+     "weight_lb": 68,
+     "usd": 1852.06
+    },
+    {
+     "weight_lb": 69,
+     "usd": 1882.16
+    },
+    {
+     "weight_lb": 70,
+     "usd": 1915.49
+    },
+    {
+     "weight_lb": 71,
+     "usd": 1918.83
+    },
+    {
+     "weight_lb": 72,
+     "usd": 1923.67
+    },
+    {
+     "weight_lb": 73,
+     "usd": 1967.75
+    },
+    {
+     "weight_lb": 74,
+     "usd": 1975.57
+    },
+    {
+     "weight_lb": 75,
+     "usd": 1992.23
+    },
+    {
+     "weight_lb": 76,
+     "usd": 2015.31
+    },
+    {
+     "weight_lb": 77,
+     "usd": 2021.67
+    },
+    {
+     "weight_lb": 78,
+     "usd": 2025.44
+    },
+    {
+     "weight_lb": 79,
+     "usd": 2031.12
+    },
+    {
+     "weight_lb": 80,
+     "usd": 2082.77
+    },
+    {
+     "weight_lb": 81,
+     "usd": 2083.02
+    },
+    {
+     "weight_lb": 82,
+     "usd": 2184.93
+    },
+    {
+     "weight_lb": 83,
+     "usd": 2195.41
+    },
+    {
+     "weight_lb": 84,
+     "usd": 2198.55
+    },
+    {
+     "weight_lb": 85,
+     "usd": 2198.89
+    },
+    {
+     "weight_lb": 86,
+     "usd": 2199.21
+    },
+    {
+     "weight_lb": 87,
+     "usd": 2205.8
+    },
+    {
+     "weight_lb": 88,
+     "usd": 2206.07
+    },
+    {
+     "weight_lb": 89,
+     "usd": 2206.33
+    },
+    {
+     "weight_lb": 90,
+     "usd": 2208.47
+    },
+    {
+     "weight_lb": 91,
+     "usd": 2209.3
+    },
+    {
+     "weight_lb": 92,
+     "usd": 2215.31
+    },
+    {
+     "weight_lb": 93,
+     "usd": 2215.56
+    },
+    {
+     "weight_lb": 94,
+     "usd": 2215.81
+    },
+    {
+     "weight_lb": 95,
+     "usd": 2221.35
+    },
+    {
+     "weight_lb": 96,
+     "usd": 2291.59
+    },
+    {
+     "weight_lb": 97,
+     "usd": 2316.36
+    },
+    {
+     "weight_lb": 98,
+     "usd": 2316.61
+    },
+    {
+     "weight_lb": 99,
+     "usd": 2316.86
+    },
+    {
+     "weight_lb": 100,
+     "usd": 2347.0
+    }
+   ]
+  },
+  {
+   "code": "IP",
+   "name": "FedEx International Priority",
+   "source_page": "64\u201365",
+   "rates": [
+    {
+     "weight_lb": 1,
+     "usd": 161.89
+    },
+    {
+     "weight_lb": 2,
+     "usd": 187.04
+    },
+    {
+     "weight_lb": 3,
+     "usd": 210.68
+    },
+    {
+     "weight_lb": 4,
+     "usd": 238.9
+    },
+    {
+     "weight_lb": 5,
+     "usd": 289.5
+    },
+    {
+     "weight_lb": 6,
+     "usd": 316.85
+    },
+    {
+     "weight_lb": 7,
+     "usd": 342.25
+    },
+    {
+     "weight_lb": 8,
+     "usd": 357.92
+    },
+    {
+     "weight_lb": 9,
+     "usd": 359.49
+    },
+    {
+     "weight_lb": 10,
+     "usd": 360.21
+    },
+    {
+     "weight_lb": 11,
+     "usd": 360.94
+    },
+    {
+     "weight_lb": 12,
+     "usd": 366.21
+    },
+    {
+     "weight_lb": 13,
+     "usd": 471.27
+    },
+    {
+     "weight_lb": 14,
+     "usd": 544.4
+    },
+    {
+     "weight_lb": 15,
+     "usd": 571.17
+    },
+    {
+     "weight_lb": 16,
+     "usd": 584.88
+    },
+    {
+     "weight_lb": 17,
+     "usd": 586.26
+    },
+    {
+     "weight_lb": 18,
+     "usd": 587.44
+    },
+    {
+     "weight_lb": 19,
+     "usd": 588.62
+    },
+    {
+     "weight_lb": 20,
+     "usd": 589.8
+    },
+    {
+     "weight_lb": 21,
+     "usd": 593.35
+    },
+    {
+     "weight_lb": 22,
+     "usd": 593.71
+    },
+    {
+     "weight_lb": 23,
+     "usd": 593.99
+    },
+    {
+     "weight_lb": 24,
+     "usd": 594.53
+    },
+    {
+     "weight_lb": 25,
+     "usd": 605.17
+    },
+    {
+     "weight_lb": 26,
+     "usd": 817.95
+    },
+    {
+     "weight_lb": 27,
+     "usd": 840.48
+    },
+    {
+     "weight_lb": 28,
+     "usd": 876.23
+    },
+    {
+     "weight_lb": 29,
+     "usd": 926.93
+    },
+    {
+     "weight_lb": 30,
+     "usd": 932.01
+    },
+    {
+     "weight_lb": 31,
+     "usd": 981.05
+    },
+    {
+     "weight_lb": 32,
+     "usd": 985.96
+    },
+    {
+     "weight_lb": 33,
+     "usd": 991.75
+    },
+    {
+     "weight_lb": 34,
+     "usd": 1027.45
+    },
+    {
+     "weight_lb": 35,
+     "usd": 1031.39
+    },
+    {
+     "weight_lb": 36,
+     "usd": 1093.64
+    },
+    {
+     "weight_lb": 37,
+     "usd": 1099.87
+    },
+    {
+     "weight_lb": 38,
+     "usd": 1107.11
+    },
+    {
+     "weight_lb": 39,
+     "usd": 1163.62
+    },
+    {
+     "weight_lb": 40,
+     "usd": 1169.71
+    },
+    {
+     "weight_lb": 41,
+     "usd": 1172.92
+    },
+    {
+     "weight_lb": 42,
+     "usd": 1208.47
+    },
+    {
+     "weight_lb": 43,
+     "usd": 1212.03
+    },
+    {
+     "weight_lb": 44,
+     "usd": 1283.09
+    },
+    {
+     "weight_lb": 45,
+     "usd": 1294.63
+    },
+    {
+     "weight_lb": 46,
+     "usd": 1306.69
+    },
+    {
+     "weight_lb": 47,
+     "usd": 1307.9
+    },
+    {
+     "weight_lb": 48,
+     "usd": 1309.59
+    },
+    {
+     "weight_lb": 49,
+     "usd": 1343.18
+    },
+    {
+     "weight_lb": 50,
+     "usd": 1351.15
+    },
+    {
+     "weight_lb": 51,
+     "usd": 1351.95
+    },
+    {
+     "weight_lb": 52,
+     "usd": 1354.55
+    },
+    {
+     "weight_lb": 53,
+     "usd": 1406.29
+    },
+    {
+     "weight_lb": 54,
+     "usd": 1411.47
+    },
+    {
+     "weight_lb": 55,
+     "usd": 1443.05
+    },
+    {
+     "weight_lb": 56,
+     "usd": 1474.64
+    },
+    {
+     "weight_lb": 57,
+     "usd": 1506.21
+    },
+    {
+     "weight_lb": 58,
+     "usd": 1537.8
+    },
+    {
+     "weight_lb": 59,
+     "usd": 1544.03
+    },
+    {
+     "weight_lb": 60,
+     "usd": 1667.74
+    },
+    {
+     "weight_lb": 61,
+     "usd": 1680.48
+    },
+    {
+     "weight_lb": 62,
+     "usd": 1683.53
+    },
+    {
+     "weight_lb": 63,
+     "usd": 1686.74
+    },
+    {
+     "weight_lb": 64,
+     "usd": 1689.98
+    },
+    {
+     "weight_lb": 65,
+     "usd": 1752.97
+    },
+    {
+     "weight_lb": 66,
+     "usd": 1759.45
+    },
+    {
+     "weight_lb": 67,
+     "usd": 1761.94
+    },
+    {
+     "weight_lb": 68,
+     "usd": 1763.67
+    },
+    {
+     "weight_lb": 69,
+     "usd": 1795.95
+    },
+    {
+     "weight_lb": 70,
+     "usd": 1827.75
+    },
+    {
+     "weight_lb": 71,
+     "usd": 1830.94
+    },
+    {
+     "weight_lb": 72,
+     "usd": 1835.56
+    },
+    {
+     "weight_lb": 73,
+     "usd": 1872.28
+    },
+    {
+     "weight_lb": 74,
+     "usd": 1885.08
+    },
+    {
+     "weight_lb": 75,
+     "usd": 1895.56
+    },
+    {
+     "weight_lb": 76,
+     "usd": 1917.52
+    },
+    {
+     "weight_lb": 77,
+     "usd": 1929.07
+    },
+    {
+     "weight_lb": 78,
+     "usd": 1932.67
+    },
+    {
+     "weight_lb": 79,
+     "usd": 1938.09
+    },
+    {
+     "weight_lb": 80,
+     "usd": 1981.72
+    },
+    {
+     "weight_lb": 81,
+     "usd": 1986.82
+    },
+    {
+     "weight_lb": 82,
+     "usd": 2084.85
+    },
+    {
+     "weight_lb": 83,
+     "usd": 2094.85
+    },
+    {
+     "weight_lb": 84,
+     "usd": 2097.85
+    },
+    {
+     "weight_lb": 85,
+     "usd": 2098.17
+    },
+    {
+     "weight_lb": 86,
+     "usd": 2098.48
+    },
+    {
+     "weight_lb": 87,
+     "usd": 2098.77
+    },
+    {
+     "weight_lb": 88,
+     "usd": 2099.05
+    },
+    {
+     "weight_lb": 89,
+     "usd": 2099.45
+    },
+    {
+     "weight_lb": 90,
+     "usd": 2107.31
+    },
+    {
+     "weight_lb": 91,
+     "usd": 2108.11
+    },
+    {
+     "weight_lb": 92,
+     "usd": 2108.4
+    },
+    {
+     "weight_lb": 93,
+     "usd": 2108.7
+    },
+    {
+     "weight_lb": 94,
+     "usd": 2108.97
+    },
+    {
+     "weight_lb": 95,
+     "usd": 2113.56
+    },
+    {
+     "weight_lb": 96,
+     "usd": 2186.63
+    },
+    {
+     "weight_lb": 97,
+     "usd": 2203.96
+    },
+    {
+     "weight_lb": 98,
+     "usd": 2205.7
+    },
+    {
+     "weight_lb": 99,
+     "usd": 2208.22
+    },
+    {
+     "weight_lb": 100,
+     "usd": 2234.0
+    }
+   ]
+  },
+  {
+   "code": "IE",
+   "name": "FedEx International Economy",
+   "source_page": "64\u201365",
+   "rates": [
+    {
+     "weight_lb": 1,
+     "usd": 147.54
+    },
+    {
+     "weight_lb": 2,
+     "usd": 168.84
+    },
+    {
+     "weight_lb": 3,
+     "usd": 201.44
+    },
+    {
+     "weight_lb": 4,
+     "usd": 221.67
+    },
+    {
+     "weight_lb": 5,
+     "usd": 232.86
+    },
+    {
+     "weight_lb": 6,
+     "usd": 272.34
+    },
+    {
+     "weight_lb": 7,
+     "usd": 276.31
+    },
+    {
+     "weight_lb": 8,
+     "usd": 318.65
+    },
+    {
+     "weight_lb": 9,
+     "usd": 332.77
+    },
+    {
+     "weight_lb": 10,
+     "usd": 344.27
+    },
+    {
+     "weight_lb": 11,
+     "usd": 345.43
+    },
+    {
+     "weight_lb": 12,
+     "usd": 350.46
+    },
+    {
+     "weight_lb": 13,
+     "usd": 406.78
+    },
+    {
+     "weight_lb": 14,
+     "usd": 447.13
+    },
+    {
+     "weight_lb": 15,
+     "usd": 463.24
+    },
+    {
+     "weight_lb": 16,
+     "usd": 471.92
+    },
+    {
+     "weight_lb": 17,
+     "usd": 488.52
+    },
+    {
+     "weight_lb": 18,
+     "usd": 496.54
+    },
+    {
+     "weight_lb": 19,
+     "usd": 499.17
+    },
+    {
+     "weight_lb": 20,
+     "usd": 551.38
+    },
+    {
+     "weight_lb": 21,
+     "usd": 566.65
+    },
+    {
+     "weight_lb": 22,
+     "usd": 568.19
+    },
+    {
+     "weight_lb": 23,
+     "usd": 568.45
+    },
+    {
+     "weight_lb": 24,
+     "usd": 568.97
+    },
+    {
+     "weight_lb": 25,
+     "usd": 579.16
+    },
+    {
+     "weight_lb": 26,
+     "usd": 772.9
+    },
+    {
+     "weight_lb": 27,
+     "usd": 801.23
+    },
+    {
+     "weight_lb": 28,
+     "usd": 806.32
+    },
+    {
+     "weight_lb": 29,
+     "usd": 851.16
+    },
+    {
+     "weight_lb": 30,
+     "usd": 855.66
+    },
+    {
+     "weight_lb": 31,
+     "usd": 856.11
+    },
+    {
+     "weight_lb": 32,
+     "usd": 860.27
+    },
+    {
+     "weight_lb": 33,
+     "usd": 943.03
+    },
+    {
+     "weight_lb": 34,
+     "usd": 951.32
+    },
+    {
+     "weight_lb": 35,
+     "usd": 954.57
+    },
+    {
+     "weight_lb": 36,
+     "usd": 1019.3
+    },
+    {
+     "weight_lb": 37,
+     "usd": 1025.89
+    },
+    {
+     "weight_lb": 38,
+     "usd": 1026.56
+    },
+    {
+     "weight_lb": 39,
+     "usd": 1026.89
+    },
+    {
+     "weight_lb": 40,
+     "usd": 1031.49
+    },
+    {
+     "weight_lb": 41,
+     "usd": 1120.38
+    },
+    {
+     "weight_lb": 42,
+     "usd": 1132.81
+    },
+    {
+     "weight_lb": 43,
+     "usd": 1135.72
+    },
+    {
+     "weight_lb": 44,
+     "usd": 1139.55
+    },
+    {
+     "weight_lb": 45,
+     "usd": 1216.01
+    },
+    {
+     "weight_lb": 46,
+     "usd": 1223.74
+    },
+    {
+     "weight_lb": 47,
+     "usd": 1225.29
+    },
+    {
+     "weight_lb": 48,
+     "usd": 1225.91
+    },
+    {
+     "weight_lb": 49,
+     "usd": 1237.07
+    },
+    {
+     "weight_lb": 50,
+     "usd": 1246.85
+    },
+    {
+     "weight_lb": 51,
+     "usd": 1247.83
+    },
+    {
+     "weight_lb": 52,
+     "usd": 1248.21
+    },
+    {
+     "weight_lb": 53,
+     "usd": 1255.44
+    },
+    {
+     "weight_lb": 54,
+     "usd": 1270.68
+    },
+    {
+     "weight_lb": 55,
+     "usd": 1272.21
+    },
+    {
+     "weight_lb": 56,
+     "usd": 1272.46
+    },
+    {
+     "weight_lb": 57,
+     "usd": 1272.71
+    },
+    {
+     "weight_lb": 58,
+     "usd": 1272.96
+    },
+    {
+     "weight_lb": 59,
+     "usd": 1273.21
+    },
+    {
+     "weight_lb": 60,
+     "usd": 1273.46
+    },
+    {
+     "weight_lb": 61,
+     "usd": 1273.71
+    },
+    {
+     "weight_lb": 62,
+     "usd": 1273.96
+    },
+    {
+     "weight_lb": 63,
+     "usd": 1274.21
+    },
+    {
+     "weight_lb": 64,
+     "usd": 1274.46
+    },
+    {
+     "weight_lb": 65,
+     "usd": 1274.71
+    },
+    {
+     "weight_lb": 66,
+     "usd": 1274.96
+    },
+    {
+     "weight_lb": 67,
+     "usd": 1275.21
+    },
+    {
+     "weight_lb": 68,
+     "usd": 1275.46
+    },
+    {
+     "weight_lb": 69,
+     "usd": 1275.71
+    },
+    {
+     "weight_lb": 70,
+     "usd": 1275.96
+    },
+    {
+     "weight_lb": 71,
+     "usd": 1276.55
+    },
+    {
+     "weight_lb": 72,
+     "usd": 1288.35
+    },
+    {
+     "weight_lb": 73,
+     "usd": 1289.53
+    },
+    {
+     "weight_lb": 74,
+     "usd": 1289.85
+    },
+    {
+     "weight_lb": 75,
+     "usd": 1290.18
+    },
+    {
+     "weight_lb": 76,
+     "usd": 1290.5
+    },
+    {
+     "weight_lb": 77,
+     "usd": 1290.83
+    },
+    {
+     "weight_lb": 78,
+     "usd": 1291.13
+    },
+    {
+     "weight_lb": 79,
+     "usd": 1291.44
+    },
+    {
+     "weight_lb": 80,
+     "usd": 1291.77
+    },
+    {
+     "weight_lb": 81,
+     "usd": 1292.09
+    },
+    {
+     "weight_lb": 82,
+     "usd": 1292.42
+    },
+    {
+     "weight_lb": 83,
+     "usd": 1292.74
+    },
+    {
+     "weight_lb": 84,
+     "usd": 1293.07
+    },
+    {
+     "weight_lb": 85,
+     "usd": 1293.39
+    },
+    {
+     "weight_lb": 86,
+     "usd": 1293.71
+    },
+    {
+     "weight_lb": 87,
+     "usd": 1294.03
+    },
+    {
+     "weight_lb": 88,
+     "usd": 1296.19
+    },
+    {
+     "weight_lb": 89,
+     "usd": 1330.92
+    },
+    {
+     "weight_lb": 90,
+     "usd": 1334.4
+    },
+    {
+     "weight_lb": 91,
+     "usd": 1334.75
+    },
+    {
+     "weight_lb": 92,
+     "usd": 1335.0
+    },
+    {
+     "weight_lb": 93,
+     "usd": 1335.25
+    },
+    {
+     "weight_lb": 94,
+     "usd": 1335.5
+    },
+    {
+     "weight_lb": 95,
+     "usd": 1335.75
+    },
+    {
+     "weight_lb": 96,
+     "usd": 1336.0
+    },
+    {
+     "weight_lb": 97,
+     "usd": 1336.25
+    },
+    {
+     "weight_lb": 98,
+     "usd": 1336.5
+    },
+    {
+     "weight_lb": 99,
+     "usd": 1336.75
+    },
+    {
+     "weight_lb": 100,
+     "usd": 1337.0
+    }
+   ]
+  }
+ ],
+ "other_columns": {
+  "IF": [
+   210.14,
+   236.57,
+   261.42,
+   291.08,
+   344.26,
+   373.0,
+   399.7,
+   416.17,
+   417.82,
+   418.58,
+   419.34,
+   424.88,
+   535.29,
+   612.16,
+   640.29,
+   654.7,
+   656.15,
+   657.39,
+   658.63,
+   659.87,
+   663.61,
+   663.98,
+   664.28,
+   664.85,
+   676.03,
+   899.65,
+   923.34,
+   960.91,
+   1014.19,
+   1019.54,
+   1071.08,
+   1076.24,
+   1082.32,
+   1119.84,
+   1123.99,
+   1189.41,
+   1195.96,
+   1203.56,
+   1262.96,
+   1269.36,
+   1269.62,
+   1310.1,
+   1310.37,
+   1388.52,
+   1400.65,
+   1413.32,
+   1414.6,
+   1416.37,
+   1451.68,
+   1460.05,
+   1460.89,
+   1463.62,
+   1518.01,
+   1523.45,
+   1556.64,
+   1589.84,
+   1623.02,
+   1656.22,
+   1662.77,
+   1792.79,
+   1801.15,
+   1804.34,
+   1812.76,
+   1813.01,
+   1877.12,
+   1883.91,
+   1886.52,
+   1892.06,
+   1922.16,
+   1955.49,
+   1958.83,
+   1963.67,
+   2007.75,
+   2015.57,
+   2032.23,
+   2055.31,
+   2061.67,
+   2065.44,
+   2071.12,
+   2122.77,
+   2123.02,
+   2224.93,
+   2235.41,
+   2238.55,
+   2238.89,
+   2239.21,
+   2245.8,
+   2246.07,
+   2246.33,
+   2248.47,
+   2249.3,
+   2255.31,
+   2255.56,
+   2255.81,
+   2261.35,
+   2331.59,
+   2356.36,
+   2356.61,
+   2356.86,
+   2387.0
+  ],
+  "FICP": [
+   133.91,
+   153.24,
+   182.83,
+   201.19,
+   211.34,
+   247.17,
+   250.78,
+   289.21,
+   302.02,
+   312.74,
+   313.82,
+   318.37,
+   369.2,
+   405.82,
+   420.44,
+   428.31,
+   443.38,
+   450.67,
+   453.05,
+   500.43,
+   511.08,
+   512.76,
+   513.02,
+   513.48,
+   522.65,
+   696.24,
+   721.74,
+   726.33,
+   766.73,
+   770.77,
+   771.19,
+   774.93,
+   849.49,
+   856.96,
+   859.88,
+   918.19,
+   924.12,
+   924.73,
+   925.02,
+   929.17,
+   1009.24,
+   1020.44,
+   1023.05,
+   1026.5,
+   1095.38,
+   1102.34,
+   1103.74,
+   1104.29,
+   1114.34,
+   1118.4,
+   1118.81,
+   1119.15,
+   1125.63,
+   1142.05,
+   1143.71,
+   1145.36,
+   1147.01,
+   1148.67,
+   1148.95,
+   1149.26,
+   1149.55,
+   1149.84,
+   1150.11,
+   1150.51,
+   1150.82,
+   1151.87,
+   1152.12,
+   1152.37,
+   1152.67,
+   1158.57,
+   1276.55,
+   1288.35,
+   1289.53,
+   1289.85,
+   1290.18,
+   1290.5,
+   1290.83,
+   1291.13,
+   1291.44,
+   1291.77,
+   1292.09,
+   1292.42,
+   1292.74,
+   1293.07,
+   1293.39,
+   1293.71,
+   1294.03,
+   1296.19,
+   1330.92,
+   1334.4,
+   1334.75,
+   1335.0,
+   1335.25,
+   1335.5,
+   1335.75,
+   1336.0,
+   1336.25,
+   1336.5,
+   1336.75,
+   1337.0
+  ]
+ }
+}

@@ -883,3 +883,23 @@ body:has(.shipping-page.active) .nav.active::after { content: none; }
   .route-fields { grid-template-columns: 1fr; }
   .rate-grid .route-arrow { display: none; }
 }
+
+/* Direction switch: China → US or US → China. */
+.direction-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.direction-switch { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--blush); }
+.direction-switch button { min-height: 34px; padding: 4px 15px; border: 0; border-radius: 999px; background: transparent; color: var(--rose-strong); font-weight: 650; font-size: 13.5px; }
+.direction-switch button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(70 30 40 / .14); }
+#rate-form.us-cn #destination-field { order: 1; }
+#rate-form.us-cn .route-arrow { order: 2; }
+#rate-form.us-cn #origin-field { order: 3; }
+.import-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 13px; padding: 12px; border-radius: 9px; background: #fbf6f1; }
+.import-fields .field-hint { margin: 0; }
+.price small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; text-align: end; }
+.tax-card { margin-top: 14px; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.tax-card h3 { margin: 0 0 6px; font-size: 15px; }
+.tax-card p { margin: 4px 0; font-size: 13.5px; }
+.tax-card .tax-total { font-weight: 650; color: var(--rose-strong); }
+@media (max-width: 490px) {
+  .import-fields { grid-template-columns: 1fr; }
+  .direction-switch button { padding-inline: 11px; }
+}

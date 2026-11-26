@@ -53,7 +53,7 @@ class Store:
         fields=task["fields"]
         tracking=task.get("tracking") or {}
         return {"id":task["id"],"updated_at":task["updated_at"],"version":task["version"],
-                "goods":fields.get("goods"),"city":fields.get("destination_city"),"origin":fields.get("origin_province"),
+                "goods":fields.get("goods"),"city":fields.get("destination_city"),"origin":fields.get("origin_province"),"direction":fields.get("direction"),
                 "destination_zip":fields.get("destination_zip"),"weight_kg":fields.get("weight_kg"),
                 "selected_service":(task.get("selected_service") or {}).get("service"),"is_demo":task.get("is_demo",False),
                 "tracking":({"number":tracking.get("tracking_number"),"status":tracking.get("status"),"queried_at":tracking.get("queried_at")}

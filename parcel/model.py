@@ -55,6 +55,7 @@ SHIPMENT_FIELDS={
     "origin_province", "destination_country", "destination_state", "destination_city",
     "destination_zip", "goods", "weight_kg", "length_cm", "width_cm", "height_cm",
     "budget_cny", "deadline", "oda_tier", "residential", "fuel_percent",
+    "direction", "declared_value_usd", "tax_category",
 }
 
 
@@ -83,7 +84,7 @@ def shipment_context(task):
         data["selected_service"]={key:selected[key] for key in ("service", "name", "known_subtotal") if key in selected}
     saved_quote=task.get("quote")
     if isinstance(saved_quote,dict):
-        data["reference_quote"]={key:saved_quote[key] for key in ("status", "actual_kg", "volumetric_kg", "billable_kg", "zone", "missing", "currency") if key in saved_quote}
+        data["reference_quote"]={key:saved_quote[key] for key in ("status", "direction", "actual_kg", "volumetric_kg", "billable_kg", "billable_lb", "zone", "missing", "currency") if key in saved_quote}
         data["reference_quote"]["options"]=[
             {key:option[key] for key in ("service", "known_subtotal", "currency") if key in option}
             for option in saved_quote.get("options",[]) if isinstance(option,dict)
@@ -125,7 +126,8 @@ def respond(message,task,execute,mode="tools",context=None,force_tool=None):
     u=urlsplit(base)
     if u.scheme!="https" or not u.netloc or u.username or u.password:
         raise RuntimeError("模型接口地址应为 HTTPS。")
-    properties={k:{"type":"number"} for k in ["weight_kg","length_cm","width_cm","height_cm","budget_cny"]}
+    properties={k:{"type":"number"} for k in ["weight_kg","length_cm","width_cm","height_cm","budget_cny","declared_value_usd"]}
+    properties["direction"]={"type":"string","enum":["cn_us","us_cn"],"description":"cn_us: China to US (default); us_cn: US to China. origin_province is always the Chinese place and destination_* the US place."}
     properties.update({k:{"type":"string"} for k in ["origin_province","destination_country","destination_state","destination_city","destination_zip","goods","deadline"]})
     definitions=[
         ("update_shipment","Record only explicit, affirmative actual shipment changes. Never save hypothetical or negated changes.",properties,[]),

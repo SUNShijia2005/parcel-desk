@@ -6,15 +6,20 @@ import json
 from pathlib import Path
 import re
 from .regions import find_province, resolve_destination
+from . import reverse
 
 ROOT = Path(__file__).resolve().parents[1]
 RATES = json.loads((ROOT / "data/parcel/rates.json").read_text())
-NUMERIC = {"weight_kg","length_cm","width_cm","height_cm","budget_cny","fuel_percent","invoice_total"}
+NUMERIC = {"weight_kg","length_cm","width_cm","height_cm","budget_cny","fuel_percent","invoice_total","declared_value_usd"}
 TEXT = {"origin_province","destination_country","destination_state","destination_city","destination_zip",
         "goods","deadline","oda_tier","sender_name","sender_address","sender_phone","recipient_name",
-        "recipient_address","recipient_phone","currency","country_of_origin","invoice_number","ship_date"}
+        "recipient_address","recipient_phone","currency","country_of_origin","invoice_number","ship_date",
+        # direction: "cn_us" (default) or "us_cn". origin_province is always the China-side place and
+        # destination_* the US-side place; direction says which way the parcel travels.
+        "direction","tax_category"}
 ALLOWED = TEXT | NUMERIC | {"residential","items"}
-LABELS = {"weight_kg":"实际重量","length_cm":"长度","width_cm":"宽度","height_cm":"高度","destination_zip":"美国邮编",
+US_CN_LABELS = {"origin_province":"目的地（中国省市）","destination":"从哪里寄（美国城市、州或邮编）"}
+LABELS = {"declared_value_usd":"申报价值","weight_kg":"实际重量","length_cm":"长度","width_cm":"宽度","height_cm":"高度","destination_zip":"美国邮编",
           "destination":"目的地（城市、州或邮编）","origin_province":"起运省市","goods":"货品描述"}
 ITEM_TEXT = {"description", "hs_code"}
 ITEM_NUMERIC = {"quantity", "packing_quantity", "unit_price"}
@@ -55,7 +60,7 @@ def clean_fields(fields):
         if key not in ALLOWED: raise ValidationError("不支持的字段：" + str(key))
         if value is None or value == "": result[key] = None
         elif key in NUMERIC:
-            result[key] = float(number(value, LABELS.get(key,key), positive=key not in {"fuel_percent","budget_cny","invoice_total"}))
+            result[key] = float(number(value, LABELS.get(key,key), positive=key not in {"fuel_percent","budget_cny","invoice_total","declared_value_usd"}))
         elif key == "residential":
             if not isinstance(value,bool): raise ValidationError("住宅选项应为是、否或未知。")
             result[key] = value
@@ -81,6 +86,10 @@ def clean_fields(fields):
             result[key] = value.strip()
     if result.get("fuel_percent") is not None and result["fuel_percent"]>100:
         raise ValidationError("燃油情景百分比应在 0–100 之间。")
+    if result.get("direction") not in {None,"cn_us","us_cn"}:
+        raise ValidationError("寄件方向无效。")
+    if result.get("tax_category") not in {None,"13","20","50"}:
+        raise ValidationError("进口税类别无效。")
     if result.get("oda_tier") not in {None,"unknown","none","A","B","C"}:
         raise ValidationError("偏远地区档位无效。")
     for key in ["deadline","ship_date"]:
@@ -120,12 +129,15 @@ def billable_weight(weight_kg, length_cm, width_cm, height_cm):
 
 def quote(fields):
     f = clean_fields(fields)
+    us_cn = f.get("direction") == "us_cn"
     missing = missing_shipment_fields(f)
     if missing:
-        return {"status":"needs_input","missing":missing,"message":"请补充："+"、".join(LABELS.get(k,k) for k in missing),"options":[]}
+        names = {**LABELS, **US_CN_LABELS} if us_cn else LABELS
+        return {"status":"needs_input","missing":missing,"message":"请补充："+"、".join(names.get(k,k) for k in missing),"options":[]}
     if (f.get("destination_country") or "US").upper() != "US":
         return {"status":"needs_review","message":"当前核算范围为中国出口至美国。","options":[]}
     origin = find_province(f["origin_province"])
+    if us_cn: return _quote_us_cn(f, origin)
     if origin and origin["excluded"]:
         return {"status":"needs_review","message":"广东和福建需要对应地区费率表，当前保留表不适用。","options":[]}
     if not origin:
@@ -181,6 +193,26 @@ def quote(fields):
             "destination":{"state":place["state"],"city":place["city"],"zip":zip_code or None,"zone_basis":place["basis"],"zip_suggestion":place["zip_suggestion"]},
             "source_ids":["rate-scope","weight","us-zone","inbound","remote","fuel"],
             "message":"已按分区与计费重量计算三种服务。" if zip_code else "还没填邮编，先按"+("州" if place["basis"]=="state" else "城市")+"估算了分区；补上邮编后可以再确认偏远地区和住宅费。"}
+
+
+def _quote_us_cn(f, province):
+    """United States → mainland China. Every Chinese province is in FedEx U.S. export zone N."""
+    if not province:
+        return {"status":"needs_input","missing":["origin_province"],"options":[],"direction":"us_cn",
+                "message":f"没认出中国的目的地“{f['origin_province']}”。请写省份或城市，例如 上海、浙江、杭州（港澳台不在中国大陆分区）。"}
+    if re.search(r"电池|液体|危险品|battery|batteries|liquid|dangerous",f.get("goods", ""),re.I):
+        return {"status":"needs_review","message":"该货品需要先核对类别、包装与承运条件，再提供服务方案。","options":[],"source_ids":["dangerous"],"direction":"us_cn"}
+    zip_code = str(f.get("destination_zip") or "")
+    if zip_code and (not re.fullmatch(r"\d{5}(?:-\d{4})?",zip_code) or zip_code[:5]=="00000"):
+        raise ValidationError("美国邮编应为 5 位，可附加 4 位扩展码。")
+    place = resolve_destination(f.get("destination_city"), f.get("destination_state"), zip_code or None)
+    if place["conflict"]:
+        raise ValidationError(place["conflict"] + "（可以在“从哪里寄”里修改城市、州或邮编）。")
+    if not place["recognized"]:
+        typed = f.get("destination_city") or f.get("destination_state")
+        return {"status":"needs_input","missing":["destination"],"options":[],"direction":"us_cn",
+                "message":f"没认出寄出地“{typed}”。请写美国的州（如 CA、加州）或城市（如 Los Angeles），也可以直接填邮编。"}
+    return reverse.quote_us_cn(f, place, province)
 
 
 def document_check(fields):
@@ -304,16 +336,22 @@ def summary_html(task):
     selected = task.get('selected_service') or {}
     checks = task.get('checks') or {}
     selected_valid = progress['steps'][1]['status'] == 'complete'
-    route = esc(fields.get('origin_province')) + ' → ' + esc(fields.get('destination_city') or fields.get('destination_country') or 'US')
-    facts = [('货品', fields.get('goods')), ('目的地邮编', fields.get('destination_zip')),
+    us_side = esc(fields.get('destination_city') or fields.get('destination_state') or fields.get('destination_country') or 'US')
+    route = (us_side + ' → ' + esc(fields.get('origin_province'))) if fields.get('direction') == 'us_cn' else (esc(fields.get('origin_province')) + ' → ' + us_side)
+    facts = [('货品', fields.get('goods')), ('美国邮编', fields.get('destination_zip')),
              ('实际重量（kg）', fields.get('weight_kg')),
              ('尺寸（cm）', ' × '.join(str(fields.get(key) or '待填写') for key in ['length_cm','width_cm','height_cm'])),
              ('预算（CNY）', fields.get('budget_cny')), ('期望送达日期', fields.get('deadline'))]
     rows = ''.join('<tr><th>' + esc(label) + '</th><td>' + esc(value) + '</td></tr>' for label, value in facts)
     steps = ''.join('<li><strong>' + esc(step['title']) + '</strong>：' + esc(step['description']) + '</li>' for step in progress['steps'])
     if selected_valid:
-        cost = '<p><strong>' + esc(selected.get('service')) + ' · ' + esc(selected.get('name')) + '</strong></p><p>已知参考费用小计：<strong>CNY ' + format(selected['known_subtotal'], ',.2f') + '</strong></p>'
-        cost += '<p>计费重量：' + esc(estimate.get('billable_kg')) + ' kg；美国分区：' + esc(estimate.get('zone')) + '</p>'
+        currency = selected.get('currency') or 'CNY'
+        cost = '<p><strong>' + esc(selected.get('service')) + ' · ' + esc(selected.get('name')) + '</strong></p><p>已知参考费用小计：<strong>' + currency + ' ' + format(selected['known_subtotal'], ',.2f') + '</strong>' + ('（约人民币 ' + format(selected['approx_cny'], ',.2f') + '）' if selected.get('approx_cny') else '') + '</p>'
+        cost += ('<p>计费重量：' + esc(estimate.get('billable_lb')) + ' lb；美国出口分区：N（中国大陆）</p>' if estimate.get('direction') == 'us_cn'
+                 else '<p>计费重量：' + esc(estimate.get('billable_kg')) + ' kg；美国分区：' + esc(estimate.get('zone')) + '</p>')
+        tax = estimate.get('import_tax') or {}
+        if tax.get('rate_percent') is not None:
+            cost += '<p>中国进口税估算：' + ('免征（税额 ' + format(tax['tax_cny'], ',.2f') + ' 元，不超过 50 元）' if tax['waived'] else '约人民币 ' + format(tax['payable_cny'], ',.2f') + ' 元') + '</p>'
     else: cost = '<p>尚未选定当前有效的参考运输方案。</p>'
     pending = list(estimate.get('pending') or [])
     pending.extend(issue['message'] for issue in checks.get('issues', []))

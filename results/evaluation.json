@@ -1,9 +1,9 @@
 {
   "status": "passed",
-  "generated_at": "2026-11-26T21:03:48.168038+00:00",
+  "generated_at": "2026-11-26T22:00:49.268787+00:00",
   "scope": "Offline component and HTTP tests. Optional model transport is mocked; no live LLM, real shipment or end-user study.",
-  "total": 180,
-  "passed": 180,
+  "total": 191,
+  "passed": 191,
   "categories": {
     "AddressHTTPTests": {
       "passed": 1,
@@ -112,6 +112,26 @@
     "PreparationHTTPTests": {
       "passed": 3,
       "total": 3
+    },
+    "ChatDirectionTests": {
+      "passed": 1,
+      "total": 1
+    },
+    "ImportTaxTests": {
+      "passed": 2,
+      "total": 2
+    },
+    "PoundBillingTests": {
+      "passed": 3,
+      "total": 3
+    },
+    "RateTableTests": {
+      "passed": 1,
+      "total": 1
+    },
+    "UsToChinaQuoteTests": {
+      "passed": 4,
+      "total": 4
     }
   },
   "cases": [
@@ -1013,6 +1033,61 @@
     {
       "id": "test_task_flow.PreparationHTTPTests.test_select_without_quote_leaves_task_unchanged",
       "category": "PreparationHTTPTests",
+      "passed": true
+    },
+    {
+      "id": "test_us_to_china.ChatDirectionTests.test_us_to_china_request_sets_direction",
+      "category": "ChatDirectionTests",
+      "passed": true
+    },
+    {
+      "id": "test_us_to_china.ImportTaxTests.test_rates_by_category_and_guessing",
+      "category": "ImportTaxTests",
+      "passed": true
+    },
+    {
+      "id": "test_us_to_china.ImportTaxTests.test_small_tax_is_waived_and_limit_is_flagged",
+      "category": "ImportTaxTests",
+      "passed": true
+    },
+    {
+      "id": "test_us_to_china.PoundBillingTests.test_actual_weight_rounds_up_to_the_pound",
+      "category": "PoundBillingTests",
+      "passed": true
+    },
+    {
+      "id": "test_us_to_china.PoundBillingTests.test_dimensional_weight_uses_inches_and_139",
+      "category": "PoundBillingTests",
+      "passed": true
+    },
+    {
+      "id": "test_us_to_china.PoundBillingTests.test_oversize_and_heavy_parcels_go_to_review",
+      "category": "PoundBillingTests",
+      "passed": true
+    },
+    {
+      "id": "test_us_to_china.RateTableTests.test_table_is_complete_and_matches_printed_page",
+      "category": "RateTableTests",
+      "passed": true
+    },
+    {
+      "id": "test_us_to_china.UsToChinaQuoteTests.test_direction_is_validated",
+      "category": "UsToChinaQuoteTests",
+      "passed": true
+    },
+    {
+      "id": "test_us_to_china.UsToChinaQuoteTests.test_estimate_in_usd_with_cny_reference",
+      "category": "UsToChinaQuoteTests",
+      "passed": true
+    },
+    {
+      "id": "test_us_to_china.UsToChinaQuoteTests.test_fuel_scenario_and_selection_keep_usd",
+      "category": "UsToChinaQuoteTests",
+      "passed": true
+    },
+    {
+      "id": "test_us_to_china.UsToChinaQuoteTests.test_guangdong_destination_is_fine_but_unknown_places_are_not",
+      "category": "UsToChinaQuoteTests",
       "passed": true
     }
   ],

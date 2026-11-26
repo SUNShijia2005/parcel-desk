@@ -20,6 +20,38 @@
           ]
         },
         {
+          "id": "ship-back",
+          "q_zh": "能从美国寄回中国吗？价格怎么算？",
+          "q_en": "Can I ship from the US back to China? How is it priced?",
+          "a_zh": "能。在寄件页顶部把“寄件方向”切到“美国 → 中国”。价格用 FedEx 美国公开标准价（List Rates 2026）里寄往中国大陆的 N 区价格，按美元计，旁边给出约合人民币。从美国哪里寄、寄到中国哪个省价格都一样，所以美国邮编可以不填。",
+          "a_en": "Yes. Switch \"Direction\" at the top of the Shipping page to US → China. Prices come from FedEx's 2026 U.S. standard list rates to mainland China (zone N), in US dollars with an approximate CNY figure. The price is the same from anywhere in the US to any Chinese province, so the US ZIP code is optional.",
+          "example_zh": "10 磅（约 4.5 kg）、12×10×8 英寸的箱子，国际经济约 344 美元，国际优先约 360 美元（未含燃油等附加费）。",
+          "example_en": "A 10 lb (about 4.5 kg) box of 12×10×8 in: about $344 International Economy, $360 International Priority, before fuel and other surcharges.",
+          "details_zh": [
+            "这个方向按磅计费：实重和体积重（长×宽×高，单位英寸，÷139）都向上取整到整磅，取较大的那个。",
+            "单件价格表覆盖 1–100 磅；更重或超大的包裹会提示另算。",
+            "广东、福建的限制只针对从中国寄出；寄到广东、福建没有问题。"
+          ],
+          "details_en": [
+            "This direction is billed in pounds: actual weight and dimensional weight (L×W×H in inches ÷ 139) are each rounded up to a whole pound, and the higher is used.",
+            "The single-package table covers 1–100 lb; heavier or oversized parcels are flagged.",
+            "The Guangdong/Fujian limit applies only to shipments leaving China; sending to them is fine."
+          ],
+          "keywords_zh": "寄回国 寄回中国 美国寄中国 反方向 美元 磅",
+          "keywords_en": "ship back to china us to china reverse usd pounds",
+          "sources": [
+            "fuel"
+          ],
+          "links": [
+            {
+              "title_zh": "FedEx 2026 美国标准价目表（第 64–65 页为中国大陆）",
+              "title_en": "FedEx 2026 U.S. standard list rates (pp. 64–65: mainland China)",
+              "url": "https://www.fedex.com/content/dam/fedex/us-united-states/services/FedEx_Standard_List_Rates_2026.pdf"
+            }
+          ],
+          "checked": "2026-11-26"
+        },
+        {
           "id": "extra-fees",
           "q_zh": "除了基础运费，还可能有哪些费用？",
           "q_en": "What can be charged on top of the base rate?",
@@ -384,6 +416,34 @@
       "title_zh": "关税与清关",
       "title_en": "Duties and customs",
       "items": [
+        {
+          "id": "china-import-tax",
+          "q_zh": "从美国寄回中国要交税吗？",
+          "q_en": "Is there tax when shipping from the US to China?",
+          "a_zh": "个人自用的东西寄进中国，海关按简易办法一并征税，税率三档：书、电脑手机相机、食品、玩具、药品等 13%；衣服鞋包、运动用品等 20%；烟酒、珠宝、高档手表和化妆品、电池等 50%。算出来的税不超过 50 元就免征。每次寄递的总值一般不能超过 2000 元，超过要按货物报关或退运，只有一件不可分割的自用物品例外。",
+          "a_en": "Personal items sent into China are taxed under a simplified combined rate: 13% for books, computers, phones, cameras, food, toys and medicine; 20% for clothing, shoes, bags and sports goods; 50% for tobacco, alcohol, jewellery, luxury watches and cosmetics, and batteries. Tax of CNY 50 or less is waived. Each shipment is generally limited to CNY 2,000; above that it must be cleared as goods or returned, unless it is a single indivisible personal item.",
+          "example_zh": "申报 150 美元的奶粉（约 1007 元），税率 13%，税额约 131 元，超过 50 元所以要交。",
+          "example_en": "Baby formula declared at $150 (about CNY 1,007) at 13% is about CNY 131 of tax, which is above CNY 50 and therefore payable.",
+          "details_zh": [
+            "寄件页切到“美国 → 中国”后，填“申报价值（美元）”就能看到估算；税率类别可以自动判断，也可以自己选。",
+            "美元换人民币用的是填写时附近的人民币汇率中间价，最终完税价格和税额以海关为准。"
+          ],
+          "details_en": [
+            "On the Shipping page, choose US → China and enter the declared value in USD to see an estimate; the tax category is guessed from the contents or can be chosen.",
+            "USD is converted at a recent CFETS central parity; China Customs decides the final dutiable value and tax."
+          ],
+          "keywords_zh": "进口税 行邮税 寄回国 交税 2000元 50元 免税",
+          "keywords_en": "china import tax personal items 2000 50 waived",
+          "sources": [],
+          "links": [
+            {
+              "title_zh": "国务院关税税则委员会公布《进境物品关税、增值税、消费税征收办法》（财政部消息）",
+              "title_en": "Customs Tariff Commission: rules on tax for personal items entering China (Ministry of Finance release, Chinese)",
+              "url": "https://m.thepaper.cn/newsDetail_forward_29497513"
+            }
+          ],
+          "checked": "2026-11-26"
+        },
         {
           "id": "duties-payer",
           "q_zh": "关税谁付？寄件人能替收件人付吗？",
@@ -760,11 +820,13 @@
           "a_en": "Four steps: enter the parcel on the Shipping page and compare rates; choose a reference service; fill in the invoice and packing list on the Documents page and click Save and check; then view and print the checklist. The progress bar shows where you are.",
           "details_zh": [
             "想先看看效果，可以点页面底部的“体验寄件示例”，会新建一票虚构的 10 kg 上海寄洛杉矶示例。",
-            "不知道邮编也能先走完前两步：填城市或州就能比价，之后在寄件文件页粘贴完整收件地址，邮编会一起带回运费页。"
+            "不知道邮编也能先走完前两步：填城市或州就能比价，之后在寄件文件页粘贴完整收件地址，邮编会一起带回运费页。",
+            "从美国寄回中国：在寄件页顶部切换“寄件方向”，其余步骤一样，寄件文件页的寄件人和收件人会自动对调。"
           ],
           "details_en": [
             "To try it first, click Sample shipment at the bottom of the page to create a fictional 10 kg Shanghai to Los Angeles example.",
-            "You can finish the first two steps without a ZIP code: a city or state is enough to compare rates. Later, paste the full recipient address on the Documents page and the ZIP code can be carried back to the rate form."
+            "You can finish the first two steps without a ZIP code: a city or state is enough to compare rates. Later, paste the full recipient address on the Documents page and the ZIP code can be carried back to the rate form.",
+            "Shipping from the US to China: switch Direction at the top of the Shipping page; the steps are the same and the Documents page swaps sender and recipient."
           ],
           "keywords_zh": "步骤 流程 怎么用 开始",
           "keywords_en": "steps process how to start",

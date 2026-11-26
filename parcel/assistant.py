@@ -11,14 +11,15 @@ FIELD_LABELS = {
     "origin_province": "起运地", "destination_country": "目的地国家", "destination_city": "目的地城市",
     "destination_state": "目的地州", "destination_zip": "目的地邮编", "goods": "货品",
     "weight_kg": "实际重量", "length_cm": "长度", "width_cm": "宽度", "height_cm": "高度",
-    "budget_cny": "预算", "deadline": "期望送达日",
+    "budget_cny": "预算", "deadline": "期望送达日", "direction": "寄件方向",
+    "declared_value_usd": "申报价值（美元）", "tax_category": "进口税类别",
 }
 RATE_FIELD_NAMES_EN = {
     "origin_province": "origin province", "destination_country": "destination country",
     "destination_zip": "ZIP code", "destination": "destination (US city, state or ZIP code)", "goods": "contents", "weight_kg": "weight in kg",
     "length_cm": "length", "width_cm": "width", "height_cm": "height",
 }
-QUOTE_FIELDS = {"origin_province", "destination_country", "destination_state", "destination_city", "destination_zip", "goods", "weight_kg", "length_cm", "width_cm", "height_cm", "budget_cny", "deadline", "oda_tier", "residential", "fuel_percent"}
+QUOTE_FIELDS = {"direction", "declared_value_usd", "tax_category", "origin_province", "destination_country", "destination_state", "destination_city", "destination_zip", "goods", "weight_kg", "length_cm", "width_cm", "height_cm", "budget_cny", "deadline", "oda_tier", "residential", "fuel_percent"}
 ORIGINS = [
     ("上海", "Shanghai"), ("shanghai", "Shanghai"), ("北京", "Beijing"), ("beijing", "Beijing"),
     ("广东", "Guangdong"), ("guangdong", "Guangdong"), ("福建", "Fujian"), ("fujian", "Fujian"),
@@ -126,6 +127,9 @@ def extract_fields(message):
             if any(word in text for word in words):
                 fields.update(destination_city=city, destination_state=state, destination_country="US")
                 break
+    # "寄回国 / 从美国寄到上海 / from the US to China" means the parcel goes the other way.
+    if re.search(r"寄回(?:国|中国|国内)|从(?:美国|洛杉矶|纽约|西雅图|旧金山|芝加哥|波士顿).{0,20}寄|美国寄(?:回|到|往)?(?:中国|国内)|(?:from|out of) the (?:us|u\.s\.|united states).{0,30}to (?:china|shanghai|beijing)|ship(?:ping)? (?:back )?to china", text):
+        fields["direction"] = "us_cn"
     for words, goods in [
         (["衣服", "衣物", "t-shirt", "cotton", "clothes"], "Cotton clothing"),
         (["书籍", "书本", "books"], "Printed books"),
@@ -225,6 +229,11 @@ def _quote_text(result, english, prefix=""):
                 return prefix + "Please check the shipment details: " + result["message"]
             return prefix + "Confirm eligibility with the carrier before comparing rates."
         return prefix + result["message"]
+    if result.get("direction") == "us_cn":
+        options = "; ".join(option["service"] + " $" + format(option["known_subtotal"], ",.2f") for option in result["options"])
+        return prefix + (
+            f"US to China: billable weight {result['billable_lb']} lb, FedEx zone N. Known reference costs: {options}. Fuel and remaining charges need confirmation."
+            if english else f"美国寄中国：计费重量 {result['billable_lb']} 磅，FedEx 美国出口 N 区。已知参考费用：{options}。燃油及其他待确认项目见费用明细。")
     options = "; ".join(option["service"] + " ¥" + format(option["known_subtotal"], ",.2f") for option in result["options"])
     return prefix + (
         f"Billable weight {result['billable_kg']:g} kg, zone {result['zone']}. Known reference costs: {options}. Fuel and remaining charges need confirmation."

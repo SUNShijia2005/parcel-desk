@@ -174,14 +174,22 @@
       <div class="service-panel panel-body" id="service-panel">
           <div id="rate-error" class="form-error" role="alert" hidden></div>
           <form id="rate-form" class="form-grid rate-grid" novalidate>
-            <p class="form-legend span-2"><b class="req" aria-hidden="true">*</b> <span data-en="required. Routes: mainland China to the US only. No ZIP code yet? Enter a city or state and estimate first.">为必填。目前只支持从中国大陆寄到美国；不知道邮编也没关系，填城市或州就能先估算。</span></p>
+            <div class="direction-row span-2">
+              <span class="field-title" id="direction-label" data-en="Direction">寄件方向</span>
+              <span class="direction-switch" role="group" aria-labelledby="direction-label">
+                <button type="button" data-direction="cn_us" aria-pressed="true"><span data-en="China → US">中国 → 美国</span></button>
+                <button type="button" data-direction="us_cn" aria-pressed="false"><span data-en="US → China">美国 → 中国</span></button>
+              </span>
+              <input type="hidden" name="direction" value="cn_us">
+            </div>
+            <p class="form-legend span-2"><b class="req" aria-hidden="true">*</b> <span data-en="required. No ZIP code yet? A city or state is enough to estimate.">为必填。不知道邮编也没关系，填城市或州就能先估算。</span></p>
             <div class="route-fields span-2">
               <div class="country-field" id="origin-field">
-                <span class="field-title" data-en="Ship from">从哪里寄</span>
+                <span class="field-title" data-side-title="cn">从哪里寄</span>
                 <div class="country-token"><span aria-hidden="true" class="country-code">CN</span><strong data-en="Mainland China">中国大陆</strong></div>
                 <label><span data-en="Province or city">省份或城市</span><b class="req" aria-hidden="true">*</b><input name="origin_province" placeholder="例如：浙江、杭州、上海" data-placeholder-en="e.g. Zhejiang, Hangzhou" list="origin-list" autocomplete="off" aria-describedby="origin-hint"></label>
                 <p class="field-hint" id="origin-hint" aria-live="polite"></p>
-                <button class="text-button paste-toggle" type="button" data-paste-toggle="rate-sender" aria-expanded="false" data-en="Paste a full sender address">粘贴整段寄件地址，自动识别</button>
+                <button class="text-button paste-toggle" type="button" data-paste-toggle="rate-sender" aria-expanded="false" data-side-paste="cn">粘贴整段寄件地址，自动识别</button>
                 <div class="paste-box" id="paste-rate-sender" data-parse-kind="cn" data-parse-context="rates" hidden>
                   <textarea rows="3" aria-label="寄件地址" data-aria-en="Sender address" placeholder="例如：张三，13800000000，浙江省杭州市西湖区文三路 123 号" data-placeholder-en="e.g. Zhang San, 13800000000, 123 Wensan Rd, Xihu, Hangzhou, Zhejiang"></textarea>
                   <div class="paste-actions"><button class="button secondary compact" type="button" data-parse data-en="Recognise">识别并填入</button></div>
@@ -190,7 +198,7 @@
               </div>
               <span class="route-arrow" aria-hidden="true">→</span>
               <div class="country-field" id="destination-field">
-                <span class="field-title" data-en="Ship to">寄到哪里</span>
+                <span class="field-title" data-side-title="us">寄到哪里</span>
                 <div class="country-token"><span aria-hidden="true" class="country-code">US</span><strong data-en="United States">美国</strong></div>
                 <label><span data-en="City or state">城市或州</span><b class="req" aria-hidden="true">*</b><input name="destination_city" placeholder="例如：洛杉矶、Seattle、加州" data-placeholder-en="e.g. Los Angeles, Seattle, Texas" list="city-list" autocomplete="off" aria-describedby="destination-hint"></label>
                 <div class="destination-pair">
@@ -198,7 +206,7 @@
                   <label><span data-en="ZIP code (optional)">邮编（可不填）</span><input name="destination_zip" placeholder="5 位数字" data-placeholder-en="5 digits" inputmode="numeric" autocomplete="off" maxlength="10"></label>
                 </div>
                 <div class="field-hint" id="destination-hint" aria-live="polite"></div>
-                <button class="text-button paste-toggle" type="button" data-paste-toggle="rate-recipient" aria-expanded="false" data-en="Paste a full US address">粘贴整段美国收件地址，自动识别</button>
+                <button class="text-button paste-toggle" type="button" data-paste-toggle="rate-recipient" aria-expanded="false" data-side-paste="us">粘贴整段美国收件地址，自动识别</button>
                 <div class="paste-box" id="paste-rate-recipient" data-parse-kind="us" data-parse-context="rates" hidden>
                   <textarea rows="3" aria-label="收件地址" data-aria-en="Recipient address" placeholder="例如：John Smith, 123 Main St, Los Angeles, CA 90012, (213) 555-0198" data-placeholder-en="e.g. John Smith, 123 Main St, Los Angeles, CA 90012"></textarea>
                   <div class="paste-actions"><button class="button secondary compact" type="button" data-parse data-en="Recognise">识别并填入</button></div>
@@ -209,6 +217,16 @@
             </div>
             <datalist id="origin-list"></datalist><datalist id="city-list"></datalist>
             <label class="span-2"><span data-en="Item description">物品内容（品名）</span><b class="req" aria-hidden="true">*</b><span class="input-icon"><svg class="line-icon" aria-hidden="true"><use href="#icon-box"/></svg><input name="goods" placeholder="例如：棉质 T 恤" data-placeholder-en="e.g. Cotton T-shirts"></span></label>
+            <div class="import-fields span-2" data-us-cn-only hidden>
+              <label><span data-en="Declared value (USD)">申报价值（美元）</span><input name="declared_value_usd" type="number" min="0" step="0.01" inputmode="decimal" placeholder="例如：200" data-placeholder-en="e.g. 200"></label>
+              <label><span data-en="China import tax category">中国进口税类别</span><select name="tax_category">
+                <option value="" data-en="Guess from contents">按物品内容自动判断</option>
+                <option value="13" data-en="13% · books, electronics, food, toys, medicine">13% · 书、电脑手机相机、食品、玩具、药品</option>
+                <option value="20" data-en="20% · clothing, shoes, bags, sports goods, other">20% · 衣服鞋包、运动用品、其他物品</option>
+                <option value="50" data-en="50% · tobacco, alcohol, jewellery, luxury watches/cosmetics, batteries">50% · 烟酒、珠宝、高档手表/化妆品、电池</option>
+              </select></label>
+              <p class="field-hint span-2" data-en="Used only to estimate China's import tax on personal items; customs decide the final value and tax.">只用来估算中国对个人物品的进口税；最终完税价格和税额以海关为准。</p>
+            </div>
             <div class="parcel-measurements span-2">
               <div class="measure-field">
                 <div class="measure-head"><label for="weight-view"><span data-en="Parcel weight">包裹重量</span><b class="req" aria-hidden="true">*</b></label>
@@ -239,8 +257,8 @@
               <div class="form-grid">
                 <label><span data-en="Budget (CNY)">预算（人民币）</span><input name="budget_cny" type="number" step="0.01" min="0"></label>
                 <label><span data-en="Preferred arrival date">期望送达日期</span><input name="deadline" type="date"></label>
-                <label><span data-en="Residential address?">住宅地址？</span><select name="residential"><option value="" data-en="Unsure">不确定</option><option value="true" data-en="Yes">是</option><option value="false" data-en="No">否</option></select></label>
-                <label><span data-en="Carrier-confirmed remote area tier">承运人确认的偏远地区档位</span><select name="oda_tier"><option value="unknown" data-en="Unconfirmed">尚未确认</option><option value="none" data-en="Not applicable">不适用</option><option value="A">A</option><option value="B">B</option><option value="C">C</option></select></label>
+                <label data-cn-us-only><span data-en="Residential address?">住宅地址？</span><select name="residential"><option value="" data-en="Unsure">不确定</option><option value="true" data-en="Yes">是</option><option value="false" data-en="No">否</option></select></label>
+                <label data-cn-us-only><span data-en="Carrier-confirmed remote area tier">承运人确认的偏远地区档位</span><select name="oda_tier"><option value="unknown" data-en="Unconfirmed">尚未确认</option><option value="none" data-en="Not applicable">不适用</option><option value="A">A</option><option value="B">B</option><option value="C">C</option></select></label>
                 <label><span data-en="Fuel surcharge scenario (%)">燃油附加费试算（%）</span><input name="fuel_percent" type="number" min="0" max="100" step="0.1"></label>
               </div>
             </details>
@@ -313,7 +331,7 @@
       <div class="draft-status" id="document-draft-status" role="status"></div><div class="form-error" id="document-error" role="alert" hidden></div><p class="shipment-reference" id="document-shipment"></p>
       <form id="document-form" novalidate><div class="party-cards">
         <section class="party-card">
-          <div class="party-head"><h3 data-en="Sender (China)">寄件人（中国）</h3><button class="text-button paste-toggle" type="button" data-paste-toggle="doc-sender" aria-expanded="false" data-en="Paste and recognise">粘贴整段地址识别</button></div>
+          <div class="party-head"><h3 data-party-title="sender">寄件人（中国）</h3><button class="text-button paste-toggle" type="button" data-paste-toggle="doc-sender" aria-expanded="false" data-en="Paste and recognise">粘贴整段地址识别</button></div>
           <div class="paste-box" id="paste-doc-sender" data-parse-kind="cn" data-parse-context="documents" hidden>
             <textarea rows="3" aria-label="寄件人（中国）地址" data-aria-en="Sender (China) address" placeholder="例如：张三，13800000000，浙江省杭州市西湖区文三路 123 号" data-placeholder-en="e.g. Zhang San, 13800000000, Hangzhou, Zhejiang"></textarea>
             <div class="paste-actions"><button class="button secondary compact" type="button" data-parse data-en="Recognise">识别并填入</button></div>
@@ -324,10 +342,10 @@
             <label><span data-en="Phone">电话</span><b class="req" aria-hidden="true">*</b><input name="sender_phone" autocomplete="off" inputmode="tel"></label>
             <label class="party-address"><span data-en="Address">地址</span><b class="req" aria-hidden="true">*</b><textarea name="sender_address" rows="2"></textarea></label>
           </div>
-          <p class="field-hint" data-en="Use English or pinyin on the invoice; edit after recognising.">发票上的地址最好用英文或拼音；识别后可以直接改。</p>
+          <p class="field-hint" data-party-hint="sender">发票上的地址最好用英文或拼音；识别后可以直接改。</p>
         </section>
         <section class="party-card">
-          <div class="party-head"><h3 data-en="Recipient (US)">收件人（美国）</h3><button class="text-button paste-toggle" type="button" data-paste-toggle="doc-recipient" aria-expanded="false" data-en="Paste and recognise">粘贴整段地址识别</button></div>
+          <div class="party-head"><h3 data-party-title="recipient">收件人（美国）</h3><button class="text-button paste-toggle" type="button" data-paste-toggle="doc-recipient" aria-expanded="false" data-en="Paste and recognise">粘贴整段地址识别</button></div>
           <div class="paste-box" id="paste-doc-recipient" data-parse-kind="us" data-parse-context="documents" hidden>
             <textarea rows="3" aria-label="收件人（美国）地址" data-aria-en="Recipient (US) address" placeholder="例如：John Smith, 123 Main St, Los Angeles, CA 90012, (213) 555-0198" data-placeholder-en="e.g. John Smith, 123 Main St, Los Angeles, CA 90012"></textarea>
             <div class="paste-actions"><button class="button secondary compact" type="button" data-parse data-en="Recognise">识别并填入</button></div>
@@ -338,7 +356,7 @@
             <label><span data-en="Phone">电话</span><b class="req" aria-hidden="true">*</b><input name="recipient_phone" autocomplete="off" inputmode="tel"></label>
             <label class="party-address"><span data-en="Address">地址</span><b class="req" aria-hidden="true">*</b><textarea name="recipient_address" rows="2"></textarea></label>
           </div>
-          <p class="field-hint" data-en="Without a ZIP code you get a common one to check on USPS.">没写邮编时会提示常见邮编，寄件前请用 USPS 查准。</p>
+          <p class="field-hint" data-party-hint="recipient">没写邮编时会提示常见邮编，寄件前请用 USPS 查准。</p>
         </section>
       </div><div class="form-grid three document-meta">
         <label><span data-en="Invoice number">发票编号</span><b class="req" aria-hidden="true">*</b><input name="invoice_number" placeholder="INV-001"></label><label><span data-en="Ship date">寄件日期</span><b class="req" aria-hidden="true">*</b><input name="ship_date" type="date"></label><label><span data-en="Declared currency">申报币种</span><b class="req" aria-hidden="true">*</b><select name="currency"><option value="" data-en="Choose currency">请选择</option><option>USD</option><option>CNY</option><option>EUR</option></select></label>
