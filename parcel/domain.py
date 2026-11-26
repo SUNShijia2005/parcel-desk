@@ -83,6 +83,27 @@ def clean_fields(fields):
     return result
 
 
+KNOWN_CITIES = {"los angeles":"CA", "洛杉矶":"CA", "seattle":"WA", "西雅图":"WA", "new york":"NY", "new york city":"NY", "纽约":"NY"}
+
+
+def destination_conflict(zip_code, state=None, city=None):
+    """Explain a ZIP/state/city contradiction, or return None (also for a malformed ZIP)."""
+    zip_code = str(zip_code or "")
+    if not re.fullmatch(r"\d{5}(?:-\d{4})?", zip_code): return None
+    zip_int = int(zip_code[:5]); state = (state or "").strip().upper()
+    west_state = next((s for lo,hi,s in WEST if lo<=zip_int<=hi), None)
+    where = "（州和城市在“更多寄件信息”里，可以修改或清空）"
+    if state and ((west_state and state != west_state) or (state in {s for lo,hi,s in WEST} and state != west_state)):
+        return f"收件邮编 {zip_code} 和州代码 {state} 对不上{where}。"
+    city_key = re.sub(r"[\s,.-]+", " ", (city or "").strip().lower())
+    city_state = KNOWN_CITIES.get(city_key)
+    if city_state and state and state != city_state:
+        return f"城市 {city} 和州代码 {state} 对不上{where}。"
+    if city_state and ((city_state in {"CA", "WA"} and west_state != city_state) or (city_state == "NY" and not 10000 <= zip_int <= 14999)):
+        return f"收件邮编 {zip_code} 不在 {city}{where}。"
+    return None
+
+
 MAX_TABLE_KG = Decimal("20.5")
 
 
@@ -124,17 +145,8 @@ def quote(fields):
         raise ValidationError("美国邮编应为 5 位，可附加 4 位扩展码。")
     zip_int = int(zip_code[:5])
     zone = "1" if any(lo<=zip_int<=hi for lo,hi,s in WEST) else "2"
-    state = (f.get("destination_state") or "").upper()
-    west_state = next((s for lo,hi,s in WEST if lo<=zip_int<=hi),None)
-    if state and ((west_state and state != west_state) or (state in {s for lo,hi,s in WEST} and state!=west_state)):
-        raise ValidationError("州与邮编分区不一致，请核对后再计算。")
-    city = re.sub(r"[\s,.-]+", " ", (f.get("destination_city") or "").strip().lower())
-    known_cities = {"los angeles":"CA", "洛杉矶":"CA", "seattle":"WA", "西雅图":"WA", "new york":"NY", "new york city":"NY", "纽约":"NY"}
-    city_state = known_cities.get(city)
-    if city_state and state and state != city_state:
-        raise ValidationError("城市与州代码不一致，请核对目的地。")
-    if city_state and ((city_state in {"CA", "WA"} and west_state != city_state) or (city_state == "NY" and not 10000 <= zip_int <= 14999)):
-        raise ValidationError("城市与邮编不一致，请核对目的地。")
+    conflict = destination_conflict(zip_code, f.get("destination_state"), f.get("destination_city"))
+    if conflict: raise ValidationError(conflict)
     weight = billable_weight(f["weight_kg"], f["length_cm"], f["width_cm"], f["height_cm"])
     if weight["nonstandard"]:
         return {"status":"needs_review","message":"尺寸触发非标准小包条件，需要额外操作费与最低计费重量核算。","options":[]}

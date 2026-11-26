@@ -153,5 +153,29 @@ class ForcedToolTests(unittest.TestCase):
         self.assertNotIn("tool_choice", payloads[1])
 
 
+class StaleDestinationTests(unittest.TestCase):
+    def test_new_zip_clears_contradicting_hidden_city_and_state(self):
+        from parcel.assistant import update
+        t = empty_task()
+        t["fields"] = {"origin_province": "Shanghai", "destination_city": "Los Angeles", "destination_state": "CA",
+                       "goods": "Cotton", "weight_kg": 10, "length_cm": 10, "width_cm": 20, "height_cm": 5}
+        update(t, {"destination_zip": "10027"})
+        self.assertIsNone(t["fields"]["destination_state"])
+        self.assertIsNone(t["fields"]["destination_city"])
+        from parcel.domain import quote
+        self.assertEqual(quote(t["fields"])["status"], "estimated")
+
+    def test_consistent_city_is_kept_and_conflicts_name_the_values(self):
+        from parcel.assistant import update
+        from parcel.domain import destination_conflict
+        t = empty_task()
+        t["fields"] = {"destination_city": "Los Angeles", "destination_state": "CA"}
+        update(t, {"destination_zip": "90012"})
+        self.assertEqual(t["fields"]["destination_state"], "CA")
+        message = destination_conflict("10027", "CA", "Los Angeles")
+        self.assertIn("10027", message)
+        self.assertIn("更多寄件信息", message)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -2,7 +2,7 @@
 from copy import deepcopy
 import re
 import time
-from .domain import quote, document_check, clean_fields, ValidationError
+from .domain import quote, document_check, clean_fields, destination_conflict, ValidationError
 from .knowledge import retrieve, references
 from .tracking import track, SAMPLE
 from . import model
@@ -155,6 +155,13 @@ def update(task, fields):
             fields["destination_city"] = None
         if country_changed and "destination_state" not in fields:
             fields["destination_state"] = None
+    zip_changed = bool(fields.get("destination_zip")) and fields["destination_zip"] != previous.get("destination_zip")
+    if zip_changed and "destination_state" not in fields and "destination_city" not in fields:
+        # The newest postcode wins: drop an older city/state it contradicts, which may be hidden
+        # under "More shipment details" and would otherwise block every estimate.
+        if destination_conflict(fields["destination_zip"], previous.get("destination_state"), previous.get("destination_city")):
+            fields["destination_state"] = None
+            fields["destination_city"] = None
     changed = {key for key, value in fields.items() if previous.get(key) != value}
     if changed:
         previous.update(fields)
