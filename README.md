@@ -43,10 +43,10 @@ Each model request includes up to 24 recent messages, bounded to 18,000 history 
 | China import tax | US → China only: simplified rate on personal items (13 % / 20 % / 50 %), waived at CNY 50 or less, CNY 2,000 per-shipment limit flagged; USD converted at the 2026-11-19 CFETS central parity (6.7128, reference only) |
 | Weight/charges | Higher of actual/dimensional weight, ceiling to 0.5 kg, source-version US processing fee, explicitly confirmed ODA/residential choices, optional base-freight fuel scenario |
 | Retrieval | **13 curated bilingual passages**; keyword, BM25 and BM25 + word/character TF-IDF rank fusion, with source/page/date links |
-| Help page | 56 bilingual plain-language questions in eight topics (costs, parcel details, restrictions, duties and customs, documents, delivery, using the site, AI assistant), citing the source passages or official pages they rely on; search maps hybrid retrieval to these answers; charged-weight calculator (`/api/weight`) sharing the quote's rounding and size-limit logic |
+| Help page | 54 bilingual plain-language questions in eight topics (costs, parcel details, restrictions, duties and customs, documents, delivery, using the site, AI assistant), citing the source passages or official pages they rely on; search maps hybrid retrieval to these answers; charged-weight calculator (`/api/weight`) sharing the quote's rounding and size-limit logic |
 | Places and addresses | `data/parcel/regions.json` (built by `scripts/build_regions.py`): 31 mainland provinces with major cities, 51 US states with 3-digit ZIP prefixes and zones, 93 US cities with one common ZIP code offered only as a suggestion; `parcel/regions.py` resolves city/state/ZIP into a zone and explains contradictions; `parcel/address.py` splits pasted Chinese and US addresses with rules only (`/api/regions`, `/api/destination`, `/api/parse-address`) — nothing is sent to an outside address service |
 | Documents | Sender and recipient cards with address paste, editable items; CSV import, consistency checks, original printable drafts |
-| Tracking | Explicit real-number form with a Ship24-usage checkbox; independently opened cached official example |
+| Tracking | Tracking-number form sent to Ship24 when a key is configured; a labelled demo preview; the cached official example is available through chat (“查询官方示例运单”) |
 | Optional model | Responses or compatible Chat Completions, bounded conversation history and tool rounds, intent-gated writes, staged state and visible connection errors |
 
 Reference rates come from a **2026 public promotional table**, subject to account/China-payer eligibility and export origins outside Guangdong/Fujian. They are not current account quotes. US → China rates are FedEx's published U.S. list rates in USD (effective January 5, 2026, updated June 1, 2026); the CNY figures beside them are approximate conversions, not quotes. Date and scope are retained in `data/parcel/rates.json`, along with the source PDF hash and page numbers. Taxes, clearance charges, fuel, address coverage and arrival commitments remain separate checks. Unsupported origins, special goods, nonstandard dimensions and weights beyond the extracted range route to review.
@@ -55,7 +55,7 @@ Advanced surcharge fields are optional confirmed inputs. ODA is not inferred fro
 
 The wider collection remains **39 local PDFs / 106 pages** plus web snapshots and structured records. Raw PDFs stay local. Ocean-container rates and cargo-airline schedules do not establish parcel prices or arrival dates.
 
-The official Ship24 fixture contains four **French** events and is unrelated to the China–US task. Chat does not substitute that example for an unspecified real shipment. Real queries require an entered number and the tracking form's checkbox. Authentication and an official synthetic request were previously tested live; no customer's real shipment has been verified.
+The official Ship24 fixture contains four **French** events and is unrelated to the China–US task. Chat does not substitute that example for an unspecified real shipment. Real queries are sent only for a number the user enters and submits. Authentication and an official synthetic request were previously tested live; no customer's real shipment has been verified.
 
 ## Verification
 

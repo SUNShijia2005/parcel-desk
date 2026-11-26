@@ -182,14 +182,13 @@
               </span>
               <input type="hidden" name="direction" value="cn_us">
             </div>
-            <p class="form-legend span-2"><b class="req" aria-hidden="true">*</b> <span data-en="required. No ZIP code yet? A city or state is enough to estimate.">为必填。不知道邮编也没关系，填城市或州就能先估算。</span></p>
             <div class="route-fields span-2">
               <div class="country-field" id="origin-field">
                 <span class="field-title" data-side-title="cn">从哪里寄</span>
                 <div class="country-token"><span aria-hidden="true" class="country-code">CN</span><strong data-en="Mainland China">中国大陆</strong></div>
                 <label><span data-en="Province or city">省份或城市</span><b class="req" aria-hidden="true">*</b><input name="origin_province" placeholder="例如：浙江、杭州、上海" data-placeholder-en="e.g. Zhejiang, Hangzhou" list="origin-list" autocomplete="off" aria-describedby="origin-hint"></label>
                 <p class="field-hint" id="origin-hint" aria-live="polite"></p>
-                <button class="text-button paste-toggle" type="button" data-paste-toggle="rate-sender" aria-expanded="false" data-side-paste="cn">粘贴整段寄件地址，自动识别</button>
+                <button class="text-button paste-toggle" type="button" data-paste-toggle="rate-sender" aria-expanded="false" data-side-paste="cn">粘贴地址识别</button>
                 <div class="paste-box" id="paste-rate-sender" data-parse-kind="cn" data-parse-context="rates" hidden>
                   <textarea rows="3" aria-label="寄件地址" data-aria-en="Sender address" placeholder="例如：张三，13800000000，浙江省杭州市西湖区文三路 123 号" data-placeholder-en="e.g. Zhang San, 13800000000, 123 Wensan Rd, Xihu, Hangzhou, Zhejiang"></textarea>
                   <div class="paste-actions"><button class="button secondary compact" type="button" data-parse data-en="Recognise">识别并填入</button></div>
@@ -203,10 +202,10 @@
                 <label><span data-en="City or state">城市或州</span><b class="req" aria-hidden="true">*</b><input name="destination_city" placeholder="例如：洛杉矶、Seattle、加州" data-placeholder-en="e.g. Los Angeles, Seattle, Texas" list="city-list" autocomplete="off" aria-describedby="destination-hint"></label>
                 <div class="destination-pair">
                   <label><span data-en="State">州</span><select name="destination_state"><option value="" data-en="Auto-detect">自动识别</option><option value="AK" data-en="AK · Alaska">AK · 阿拉斯加</option><option value="AL" data-en="AL · Alabama">AL · 阿拉巴马</option><option value="AR" data-en="AR · Arkansas">AR · 阿肯色</option><option value="AZ" data-en="AZ · Arizona">AZ · 亚利桑那</option><option value="CA" data-en="CA · California">CA · 加州</option><option value="CO" data-en="CO · Colorado">CO · 科罗拉多</option><option value="CT" data-en="CT · Connecticut">CT · 康涅狄格</option><option value="DC" data-en="DC · District of Columbia">DC · 华盛顿特区</option><option value="DE" data-en="DE · Delaware">DE · 特拉华</option><option value="FL" data-en="FL · Florida">FL · 佛罗里达</option><option value="GA" data-en="GA · Georgia">GA · 佐治亚</option><option value="HI" data-en="HI · Hawaii">HI · 夏威夷</option><option value="IA" data-en="IA · Iowa">IA · 艾奥瓦</option><option value="ID" data-en="ID · Idaho">ID · 爱达荷</option><option value="IL" data-en="IL · Illinois">IL · 伊利诺伊</option><option value="IN" data-en="IN · Indiana">IN · 印第安纳</option><option value="KS" data-en="KS · Kansas">KS · 堪萨斯</option><option value="KY" data-en="KY · Kentucky">KY · 肯塔基</option><option value="LA" data-en="LA · Louisiana">LA · 路易斯安那</option><option value="MA" data-en="MA · Massachusetts">MA · 麻省</option><option value="MD" data-en="MD · Maryland">MD · 马里兰</option><option value="ME" data-en="ME · Maine">ME · 缅因</option><option value="MI" data-en="MI · Michigan">MI · 密歇根</option><option value="MN" data-en="MN · Minnesota">MN · 明尼苏达</option><option value="MO" data-en="MO · Missouri">MO · 密苏里</option><option value="MS" data-en="MS · Mississippi">MS · 密西西比</option><option value="MT" data-en="MT · Montana">MT · 蒙大拿</option><option value="NC" data-en="NC · North Carolina">NC · 北卡罗来纳</option><option value="ND" data-en="ND · North Dakota">ND · 北达科他</option><option value="NE" data-en="NE · Nebraska">NE · 内布拉斯加</option><option value="NH" data-en="NH · New Hampshire">NH · 新罕布什尔</option><option value="NJ" data-en="NJ · New Jersey">NJ · 新泽西</option><option value="NM" data-en="NM · New Mexico">NM · 新墨西哥</option><option value="NV" data-en="NV · Nevada">NV · 内华达</option><option value="NY" data-en="NY · New York">NY · 纽约州</option><option value="OH" data-en="OH · Ohio">OH · 俄亥俄</option><option value="OK" data-en="OK · Oklahoma">OK · 俄克拉何马</option><option value="OR" data-en="OR · Oregon">OR · 俄勒冈</option><option value="PA" data-en="PA · Pennsylvania">PA · 宾州</option><option value="RI" data-en="RI · Rhode Island">RI · 罗得岛</option><option value="SC" data-en="SC · South Carolina">SC · 南卡罗来纳</option><option value="SD" data-en="SD · South Dakota">SD · 南达科他</option><option value="TN" data-en="TN · Tennessee">TN · 田纳西</option><option value="TX" data-en="TX · Texas">TX · 德州</option><option value="UT" data-en="UT · Utah">UT · 犹他</option><option value="VA" data-en="VA · Virginia">VA · 弗吉尼亚</option><option value="VT" data-en="VT · Vermont">VT · 佛蒙特</option><option value="WA" data-en="WA · Washington">WA · 华盛顿州</option><option value="WI" data-en="WI · Wisconsin">WI · 威斯康星</option><option value="WV" data-en="WV · West Virginia">WV · 西弗吉尼亚</option><option value="WY" data-en="WY · Wyoming">WY · 怀俄明</option></select></label>
-                  <label><span data-en="ZIP code (optional)">邮编（可不填）</span><input name="destination_zip" placeholder="5 位数字" data-placeholder-en="5 digits" inputmode="numeric" autocomplete="off" maxlength="10"></label>
+                  <label><span data-en="ZIP code (optional)">邮编（选填）</span><input name="destination_zip" placeholder="5 位数字" data-placeholder-en="5 digits" inputmode="numeric" autocomplete="off" maxlength="10"></label>
                 </div>
                 <div class="field-hint" id="destination-hint" aria-live="polite"></div>
-                <button class="text-button paste-toggle" type="button" data-paste-toggle="rate-recipient" aria-expanded="false" data-side-paste="us">粘贴整段美国收件地址，自动识别</button>
+                <button class="text-button paste-toggle" type="button" data-paste-toggle="rate-recipient" aria-expanded="false" data-side-paste="us">粘贴地址识别</button>
                 <div class="paste-box" id="paste-rate-recipient" data-parse-kind="us" data-parse-context="rates" hidden>
                   <textarea rows="3" aria-label="收件地址" data-aria-en="Recipient address" placeholder="例如：John Smith, 123 Main St, Los Angeles, CA 90012, (213) 555-0198" data-placeholder-en="e.g. John Smith, 123 Main St, Los Angeles, CA 90012"></textarea>
                   <div class="paste-actions"><button class="button secondary compact" type="button" data-parse data-en="Recognise">识别并填入</button></div>
@@ -225,7 +224,6 @@
                 <option value="20" data-en="20% · clothing, shoes, bags, sports goods, other">20% · 衣服鞋包、运动用品、其他物品</option>
                 <option value="50" data-en="50% · tobacco, alcohol, jewellery, luxury watches/cosmetics, batteries">50% · 烟酒、珠宝、高档手表/化妆品、电池</option>
               </select></label>
-              <p class="field-hint span-2" data-en="Used only to estimate China's import tax on personal items; customs decide the final value and tax.">只用来估算中国对个人物品的进口税；最终完税价格和税额以海关为准。</p>
             </div>
             <div class="parcel-measurements span-2">
               <div class="measure-field">
@@ -253,7 +251,7 @@
               <p class="field-hint span-2" id="measure-hint" aria-live="polite"></p>
             </div>
             <details class="advanced span-2" id="rate-options">
-              <summary data-en="More options: budget, arrival date, surcharges">更多选项：预算、时效、附加费</summary>
+              <summary data-en="More options">更多选项</summary>
               <div class="form-grid">
                 <label><span data-en="Budget (CNY)">预算（人民币）</span><input name="budget_cny" type="number" step="0.01" min="0"></label>
                 <label><span data-en="Preferred arrival date">期望送达日期</span><input name="deadline" type="date"></label>
@@ -287,7 +285,7 @@
           <details class="advanced history-tools">
             <summary data-en="Saved tasks and checklist">已保存任务与清单</summary>
             <label><span class="sr-only" data-en="Saved tasks">已保存任务</span><select id="task-history"></select></label>
-            <div class="inline-actions"><button class="text-button" data-go="summary" data-en="View checklist">查看准备清单</button><button id="export-task" class="text-button" data-en="Download task">下载任务</button></div>
+            <div class="inline-actions"><button class="text-button" data-go="summary" data-en="View checklist">查看准备清单</button></div>
           </details>
         </div>
       </div>
@@ -305,12 +303,10 @@
               <div class="input-icon"><svg class="line-icon" aria-hidden="true"><use href="#icon-search"/></svg><input id="tracking-number" placeholder="输入物流单号" data-placeholder-en="Enter tracking number" required pattern="[A-Za-z0-9_\-]{5,100}" autocomplete="off"></div>
               <button class="button primary" type="submit" data-mutation data-en="Track">查询</button>
             </div>
-            <label class="checkbox"><input id="tracking-live" type="checkbox" required><span data-en="Look up with Ship24 (may use tracking quota)">使用 Ship24 查询（可能消耗查询额度）</span></label>
           </form>
           <div class="form-error" id="tracking-error" role="alert" hidden></div>
           <div class="tracking-samples">
             <button class="sample-token" type="button" id="track-preview" data-mutation><span data-en="Demo">演示数据</span><strong>DEMO-2048</strong></button>
-            <button class="text-button sample-entry" id="track-demo" type="button" data-mutation data-en="Official example">官方示例</button>
           </div>
         </div>
         <svg class="tool-hero-art tracking-art" viewBox="0 0 330 120" fill="none" aria-hidden="true">
@@ -342,7 +338,6 @@
             <label><span data-en="Phone">电话</span><b class="req" aria-hidden="true">*</b><input name="sender_phone" autocomplete="off" inputmode="tel"></label>
             <label class="party-address"><span data-en="Address">地址</span><b class="req" aria-hidden="true">*</b><textarea name="sender_address" rows="2"></textarea></label>
           </div>
-          <p class="field-hint" data-party-hint="sender">发票上的地址最好用英文或拼音；识别后可以直接改。</p>
         </section>
         <section class="party-card">
           <div class="party-head"><h3 data-party-title="recipient">收件人（美国）</h3><button class="text-button paste-toggle" type="button" data-paste-toggle="doc-recipient" aria-expanded="false" data-en="Paste and recognise">粘贴整段地址识别</button></div>
@@ -356,11 +351,10 @@
             <label><span data-en="Phone">电话</span><b class="req" aria-hidden="true">*</b><input name="recipient_phone" autocomplete="off" inputmode="tel"></label>
             <label class="party-address"><span data-en="Address">地址</span><b class="req" aria-hidden="true">*</b><textarea name="recipient_address" rows="2"></textarea></label>
           </div>
-          <p class="field-hint" data-party-hint="recipient">没写邮编时会提示常见邮编，寄件前请用 USPS 查准。</p>
         </section>
       </div><div class="form-grid three document-meta">
         <label><span data-en="Invoice number">发票编号</span><b class="req" aria-hidden="true">*</b><input name="invoice_number" placeholder="INV-001"></label><label><span data-en="Ship date">寄件日期</span><b class="req" aria-hidden="true">*</b><input name="ship_date" type="date"></label><label><span data-en="Declared currency">申报币种</span><b class="req" aria-hidden="true">*</b><select name="currency"><option value="" data-en="Choose currency">请选择</option><option>USD</option><option>CNY</option><option>EUR</option></select></label>
-        <label><span data-en="Country of origin">货品原产地</span><b class="req" aria-hidden="true">*</b><input name="country_of_origin" placeholder="例如 CN" data-placeholder-en="e.g. CN"></label><label><span data-en="Invoice total (optional)">发票合计（选填，用于核对）</span><input name="invoice_total" type="number" min="0" step="0.01"></label>
+        <label><span data-en="Country of origin">货品原产地</span><b class="req" aria-hidden="true">*</b><input name="country_of_origin" placeholder="例如 CN" data-placeholder-en="e.g. CN"></label><label><span data-en="Invoice total (optional)">发票合计（选填）</span><input name="invoice_total" type="number" min="0" step="0.01"></label>
       </div><div class="section-row"><h3 data-en="Items">货品明细</h3><div><button class="text-button" type="button" id="use-goods" data-en="Use shipment contents">带入当前货品描述</button><button class="button secondary compact" type="button" id="add-item" data-en="+ Add item">＋ 添加货品</button></div></div>
       <div class="table-scroll"><table class="items-table"><thead><tr><th data-en="Description">具体描述</th><th data-en="Invoice quantity">发票数量</th><th data-en="Packing quantity">装箱数量</th><th data-en="Unit price">单价</th><th data-en="HS code (optional)">HS 编码（选填）</th><th></th></tr></thead><tbody id="item-rows"></tbody></table></div>
       <div class="document-actions"><button class="button primary" type="submit" data-mutation data-en="Save and check">保存并检查</button><button class="button secondary" type="button" id="export-invoice" data-mutation data-en="Preview invoice">预览商业发票</button><button class="button secondary" type="button" id="export-packing" data-mutation data-en="Preview packing list">预览装箱单</button><button class="text-button" type="button" id="discard-documents" data-en="Discard edits">放弃本页未保存修改</button></div></form>

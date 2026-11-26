@@ -383,9 +383,8 @@ function renderMessages() {
     ).join(' · ') + ' <button type="button" class="text-button" data-form-updates>' +
       tr('查看表单', 'View form') + ' →</button></div>' : '';
     const scenario = m.scenario?.differences?.length ? '<div class="scenario-box"><b>情景比较</b>' + m.scenario.differences.map(d => '<div>' + esc(d.service) + '：¥' + money(d.after) + '（' + (d.delta < 0 ? '减少 ' : '增加 ') + '¥' + money(Math.abs(d.delta)) + '）</div>').join('') + '</div>' : '';
-    const trace = m.trace?.length ? '<details class="trace"><summary>处理记录（' + m.trace.length + '步）</summary>' + m.trace.map(t => '<p>' + esc(({update_shipment:'更新需求',estimate_rates:'计算参考费用',search_rules:'检索资料',check_documents:'核对文件',track_demo:'读取官方示例',estimate_scenario:'试算方案'})[t.tool] || t.tool) + ' · ' + esc(t.duration_ms) + ' ms</p>').join('') + '</details>' : '';
     const connection = m.role === 'assistant' && (m.model_error || m.connection_required) ? '<div class="message-connection">' + (m.model_error ? '<span>AI 连接未成功：' + esc(m.model_error) + '</span>' : '') + '<button class="text-button" type="button" data-model-settings>' + (m.model_error ? '检查 AI 设置' : '启用 AI 对话') + '</button></div>' : '';
-    return '<div class="message ' + (m.role === 'user' ? 'user' : '') + '"><div class="message-body"><div class="message-text">' + esc(m.text) + '</div>' + connection + changes + scenario + refs(m.citations) + trace + '</div></div>';
+    return '<div class="message ' + (m.role === 'user' ? 'user' : '') + '"><div class="message-body"><div class="message-text">' + esc(m.text) + '</div>' + connection + changes + scenario + refs(m.citations) + '</div></div>';
   }).join('') : '<div class="message"><div class="message-body"><div class="message-text">' + tr('你打算从哪儿寄到哪儿？', 'Where are you shipping from and to?') + '</div></div></div>';
   const container = $('messages'), latest = container.lastElementChild;
   // Start a new answer where its text begins, including on short screens.
@@ -464,34 +463,33 @@ function pendingCost(label) {
     '住宅地址属性':'Residential address classification',
     '派送偏远地区档位及住宅费适用性':'Remote area and residential delivery surcharges',
     '当期燃油附加费':'Current fuel surcharge',
-    '需求附加费（Demand Surcharge，如有）':'Demand surcharge, if any',
+    '需求附加费（如有）':'Demand surcharge, if any',
     '中国境内派送偏远地区附加费':'Remote delivery surcharge in China',
     '清关服务费（视货品而定）':'Clearance service fees, depending on contents',
-    '中国进口税（填写申报价值后可估算）':'China import tax (enter a declared value to estimate)',
-    '中国进口税类别（选一个税率类别后可估算）':'China import tax category (choose one to estimate)'
-  }[label] || (label.startsWith('申报价值超过') ? 'Declared value over the CNY 2,000 personal-item limit: usually cleared as goods or returned' : null) || (label.startsWith('收件邮编') ? 'Recipient ZIP code (confirms remote-area and residential charges)' : label.includes('的时效要求') ? 'Delivery by ' + (label.match(/\d{4}-\d{2}-\d{2}/)?.[0] || 'the requested date') : label);
+    '中国进口税':'China import tax',
+    '中国进口税类别':'China import tax category'
+  }[label] || (label.startsWith('申报价值超过') ? 'Declared value over the CNY 2,000 personal-item limit' : null) || (label.startsWith('收件邮编') ? 'Recipient ZIP code' : label.includes('的时效要求') ? 'Delivery by ' + (label.match(/\d{4}-\d{2}-\d{2}/)?.[0] || 'the requested date') : label);
 }
 function costName(component) {
   if (language !== 'en') return component.label;
   if (component.source === 'inbound') return 'US inbound processing fee';
-  if (component.source === 'fuel') return 'Fuel scenario (' + (component.label.match(/[\d.]+%/)?.[0] || '') + ')';
+  if (component.source === 'fuel') return 'Fuel surcharge (at ' + (component.label.match(/[\d.]+%/)?.[0] || '') + ')';
   if (component.source === 'remote') return component.label.includes('住宅')
     ? 'US residential delivery' : 'Remote delivery surcharge (' + (component.label.match(/ [ABC]/)?.[0]?.trim() || '') + ')';
-  return 'Published base charge';
+  return 'Base charge';
 }
 function importTaxCard(tax) {
-  const head = '<article class="tax-card"><h3>' + tr('中国进口税估算（个人物品）', 'China import tax estimate (personal items)') + '</h3>';
-  if (!tax) return head + '<p>' + tr('在上面填“申报价值（美元）”，就能估算收件人在中国要交的税。', 'Enter the declared value above to estimate the tax the recipient pays in China.') + '</p></article>';
+  const head = '<article class="tax-card"><h3>' + tr('中国进口税（估算）', 'China import tax (estimate)') + '</h3>';
+  if (!tax) return head + '<p>' + tr('填写申报价值后显示。', 'Enter a declared value to see it.') + '</p></article>';
   const value = '<p>' + tr('申报价值 ', 'Declared value ') + '$' + money(tax.declared_usd) + tr(' ≈ ¥', ' ≈ ¥') + money(tax.declared_cny) + '</p>';
   let body;
-  if (tax.rate_percent == null) body = '<p>' + tr('没能从物品内容判断税率，请在“中国进口税类别”里选一个（13%、20% 或 50%）。', 'Could not tell the rate from the contents; choose 13%, 20% or 50% under China import tax category.') + '</p>';
-  else body = '<p>' + tr('税率 ', 'Rate ') + tax.rate_percent + '%' + (tax.category_guessed ? tr('（按物品内容自动判断）', ' (guessed from the contents)') : '') +
+  if (tax.rate_percent == null) body = '<p>' + tr('请选择进口税类别。', 'Choose an import tax category.') + '</p>';
+  else body = '<p>' + tr('税率 ', 'Rate ') + tax.rate_percent + '%' +
     tr(' · 税额约 ¥', ' · tax ≈ ¥') + money(tax.tax_cny) + '</p><p class="tax-total">' +
-    (tax.waived ? tr('税额不超过 50 元，按规定免征。', 'Tax of CNY 50 or less is waived.') : tr('收件人预计要交约 ¥', 'The recipient would pay about ¥') + money(tax.payable_cny) + tr('。', '.')) + '</p>';
-  const limit = tax.over_limit ? '<p class="hint-warn">' + tr('超过个人寄递物品限值 2000 元：通常要按货物报关或退运；只有一件不可分割的自用物品可以按个人物品办理。',
-    'Over the CNY 2,000 personal-item limit: usually cleared as goods or returned, unless it is one indivisible personal item.') + '</p>' : '';
-  return head + value + body + limit + '<p class="field-hint">' + tr('汇率按 ' + tax.exchange.date + ' 中间价 ' + tax.exchange.usd_cny + ' 估算；最终完税价格和税额以中国海关为准。',
-    'CNY at the ' + tax.exchange.date + ' central parity ' + tax.exchange.usd_cny + '; China Customs decides the final value and tax.') + '</p></article>';
+    (tax.waived ? tr('50 元以下免征', 'Waived (CNY 50 or less)') : tr('预计应缴 ¥', 'Estimated tax ¥') + money(tax.payable_cny)) + '</p>';
+  const limit = tax.over_limit ? '<p class="hint-warn">' + tr('超过个人物品限值 2000 元，可能需按货物报关或退运。',
+    'Over the CNY 2,000 personal-item limit; may need to clear as goods or be returned.') + '</p>' : '';
+  return head + value + body + limit + '</article>';
 }
 function renderQuote() {
   const quote = task.quote;
@@ -501,8 +499,7 @@ function renderQuote() {
     tr('表单已修改。重新比较后可选择方案。', 'Shipment edited. Compare rates again to select a service.') + '</p>' : '';
   const usd = quote.currency === 'USD', symbol = usd ? '$' : '¥';
   const heading = '<div class="result-heading"><h2>' + tr('参考运费', 'Reference rates') + (usd ? tr('（美国 → 中国）', ' (US → China)') : '') + '</h2>' +
-    (quote.status === 'estimated' ? '<p>' + (usd ? tr('美元 · 已知费用小计 · 人民币按 ' + quote.exchange.usd_cny + ' 参考换算', 'USD · Known charges only · CNY at ' + quote.exchange.usd_cny + ' for reference')
-      : tr('人民币 · 已知费用小计', 'CNY · Known charges only')) + '</p>' : '') + '</div>';
+    (quote.status === 'estimated' ? '<p>' + (usd ? tr('美元 · 已知费用小计', 'USD · Known charges only') : tr('人民币 · 已知费用小计', 'CNY · Known charges only')) + '</p>' : '') + '</div>';
   if (quote.status !== 'estimated') {
     const issue = language === 'zh' ? quote.message : quote.missing?.length
       ? 'Required: ' + quote.missing.map(key => fieldName(key)).join(', ')
@@ -528,20 +525,13 @@ function renderQuote() {
       '<details class="advanced"><summary>' + tr('费用明细与来源', 'Breakdown and source') + '</summary>' + costs +
       (option.budget_status === 'over' ? '<p class="form-error">' + tr('已知费用超出预算', 'Known charges exceed budget') + '</p>' : '') +
       '<a target="_blank" rel="noopener" href="' + esc(option.source_url) + '">' +
-      tr('公开费率表 · 第 ', 'Published rate sheet · p. ') + esc(option.source_page) + ' ↗</a></details></article>';
+      tr('公开费率表 · 第 ', 'Published rate sheet · p. ') + esc(option.source_page) + tr(' 页', '') + ' ↗</a></details></article>';
   }).join('');
-  const place = quote.destination || {};
-  const zipNote = !usd && place.zone_basis && place.zone_basis !== 'zip' ? '<p class="zip-note">' + tr(
-    '还没填邮编，分区按' + (place.zone_basis === 'state' ? '州' : '城市') + '估算为 ' + quote.zone + ' 区。补上邮编后，偏远地区费和住宅费才能确认。',
-    'No ZIP code yet: zone ' + quote.zone + ' is estimated from the ' + (place.zone_basis === 'state' ? 'state' : 'city') + '. Add the ZIP code to confirm remote-area and residential charges.') + '</p>' : '';
-  $('quote-output').innerHTML = heading + unsaved + zipNote + '<div class="weight-summary">' + weights + '</div>' +
+  $('quote-output').innerHTML = heading + unsaved + '<div class="weight-summary">' + weights + '</div>' +
     '<div class="quote-list">' + options + '</div>' + (usd ? importTaxCard(quote.import_tax) : '') + '<details class="advanced pending-rates"><summary>' +
     tr('待确认费用与适用范围', 'Charges to confirm and rate coverage') + '</summary><ul>' +
     quote.pending.map(item => '<li>' + esc(pendingCost(item)) + '</li>').join('') + '</ul><p>' +
-    (usd ? tr('FedEx 美国公开标准价（List Rates）里寄往中国大陆（N 区）的单件价格，1–100 磅；实重和体积重（长×宽×高英寸÷139）都向上取整到磅。账户资格、地址覆盖和送达时效需向承运人核对。费率生效日 ',
-      'FedEx U.S. standard list rates to mainland China (zone N) for a single package, 1–100 lb; actual and dimensional weight (L×W×H in inches ÷ 139) are each rounded up to the pound. Confirm eligibility, coverage and transit time with the carrier. Rates effective ')
-    : tr('适用于广东与福建以外中国大陆寄往美国的单件自备包装。账户资格、地址覆盖和送达时效需向承运人核对。费率生效日 ',
-      'Rates cover a single parcel in your own packaging from mainland China (excluding Guangdong and Fujian) to the US. Confirm eligibility, coverage and transit time with the carrier. Rates effective ')) +
+    tr('费率生效日 ', 'Rates effective ') +
     esc(quote.effective_from) + '.</p></details>';
 }
 const trackingMilestones = {
@@ -627,7 +617,7 @@ function renderRouteMap(tracking) {
     marker(x1,y1) + marker(x2,y2) +
     label(x1 + (official ? 13 : 0),y1 + (official ? -13 : 16),labels[0],official ? 'start' : 'middle') +
     label(x2 - (official ? 12 : 0),y2 + (official ? 18 : 17),labels[1],official ? 'end' : 'middle') +
-    plane + '</svg><figcaption>' + caption + '</figcaption></figure>';
+    plane + '</svg></figure>';
 }
 function renderTracking() {
   const tracking = sampleTracking || task.tracking || previewTracking;
@@ -804,8 +794,6 @@ async function switchTo(next) {
   sampleTracking = null;
   $('chat-message').value = storageGet('parcel-chat-draft:' + task.id) || '';
   $('tracking-number').value = task.tracking?.data_type === 'live_api' ? task.tracking.tracking_number : '';
-  updateTrackingConsent();
-  $('tracking-live').checked = false;
   $('rate-options').open = false;
   for (const kind of ['rates','documents','tracking']) formError(kind, '');
   render(); await refreshHistory();
@@ -835,7 +823,7 @@ function sourceLine(item) {
   for (const link of item.links || []) links.push('<a target="_blank" rel="noopener" href="' + esc(link.url) + '">' + esc(helpText(link, 'title')) + '</a>');
   if (!links.length) return '';
   return '<span>' + tr('来源：', 'Sources: ') + [...new Set(links)].join(tr('；', '; ')) +
-    (item.checked ? tr('（' + item.checked + ' 查询）', ' (checked ' + item.checked + ')') : '') + '</span>';
+    '</span>';
 }
 function faqHtml(item, open = false) {
   const details = helpText(item, 'details');
@@ -1114,10 +1102,8 @@ $('tracking-form').onsubmit = event => {
     showTrackingPreview();
     return;
   }
-  run(tr('正在向 Ship24 查询…', 'Checking with Ship24…'), async () => {
-    if (!$('tracking-live').checked) throw new Error(tr('请先同意通过 Ship24 查询。', 'Allow the Ship24 lookup first.'));
+  run(tr('正在查询…', 'Tracking…'), async () => {
     const number = $('tracking-number').value.trim();
-    if (number === sample) throw new Error(tr('请点击“查看官方物流示例”。', 'Use the official sample link below.'));
     await action('/api/track', {number, allow_live:true});
     sampleTracking = null;
     renderTracking();
@@ -1133,23 +1119,9 @@ function showTrackingPreview() {
   revealResult('tracking-output');
 }
 $('track-preview').onclick = showTrackingPreview;
-$('tracking-number').addEventListener('input', updateTrackingConsent);
-function updateTrackingConsent() {
-  $('tracking-live').required = $('tracking-number').value.trim().toUpperCase() !== previewTracking.tracking_number;
-}
-$('track-demo').onclick = () => run(tr('正在加载示例…', 'Loading tracking sample…'), async () => {
-  sampleTracking = await api('/api/track/sample');
-  renderTracking();
-  revealResult('tracking-output');
-});
 $('search-form').onsubmit = event => { event.preventDefault(); run('正在检索资料…', async () => { renderCards((await api('/api/search', {query:$('search-query').value, method:$('search-method').value})).results); knowledgeLoaded = true; }); };
 $('new-task').onclick = () => run('正在新建寄件任务…', async () => { await switchTo(await api('/api/tasks', {})); go('rates', true); toast(tr('新寄件已创建', 'New shipment created')); });
 $('task-history').onchange = () => run('正在载入已有任务…', async () => { const id = $('task-history').value; try { if (id !== task.id) await switchTo(await api('/api/task?id=' + encodeURIComponent(id))); go('rates', true); } catch (error) { $('task-history').value = task.id; throw error; } });
-$('export-task').onclick = () => {
-  const blob = new Blob([JSON.stringify(task, null, 2)], {type:'application/json'}), a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = 'parcel-task-' + task.id.slice(0,8) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href),1000);
-  if (dirty('rates') || dirty('documents')) toast('导出的是已保存任务；未保存的表单仍在本机草稿中。');
-};
 $('load-demo').onclick = () => run('正在创建独立示例任务…', async () => {
   await switchTo(await api('/api/tasks', {demo:true}));
   await action('/api/task', {fields:{origin_province:'Shanghai',destination_country:'US',destination_state:'CA',destination_city:'Los Angeles',destination_zip:'90001',goods:'Cotton T-shirts',weight_kg:10,length_cm:30,width_cm:20,height_cm:10,budget_cny:5000,oda_tier:'unknown',currency:'USD',country_of_origin:'CN',invoice_number:'DEMO-001',ship_date:new Date().toLocaleDateString('sv-SE'),sender_name:'Demo Sender',sender_address:'Example origin address · fictitious',sender_phone:'00000000000',recipient_name:'Demo Recipient',recipient_address:'Example destination address · fictitious',recipient_phone:'00000000000',invoice_total:50,items:[{description:'Cotton T-shirt',quantity:2,packing_quantity:2,unit_price:25}]}});
@@ -1205,8 +1177,7 @@ function renderDirection() {
   const from = tr('从哪里寄', 'Ship from'), to = tr('寄到哪里', 'Ship to');
   forms.rates.querySelector('[data-side-title="cn"]').textContent = reverse ? to : from;
   forms.rates.querySelector('[data-side-title="us"]').textContent = reverse ? from : to;
-  forms.rates.querySelector('[data-side-paste="cn"]').textContent = reverse ? tr('粘贴整段中国收件地址，自动识别', 'Paste a full address in China') : tr('粘贴整段寄件地址，自动识别', 'Paste a full sender address');
-  forms.rates.querySelector('[data-side-paste="us"]').textContent = reverse ? tr('粘贴整段美国寄件地址，自动识别', 'Paste a full US sender address') : tr('粘贴整段美国收件地址，自动识别', 'Paste a full US address');
+  for (const button of forms.rates.querySelectorAll('[data-side-paste]')) button.textContent = tr('粘贴地址识别', 'Paste an address');
   // Documents: the sender is in China for China → US, and in the US for US → China.
   const sides = reverse ? {sender:'us', recipient:'cn'} : {sender:'cn', recipient:'us'};
   for (const [who, kind] of Object.entries(sides)) {
@@ -1216,10 +1187,6 @@ function renderDirection() {
     document.querySelector('[data-party-title="' + who + '"]').textContent = who === 'sender'
       ? (kind === 'cn' ? tr('寄件人（中国）', 'Sender (China)') : tr('寄件人（美国）', 'Sender (US)'))
       : (kind === 'us' ? tr('收件人（美国）', 'Recipient (US)') : tr('收件人（中国）', 'Recipient (China)'));
-    document.querySelector('[data-party-hint="' + who + '"]').textContent = kind === 'cn'
-      ? (who === 'sender' ? tr('发票上的地址最好用英文或拼音；识别后可以直接改。', 'Use English or pinyin on the invoice; edit after recognising.')
-        : tr('中国收件地址可以写中文；清关时收件人可能需要提供身份证信息。', 'A Chinese address is fine; the recipient may need to provide ID for customs clearance.'))
-      : tr('没写邮编时会提示常见邮编，寄件前请用 USPS 查准。', 'Without a ZIP code you get a common one to check on USPS.');
   }
 }
 function setDirection(direction) {
@@ -1248,30 +1215,24 @@ function renderMeasureHint() {
   const element = $('measure-hint'); if (!element) return;
   const [weight, length, width, height] = ['weight_kg', 'length_cm', 'width_cm', 'height_cm'].map(name => Number(rateField(name).value) || 0);
   const parts = [];
-  if (weight && units.weight === 'lb') parts.push(tr('重量约 ' + weight + ' kg', 'Weight ≈ ' + weight + ' kg'));
-  if (length && width && height && units.size === 'in') parts.push(tr('尺寸约 ', 'Size ≈ ') + [length, width, height].join(' × ') + ' cm');
   if (weight && length && width && height && usCn()) {
     const up = value => Math.max(1, Math.ceil(value - 0.02));
     const inches = [length, width, height].map(cm => up(cm / INCH_CM)), actual = up(weight / LB_KG);
     const dimensional = Math.ceil(inches[0] * inches[1] * inches[2] / 139), billable = Math.max(actual, dimensional);
-    parts.push(tr('预计计费重量 ', 'Estimated billable weight ') + '<strong>' + billable + ' lb</strong>' +
-      tr(dimensional > actual ? '（按体积重：长×宽×高英寸÷139 = ' + dimensional + ' lb）' : '（按实际重量，向上取整到磅）',
-        dimensional > actual ? ' (by size: L×W×H in ÷ 139 = ' + dimensional + ' lb)' : ' (by actual weight, rounded up to the pound)'));
+    parts.push(tr('计费重量 ', 'Billable weight ') + '<strong>' + billable + ' lb</strong>' + (dimensional > actual ? tr('（按体积）', ' (by size)') : ''));
     const sides = [...inches].sort((a, b) => b - a);
     if (sides[0] > 96 || sides[0] + 2 * (sides[1] + sides[2]) > 130 || actual > 110)
-      parts.push(hint('hint-warn', tr('超过 FedEx 国际快递普通尺寸或重量，需要另算。', 'Over FedEx international size or weight limits; priced separately.')));
-    else if (billable > 100) parts.push(hint('hint-warn', tr('超过 100 磅，这份单件价格表不覆盖。', 'Over 100 lb, beyond this single-package table.')));
+      parts.push(hint('hint-warn', tr('超出普通包裹尺寸或重量，需单独询价。', 'Oversized or overweight; ask the carrier for a price.')));
+    else if (billable > 100) parts.push(hint('hint-warn', tr('超过 100 磅，需单独询价。', 'Over 100 lb; ask the carrier for a price.')));
   } else if (weight && length && width && height) {
     const volumetric = length * width * height / 5000;
     const billable = Math.ceil(Math.max(weight, volumetric) * 2) / 2;
-    parts.push(tr('预计计费重量 ', 'Estimated billable weight ') + '<strong>' + billable + ' kg</strong>' +
-      tr(volumetric > weight ? '（按体积重：长×宽×高÷5000 = ' + roundTo(volumetric, 2) + ' kg）' : '（按实际重量）',
-        volumetric > weight ? ' (by size: L×W×H÷5000 = ' + roundTo(volumetric, 2) + ' kg)' : ' (by actual weight)'));
+    parts.push(tr('计费重量 ', 'Billable weight ') + '<strong>' + billable + ' kg</strong>' + (volumetric > weight ? tr('（按体积）', ' (by size)') : ''));
     const sides = [length, width, height].sort((a, b) => b - a);
     if (sides[0] > 121 || sides[1] > 76 || sides[0] + 2 * (sides[1] + sides[2]) > 266)
-      parts.push(hint('hint-warn', tr('尺寸超过普通小包限制，需要按非标准包裹另算。', 'Larger than a standard parcel; non-standard handling applies.')));
+      parts.push(hint('hint-warn', tr('超出普通包裹尺寸，需单独询价。', 'Larger than a standard parcel; ask the carrier for a price.')));
     else if (billable > 20.5)
-      parts.push(hint('hint-warn', tr('超过 20.5 kg，这份参考价表不覆盖。', 'Over 20.5 kg, beyond this reference rate table.')));
+      parts.push(hint('hint-warn', tr('超过 20.5 kg，需单独询价。', 'Over 20.5 kg; ask the carrier for a price.')));
   }
   element.innerHTML = parts.join(' · ');
 }
@@ -1293,11 +1254,10 @@ function renderOriginHint() {
   const text = rateField('origin_province').value.trim();
   const match = originMatch(text);
   if (!text || !regions) { element.innerHTML = ''; return; }
-  if (!match) { element.innerHTML = hint('hint-warn', tr('没认出这个地方。请写省份或城市，例如 浙江、杭州、Shanghai。', 'Not recognised. Enter a province or city, e.g. Zhejiang, Hangzhou.')); return; }
+  if (!match) { element.innerHTML = hint('hint-warn', tr('没有找到这个地方，请换个写法，例如 浙江、杭州。', 'Place not found; try e.g. Zhejiang or Hangzhou.')); return; }
   const place = tr(match.province.full + (match.city ? ' · ' + match.city : ''), match.province.en + (match.city ? ' · ' + match.city : ''));
   element.innerHTML = match.province.excluded && !usCn()
-    ? hint('hint-warn', esc(place) + tr('：广东、福建起运要用另一份地区费率表，这里算不出参考价。', ': Guangdong and Fujian use a different regional rate table, so no reference price here.'))
-    : hint('hint-ok', '✓ ' + esc(place));
+    ? hint('hint-warn', esc(place) + tr('：暂不支持从广东、福建寄出。', ': shipping from Guangdong or Fujian is not supported yet.')) : '';
 }
 function stateLabel(code) {
   const state = regions?.states.find(row => row.code === code);
@@ -1325,33 +1285,23 @@ function renderDestinationHint() {
   const element = $('destination-hint'); if (!element) return;
   const result = lastDestination;
   if (!result) { element.innerHTML = ''; return; }
-  if (result.invalidZip) { element.innerHTML = hint('hint-warn', tr('邮编是 5 位数字，例如 90012（也可以带 4 位扩展码：90012-1234）。', 'A ZIP code has 5 digits, e.g. 90012 (or ZIP+4: 90012-1234).')); return; }
+  if (result.invalidZip) { element.innerHTML = hint('hint-warn', tr('邮编应为 5 位数字。', 'A ZIP code has 5 digits.')); return; }
   if (result.conflict) {
     element.innerHTML = hint('hint-error', '⚠ ' + esc(result.conflict) + tr('。', '.')) +
       ' <button type="button" class="text-button" data-dest-fix>' + tr('以邮编为准', 'Use the ZIP code') + '</button>';
     return;
   }
   if (!result.recognized) {
-    element.innerHTML = hint('hint-warn', tr('没认出“' + esc(result.city || '') + '”。可以写州名（如 加州、CA）或城市英文名（如 Los Angeles）。',
-      'Not recognised: "' + esc(result.city || '') + '". Try a state (e.g. CA, Texas) or a city name in English.'));
+    element.innerHTML = hint('hint-warn', tr('没有找到“' + esc(result.city || '') + '”，请换个写法，例如 Los Angeles 或 CA。',
+      'Could not find "' + esc(result.city || '') + '"; try e.g. Los Angeles or CA.'));
     return;
   }
-  if (usCn()) {
-    element.innerHTML = '<span class="zone-chip">' + tr('美国出口 · 中国大陆 N 区', 'US export · China zone N') + '</span> <span>' +
-      esc(stateLabel(result.state)) + tr(' 寄出；从美国哪里寄价格都一样，邮编可以不填。', ': the price is the same anywhere in the US, so the ZIP code is optional.') + '</span>';
-    return;
-  }
-  const zone = '<span class="zone-chip">' + tr('分区 ' + result.zone + (result.zone === '1' ? ' · 美国西部 8 州' : ' · 美国其他地区'),
-    'Zone ' + result.zone + (result.zone === '1' ? ' · 8 western states' : ' · rest of the US')) + '</span>';
-  const basis = result.basis === 'zip' ? tr('按邮编', 'from ZIP code') : result.basis === 'state'
-    ? tr('按州估算', 'estimated from the state') : tr('按城市估算', 'estimated from the city');
-  let html = zone + ' <span>' + esc(stateLabel(result.state)) + ' · ' + basis + '</span>';
-  if (result.basis !== 'zip') {
-    html += '<span class="hint-line">' + tr('没填邮编也能先比价；偏远地区费和住宅费要有邮编才能确认。', 'You can compare rates now; remote-area and residential charges need the ZIP code.') + ' ';
-    if (result.zip_suggestion) html += '<button type="button" class="text-button" data-zip-suggest="' + esc(result.zip_suggestion) + '">' +
-      tr('先用 ' + esc(result.city) + ' 常见邮编 ' + esc(result.zip_suggestion), 'Use ' + esc(result.city) + "'s common ZIP " + esc(result.zip_suggestion)) + '</button> · ';
-    html += '<a href="' + USPS_LOOKUP + '" target="_blank" rel="noopener">' + tr('用 USPS 查准确邮编', 'Look up the exact ZIP on USPS') + ' ↗</a></span>';
-  }
+  // Only a ZIP shortcut for China → US; the state already shows in the select.
+  if (usCn() || result.basis === 'zip') { element.innerHTML = ''; return; }
+  let html = '';
+  if (result.zip_suggestion) html += '<button type="button" class="text-button" data-zip-suggest="' + esc(result.zip_suggestion) + '">' +
+    tr('填入常见邮编 ' + esc(result.zip_suggestion), 'Use common ZIP ' + esc(result.zip_suggestion)) + '</button> · ';
+  html += '<a href="' + USPS_LOOKUP + '" target="_blank" rel="noopener">' + tr('查邮编', 'Find ZIP code') + ' ↗</a>';
   element.innerHTML = html;
 }
 async function settleDestination(source) {
@@ -1476,15 +1426,14 @@ async function parsePasted(box) {
   const filled = [];
   if (result.docChanged.length) filled.push(tr('寄件文件：', 'Documents: ') + result.docChanged.map(esc).join(tr('、', ', ')));
   if (result.rateChanged.length) filled.push(tr('运费页：', 'Rates: ') + result.rateChanged.map(esc).join(tr('、', ', ')));
-  let html = '<p><strong>' + tr('识别结果', 'Recognised') + '</strong> ' + (found || '—') + '</p>';
-  html += '<p class="hint-ok">' + (filled.length ? '✓ ' + tr('已填入 ', 'Filled in ') + filled.join(tr('；', '; ')) : tr('表单里已经是这些内容。', 'The form already has these details.')) + '</p>';
+  let html = '<p class="hint-ok">' + (filled.length ? '✓ ' + tr('已填入：', 'Filled in: ') + (found || '—') : tr('表单里已经是这些内容。', 'Already filled in.')) + '</p>';
   if (parsed.warnings?.length) html += '<ul class="paste-warnings">' + parsed.warnings.map(row => '<li>' + esc(warningText(row)) + '</li>').join('') + '</ul>';
   if (parsed.zip_suggestion && box.dataset.parseContext === 'rates')
-    html += '<button type="button" class="text-button" data-zip-suggest="' + esc(parsed.zip_suggestion) + '">' + tr('先用常见邮编 ', 'Use common ZIP ') + esc(parsed.zip_suggestion) + tr(' 估算', ' for now') + '</button>';
+    html += '<button type="button" class="text-button" data-zip-suggest="' + esc(parsed.zip_suggestion) + '">' + tr('填入常见邮编 ', 'Use common ZIP ') + esc(parsed.zip_suggestion) + '</button>';
   if (result.differs) {
     const label = box.dataset.parseKind === 'cn' ? result.differs.origin_province
       : [result.differs.destination_city, result.differs.destination_state, result.differs.destination_zip].filter(Boolean).join(', ');
-    html += '<p>' + tr('运费页填的地方和这个地址不一样。', 'The rate form has a different place.') +
+    html += '<p>' + tr('和运费页的地点不同。', 'Differs from the rate form.') +
       ' <button type="button" class="text-button" data-sync-shipment="' + esc(JSON.stringify(result.differs)) + '">' +
       tr('把运费页改成 ', 'Change it to ') + esc(label) + '</button></p>';
   }
@@ -1519,7 +1468,7 @@ document.addEventListener('click', event => {
   if (suggest) {
     rateField('destination_zip').value = suggest.dataset.zipSuggest;
     clearRateError(rateField('destination_zip')); rememberDraft('rates'); settleDestination('zip');
-    toast(tr('已填入常见邮编，只用于估算；寄件前请用 USPS 查准。', 'Common ZIP filled in for estimating; check the exact one on USPS before shipping.'));
+    toast(tr('已填入常见邮编', 'Common ZIP code filled in'));
     return;
   }
   if (event.target.closest('[data-dest-fix]')) { useZipForDestination(); return; }
@@ -1547,7 +1496,7 @@ document.addEventListener('click', event => {
     if (values.destination_city && !values.destination_zip) rateField('destination_zip').value = '';
     if (values.destination_state) delete rateField('destination_state').dataset.auto;
     rememberDraft('rates'); renderRateHints();
-    sync.closest('p').innerHTML = hint('hint-ok', '✓ ' + tr('运费页已更新，回到运费页重新比较即可。', 'Rate form updated; compare rates again there.'));
+    sync.closest('p').innerHTML = hint('hint-ok', '✓ ' + tr('运费页已更新', 'Rate form updated'));
   }
 });
 api('/api/regions').then(data => { regions = data; buildPlaceLists(); if (task) renderRateHints(); }).catch(() => {});

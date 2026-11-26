@@ -60,12 +60,12 @@
           "details_zh": [
             "住宅派送费：24 元。如果已经收了偏远地区费，就不再另收住宅费。",
             "偏远地区费：A 档 23 元；B 档 171 元或每公斤 3.90 元，取较高者；C 档 222 元或每公斤 5.10 元，取较高者。地址属于哪一档需要向承运人确认。",
-            "燃油附加费按周调整，本工具没有当周的数字。你可以在“寄件”页的高级选项里填一个百分比试算。"
+            "燃油附加费每周调整，可以在“寄件”页的“更多选项”里填当周百分比。"
           ],
           "details_en": [
             "Residential delivery: CNY 24. It is not added when a remote-area fee applies.",
             "Remote-area fee: tier A CNY 23; tier B the higher of CNY 171 or CNY 3.90/kg; tier C the higher of CNY 222 or CNY 5.10/kg. The tier for an address must be confirmed with the carrier.",
-            "The fuel surcharge changes weekly and this tool does not have the current figure. You can try a percentage under advanced options on the Shipping page."
+            "The fuel surcharge changes weekly; enter the current percentage under More options on the Shipping page."
           ],
           "sources": [
             "inbound",
@@ -275,10 +275,10 @@
           "id": "fuel-percent",
           "q_zh": "燃油附加费百分比去哪找？填了有什么用？",
           "q_en": "Where do I find the fuel percentage, and what does entering it do?",
-          "a_zh": "燃油附加费每周调整，要看 FedEx 当周公布的数字或问承运人。填在“燃油附加费试算（%）”里后，本工具会按基础运费乘这个百分比算一个试算金额，并标注“未在线核验”。",
-          "a_en": "The fuel surcharge changes weekly; check FedEx's current figure or ask the carrier. Enter it in the fuel surcharge scenario field and the tool applies it to the base charge as a trial amount, marked as not verified online.",
-          "example_zh": "基础运费 3,860 元、燃油 20% 时，试算燃油费为 772 元。",
-          "example_en": "With a CNY 3,860 base charge and 20% fuel, the trial fuel charge is CNY 772.",
+          "a_zh": "燃油附加费每周调整，要看 FedEx 当周公布的数字或问承运人。在“更多选项”里填上百分比，运费结果里就会加上一行燃油附加费。",
+          "a_en": "The fuel surcharge changes weekly; check FedEx's current figure or ask the carrier. Enter the percentage under More options and the rate results add a fuel surcharge line.",
+          "example_zh": "基础运费 3,860 元、燃油 20% 时，燃油附加费为 772 元。",
+          "example_en": "With a CNY 3,860 base charge and 20% fuel, the fuel surcharge is CNY 772.",
           "keywords_zh": "燃油 百分比 附加费",
           "keywords_en": "fuel percentage surcharge",
           "sources": [
@@ -399,10 +399,10 @@
         },
         {
           "id": "scope-limits",
-          "q_zh": "能寄到美国以外，或者一次寄好几个箱子吗？",
-          "q_en": "Can I ship outside the US, or several boxes at once?",
-          "a_zh": "目前不行。本工具只计算从中国大陆（广东、福建除外）寄到美国、自备包装的单个包裹，收费重量 0.5–20.5 kg。多件、文件袋/信封类包装或其他国家，需要直接向承运人询价。",
-          "a_en": "Not yet. The tool covers one customer-packaged parcel from mainland China (outside Guangdong and Fujian) to the US, with a charged weight of 0.5–20.5 kg. For several boxes, envelopes or paks, or other countries, ask the carrier for a quote.",
+          "q_zh": "能寄到其他国家，或者一次寄好几个箱子吗？",
+          "q_en": "Can I ship to other countries, or several boxes at once?",
+          "a_zh": "目前不行。可以计算的是自备包装的单个包裹：中国大陆（广东、福建除外）寄美国，0.5–20.5 kg；美国寄中国大陆，1–100 磅。多件、文件袋/信封类包装或其他国家，需要直接向承运人询价。",
+          "a_en": "Not yet. Rates cover one customer-packaged parcel: mainland China (outside Guangdong and Fujian) to the US, 0.5–20.5 kg, and the US to mainland China, 1–100 lb. For several boxes, envelopes or paks, or other countries, ask the carrier for a quote.",
           "keywords_zh": "其他国家 多件 多个箱子 信封 文件袋 范围",
           "keywords_en": "other countries multiple boxes envelope pak scope",
           "sources": [
@@ -723,14 +723,8 @@
           "id": "tracking",
           "q_zh": "怎么查我的包裹到哪了？",
           "q_en": "How do I track my parcel?",
-          "a_zh": "打开“查询物流”页，输入运单号，勾选使用 Ship24 查询，就能看到最新轨迹。每次查询会用掉 Ship24 的额度。",
-          "a_en": "Open Tracking, enter your tracking number and tick the Ship24 option to see the latest events. Each lookup uses Ship24 quota.",
-          "details_zh": [
-            "页面上的示例单号 SHIP24_SAMPLE_DELIVERED_000 是 Ship24 官方的模拟数据，有 4 个法国的物流节点，和你的包裹无关。"
-          ],
-          "details_en": [
-            "The sample number SHIP24_SAMPLE_DELIVERED_000 is Ship24's official synthetic shipment, with four events in France. It is not your parcel."
-          ],
+          "a_zh": "打开“追踪”页，输入运单号，点“查询”，就能看到最新轨迹。",
+          "a_en": "Open Tracking, enter your tracking number and click Track to see the latest events.",
           "sources": [
             "tracking"
           ]
@@ -743,18 +737,6 @@
           "a_en": "Tracking numbers are 5 to 100 letters, digits, underscores or hyphens. A newly sent parcel may not have events yet, so try again in a few hours; if it never appears, check the number with the carrier.",
           "keywords_zh": "单号 运单号 查不到 格式",
           "keywords_en": "tracking number not found format",
-          "sources": [
-            "tracking"
-          ]
-        },
-        {
-          "id": "ship24",
-          "q_zh": "Ship24 是什么？为什么要勾选才能查？",
-          "q_en": "What is Ship24, and why do I have to tick a box?",
-          "a_zh": "Ship24 是一个汇总各家承运人物流信息的查询服务。每次真实查询都会用掉一次查询额度，所以要你主动勾选确认；没有配置 Ship24 密钥时无法实时查询。",
-          "a_en": "Ship24 is a service that collects tracking events from many carriers. Every live lookup uses quota, so the tool asks you to tick the box first; live lookups are unavailable until a Ship24 key is configured.",
-          "keywords_zh": "Ship24 勾选 额度 查询",
-          "keywords_en": "ship24 tick quota lookup",
           "sources": [
             "tracking"
           ]
@@ -878,10 +860,10 @@
           "id": "tasks",
           "q_zh": "怎么新建、切换寄件任务？",
           "q_en": "How do I start or switch shipments?",
-          "a_zh": "在“寄件服务”区域点“新建寄件”开始一票新的；在“已保存任务”下拉框里能切换最近的任务；“下载任务”可以把当前任务导出成一个文件。“体验寄件示例”会单独新建一票示例，不会影响你自己的任务。",
-          "a_en": "Use New shipment to start another; pick from Saved tasks to switch between recent ones; Download task exports the current one as a file. Sample shipment creates a separate example and leaves your own tasks alone.",
-          "keywords_zh": "新建 切换 任务 历史 下载",
-          "keywords_en": "new switch task history download",
+          "a_zh": "点“新建寄件”开始一票新的；在“已保存任务”下拉框里能切换最近的任务。“体验寄件示例”会单独新建一票示例，不会影响你自己的任务。",
+          "a_en": "Use New shipment to start another, and pick from Saved tasks to switch between recent ones. Sample shipment creates a separate example and leaves your own tasks alone.",
+          "keywords_zh": "新建 切换 任务 历史",
+          "keywords_en": "new switch task history",
           "sources": []
         },
         {
@@ -939,18 +921,6 @@
           "a_en": "Open the assistant, choose Connect AI chat or Settings, enter the model name and API key (and the API URL and format if needed), then Save and connect. The model provider bills its own usage. Without a model it can still calculate rates and check documents, but cannot answer open-ended questions.",
           "keywords_zh": "接通 设置 API 密钥 模型",
           "keywords_en": "connect settings api key model",
-          "sources": []
-        },
-        {
-          "id": "scenario",
-          "q_zh": "问“如果改成 8 kg 会怎样”，会改掉我保存的数据吗？",
-          "q_en": "If I ask \"what if it were 8 kg?\", does it change my saved shipment?",
-          "a_zh": "不会。带“如果”“假设”“比较”这类说法的问题只做试算，并显示和当前包裹相差多少钱。要真正修改，直接说“把重量改成 8 kg”。",
-          "a_en": "No. Questions with \"if\", \"suppose\" or \"compare\" only run a trial and show the difference from your current parcel. To change it, say \"change the weight to 8 kg\".",
-          "example_zh": "“如果改成 8 kg 会便宜多少？” → 只试算；“把重量改成 8 kg” → 保存修改。",
-          "example_en": "\"How much cheaper at 8 kg?\" runs a trial; \"Change the weight to 8 kg\" saves it.",
-          "keywords_zh": "如果 假设 试算 修改 保存",
-          "keywords_en": "if what if trial change save",
           "sources": []
         },
         {

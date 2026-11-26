@@ -85,7 +85,7 @@ def clean_fields(fields):
             if not isinstance(value,str) or len(value)>2000: raise ValidationError("文本字段过长或格式错误。")
             result[key] = value.strip()
     if result.get("fuel_percent") is not None and result["fuel_percent"]>100:
-        raise ValidationError("燃油情景百分比应在 0–100 之间。")
+        raise ValidationError("燃油附加费百分比应在 0–100 之间。")
     if result.get("direction") not in {None,"cn_us","us_cn"}:
         raise ValidationError("寄件方向无效。")
     if result.get("tax_category") not in {None,"13","20","50"}:
@@ -162,12 +162,12 @@ def quote(fields):
     if not weight["within_rate_table"]:
         return {"status":"needs_review","message":"计费重量超过已提取的 20.5kg 普通小包档位。","billable_kg":float(billable),"options":[]}
     pending = ["税费、清关服务费及其他特殊费用","取件偏远地区资格","账户价格资格与当前服务覆盖"]
-    if not zip_code: pending.insert(0,"收件邮编（用来确认偏远地区费和住宅费；分区已按"+("州" if place["basis"]=="state" else "城市")+"估算）")
-    fees = [{"label":"美国入境处理费（来源版本）","amount":19.30,"source":"inbound"}]
+    if not zip_code: pending.insert(0,"收件邮编")
+    fees = [{"label":"美国入境处理费","amount":19.30,"source":"inbound"}]
     tier = f.get("oda_tier") or "unknown"
     if tier in {"A","B","C"}:
         amount = Decimal(23) if tier=="A" else max(Decimal(171 if tier=="B" else 222),billable*Decimal("3.9" if tier=="B" else "5.1"))
-        fees.append({"label":"派送偏远地区费 "+tier+"（用户确认）","amount":money(amount),"source":"remote"})
+        fees.append({"label":"偏远地区派送费 "+tier+" 档","amount":money(amount),"source":"remote"})
     elif tier=="none":
         if f.get("residential") is True: fees.append({"label":"美国住宅派送费","amount":24,"source":"remote"})
         elif f.get("residential") is None: pending.append("住宅地址属性")
@@ -179,9 +179,9 @@ def quote(fields):
     for service in RATES["services"]:
         row = next(r for r in service["rates"] if r["weight_kg"]==float(billable))
         base = Decimal(str(row["zones"][zone]))
-        components = [{"label":"公开表基础运费","amount":money(base),"source_page":service["source_page"]}] + fees.copy()
+        components = [{"label":"基础运费","amount":money(base),"source_page":service["source_page"]}] + fees.copy()
         if fuel is not None:
-            components.append({"label":f"基础运费燃油情景 {fuel:g}%（未在线核验）","amount":money(base*Decimal(str(fuel))/100),"source":"fuel"})
+            components.append({"label":f"燃油附加费（按 {fuel:g}% 试算）","amount":money(base*Decimal(str(fuel))/100),"source":"fuel"})
         subtotal = sum(Decimal(str(c["amount"])) for c in components)
         options.append({"service":service["code"],"name":service["name"],"base_charge":money(base),"components":components,
                         "known_subtotal":money(subtotal),"budget_status":"unknown" if f.get("budget_cny") is None else "over" if subtotal>Decimal(str(f["budget_cny"])) else "within_known_cost",

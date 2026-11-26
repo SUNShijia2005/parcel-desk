@@ -31,7 +31,7 @@ TAX_CATEGORIES = {
 CATEGORY_WORDS = [
     ("50", r"烟|酒|珠宝|玉石|钻石|高尔夫|名表|劳力士|香水|电池|cigar|wine|whisk|liquor|jewel|golf|rolex|perfume|batter"),
     ("13", r"书|杂志|电脑|笔记本|相机|手机|平板|耳机|奶粉|食品|零食|咖啡|茶|维生素|保健|玩具|乐高|家具|药|book|magazine|laptop|computer|camera|phone|ipad|tablet|headphone|airpods|formula|food|snack|coffee|vitamin|toy|lego|furniture|medicine"),
-    ("20", r"衣|裤|鞋|包|袜|帽|围巾|毛巾|运动|自行车|化妆|护肤|cloth|shirt|pant|jean|shoe|sneaker|bag|sock|hat|scarf|towel|sport|bicycle|bike|cosmetic|skincare"),
+    ("20", r"衣|裤|恤|鞋|包|袜|帽|围巾|毛巾|运动|自行车|化妆|护肤|cloth|shirt|pant|jean|shoe|sneaker|bag|sock|hat|scarf|towel|sport|bicycle|bike|cosmetic|skincare"),
 ]
 
 
@@ -96,7 +96,7 @@ def quote_us_cn(f, origin, destination):
         return {"status": "needs_review", "options": [], **base_info,
                 "message": "计费重量超过 100 磅，要用多件/重货（Multiweight）价格，这里的单件价格表不覆盖。"}
     fuel = f.get("fuel_percent")
-    pending = ["当期燃油附加费" if fuel is None else None, "需求附加费（Demand Surcharge，如有）",
+    pending = ["当期燃油附加费" if fuel is None else None, "需求附加费（如有）",
                "中国境内派送偏远地区附加费", "账户价格资格与当前服务覆盖",
                "清关服务费（视货品而定）"]
     pending = [p for p in pending if p]
@@ -105,9 +105,9 @@ def quote_us_cn(f, origin, destination):
     for service in RATES["services"]:
         row = service["rates"][weight["billable_lb"] - 1]
         base = Decimal(str(row["usd"]))
-        components = [{"label": "公开表基础运费（美国出口 N 区）", "amount": _money(base), "source_page": service["source_page"]}]
+        components = [{"label": "基础运费", "amount": _money(base), "source_page": service["source_page"]}]
         if fuel is not None:
-            components.append({"label": f"基础运费燃油情景 {fuel:g}%（未在线核验）", "amount": _money(base * Decimal(str(fuel)) / 100), "source": "fuel"})
+            components.append({"label": f"燃油附加费（按 {fuel:g}% 试算）", "amount": _money(base * Decimal(str(fuel)) / 100), "source": "fuel"})
         subtotal = sum(Decimal(str(c["amount"])) for c in components)
         options.append({"service": service["code"], "name": service["name"], "base_charge": _money(base), "components": components,
                         "known_subtotal": _money(subtotal), "currency": "USD", "approx_cny": _money(subtotal * USD_CNY["rate"]),
@@ -115,9 +115,9 @@ def quote_us_cn(f, origin, destination):
                         "source_url": RATES["source_url"], "source_page": service["source_page"], "arrival_confirmed": False})
     options.sort(key=lambda o: o["known_subtotal"])
     tax = import_tax(f.get("declared_value_usd"), f.get("tax_category"), f.get("goods"))
-    if tax is None: pending.append("中国进口税（填写申报价值后可估算）")
-    elif tax["rate_percent"] is None: pending.append("中国进口税类别（选一个税率类别后可估算）")
-    elif tax["over_limit"]: pending.insert(0, "申报价值超过个人寄递物品限值 2000 元：通常要按货物报关或退运（单件不可分割的自用物品除外）")
+    if tax is None: pending.append("中国进口税")
+    elif tax["rate_percent"] is None: pending.append("中国进口税类别")
+    elif tax["over_limit"]: pending.insert(0, "申报价值超过 2000 元个人物品限值")
     return {"status": "estimated", **base_info, "effective_from": RATES["effective_from"], "source_collected_on": RATES["collected_on"],
             "options": options, "pending": pending, "price_label": "公开参考费用估算 · 已知项目小计（美元）", "fuel_verified": False,
             "exchange": {"usd_cny": float(USD_CNY["rate"]), "date": USD_CNY["date"], "source": USD_CNY["source"]},
