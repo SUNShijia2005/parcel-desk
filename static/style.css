@@ -477,6 +477,19 @@ body:has(.landing.active) .site-header {
 .landing-ship .ship-box.warm { fill: #ecd9c4; }
 .landing-ship .ship-bridge { fill: #fbf6f4; }
 .landing-ship .ship-wake { fill: none; stroke: #fff; stroke-width: 1.8; }
+/* The ship crosses part of the Pacific, fading in and out at the ends, and rocks gently. */
+.ship-drift { animation: ship-drift 26s linear infinite; }
+.ship-bob { transform-box: fill-box; transform-origin: 50% 100%; animation: ship-bob 3.2s ease-in-out infinite alternate; }
+@keyframes ship-drift {
+  0% { transform: translate(-20px, 3px); opacity: 0; }
+  10% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translate(150px, -6px); opacity: 0; }
+}
+@keyframes ship-bob {
+  from { transform: rotate(-2.5deg) translateY(0.6px); }
+  to { transform: rotate(2.5deg) translateY(-0.6px); }
+}
 .landing-route-line {
   stroke: #b86979;
   stroke-width: 2.65;
@@ -541,6 +554,7 @@ body:has(.landing.active) .site-header {
 }
 @media (prefers-reduced-motion: reduce) {
   .landing-action-face { transform: none; transition: none; }
+  .ship-drift, .ship-bob { animation: none; }
   .flight-playing .landing-plane-static { display: inline; }
   .flight-playing .landing-plane-motion { display: none; }
 }
