@@ -1,0 +1,1796 @@
+{
+ "note": "Place names for recognising origins, destinations and pasted addresses. ZIP prefix ranges follow USPS 3-digit prefixes; a city's zip is one central ZIP code, offered only as a suggestion. Zone 1 follows the FedEx 2026 zone chart (eight western states).",
+ "cn_provinces": [
+  {
+   "name": "北京",
+   "full": "北京市",
+   "en": "Beijing",
+   "cities": []
+  },
+  {
+   "name": "天津",
+   "full": "天津市",
+   "en": "Tianjin",
+   "cities": []
+  },
+  {
+   "name": "上海",
+   "full": "上海市",
+   "en": "Shanghai",
+   "cities": []
+  },
+  {
+   "name": "重庆",
+   "full": "重庆市",
+   "en": "Chongqing",
+   "cities": []
+  },
+  {
+   "name": "河北",
+   "full": "河北省",
+   "en": "Hebei",
+   "cities": [
+    "石家庄",
+    "唐山",
+    "保定",
+    "廊坊",
+    "秦皇岛",
+    "邯郸",
+    "沧州"
+   ]
+  },
+  {
+   "name": "山西",
+   "full": "山西省",
+   "en": "Shanxi",
+   "cities": [
+    "太原",
+    "大同"
+   ]
+  },
+  {
+   "name": "内蒙古",
+   "full": "内蒙古自治区",
+   "en": "Inner Mongolia",
+   "cities": [
+    "呼和浩特",
+    "包头",
+    "鄂尔多斯"
+   ]
+  },
+  {
+   "name": "辽宁",
+   "full": "辽宁省",
+   "en": "Liaoning",
+   "cities": [
+    "沈阳",
+    "大连",
+    "鞍山"
+   ]
+  },
+  {
+   "name": "吉林",
+   "full": "吉林省",
+   "en": "Jilin",
+   "cities": [
+    "长春"
+   ]
+  },
+  {
+   "name": "黑龙江",
+   "full": "黑龙江省",
+   "en": "Heilongjiang",
+   "cities": [
+    "哈尔滨",
+    "大庆"
+   ]
+  },
+  {
+   "name": "江苏",
+   "full": "江苏省",
+   "en": "Jiangsu",
+   "cities": [
+    "南京",
+    "苏州",
+    "无锡",
+    "常州",
+    "南通",
+    "徐州",
+    "扬州",
+    "昆山"
+   ]
+  },
+  {
+   "name": "浙江",
+   "full": "浙江省",
+   "en": "Zhejiang",
+   "cities": [
+    "杭州",
+    "宁波",
+    "温州",
+    "绍兴",
+    "嘉兴",
+    "金华",
+    "义乌",
+    "台州",
+    "湖州"
+   ]
+  },
+  {
+   "name": "安徽",
+   "full": "安徽省",
+   "en": "Anhui",
+   "cities": [
+    "合肥",
+    "芜湖"
+   ]
+  },
+  {
+   "name": "福建",
+   "full": "福建省",
+   "en": "Fujian",
+   "cities": [
+    "福州",
+    "厦门",
+    "泉州"
+   ]
+  },
+  {
+   "name": "江西",
+   "full": "江西省",
+   "en": "Jiangxi",
+   "cities": [
+    "南昌",
+    "赣州"
+   ]
+  },
+  {
+   "name": "山东",
+   "full": "山东省",
+   "en": "Shandong",
+   "cities": [
+    "济南",
+    "青岛",
+    "烟台",
+    "潍坊",
+    "临沂"
+   ]
+  },
+  {
+   "name": "河南",
+   "full": "河南省",
+   "en": "Henan",
+   "cities": [
+    "郑州",
+    "洛阳"
+   ]
+  },
+  {
+   "name": "湖北",
+   "full": "湖北省",
+   "en": "Hubei",
+   "cities": [
+    "武汉",
+    "宜昌",
+    "襄阳"
+   ]
+  },
+  {
+   "name": "湖南",
+   "full": "湖南省",
+   "en": "Hunan",
+   "cities": [
+    "长沙",
+    "株洲"
+   ]
+  },
+  {
+   "name": "广东",
+   "full": "广东省",
+   "en": "Guangdong",
+   "cities": [
+    "广州",
+    "深圳",
+    "东莞",
+    "佛山",
+    "珠海",
+    "中山",
+    "汕头",
+    "惠州"
+   ]
+  },
+  {
+   "name": "广西",
+   "full": "广西壮族自治区",
+   "en": "Guangxi",
+   "cities": [
+    "南宁",
+    "桂林",
+    "柳州"
+   ]
+  },
+  {
+   "name": "海南",
+   "full": "海南省",
+   "en": "Hainan",
+   "cities": [
+    "海口",
+    "三亚"
+   ]
+  },
+  {
+   "name": "四川",
+   "full": "四川省",
+   "en": "Sichuan",
+   "cities": [
+    "成都",
+    "绵阳"
+   ]
+  },
+  {
+   "name": "贵州",
+   "full": "贵州省",
+   "en": "Guizhou",
+   "cities": [
+    "贵阳"
+   ]
+  },
+  {
+   "name": "云南",
+   "full": "云南省",
+   "en": "Yunnan",
+   "cities": [
+    "昆明",
+    "大理"
+   ]
+  },
+  {
+   "name": "西藏",
+   "full": "西藏自治区",
+   "en": "Tibet",
+   "cities": [
+    "拉萨"
+   ]
+  },
+  {
+   "name": "陕西",
+   "full": "陕西省",
+   "en": "Shaanxi",
+   "cities": [
+    "西安",
+    "咸阳"
+   ]
+  },
+  {
+   "name": "甘肃",
+   "full": "甘肃省",
+   "en": "Gansu",
+   "cities": [
+    "兰州"
+   ]
+  },
+  {
+   "name": "青海",
+   "full": "青海省",
+   "en": "Qinghai",
+   "cities": [
+    "西宁"
+   ]
+  },
+  {
+   "name": "宁夏",
+   "full": "宁夏回族自治区",
+   "en": "Ningxia",
+   "cities": [
+    "银川"
+   ]
+  },
+  {
+   "name": "新疆",
+   "full": "新疆维吾尔自治区",
+   "en": "Xinjiang",
+   "cities": [
+    "乌鲁木齐"
+   ]
+  }
+ ],
+ "us_states": [
+  {
+   "code": "AL",
+   "name": "Alabama",
+   "zh": [
+    "阿拉巴马"
+   ],
+   "zip_prefixes": [
+    [
+     350,
+     369
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "AK",
+   "name": "Alaska",
+   "zh": [
+    "阿拉斯加"
+   ],
+   "zip_prefixes": [
+    [
+     995,
+     999
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "AZ",
+   "name": "Arizona",
+   "zh": [
+    "亚利桑那"
+   ],
+   "zip_prefixes": [
+    [
+     850,
+     865
+    ]
+   ],
+   "zone": "1"
+  },
+  {
+   "code": "AR",
+   "name": "Arkansas",
+   "zh": [
+    "阿肯色"
+   ],
+   "zip_prefixes": [
+    [
+     716,
+     729
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "CA",
+   "name": "California",
+   "zh": [
+    "加州",
+    "加利福尼亚"
+   ],
+   "zip_prefixes": [
+    [
+     900,
+     961
+    ]
+   ],
+   "zone": "1"
+  },
+  {
+   "code": "CO",
+   "name": "Colorado",
+   "zh": [
+    "科罗拉多"
+   ],
+   "zip_prefixes": [
+    [
+     800,
+     816
+    ]
+   ],
+   "zone": "1"
+  },
+  {
+   "code": "CT",
+   "name": "Connecticut",
+   "zh": [
+    "康涅狄格"
+   ],
+   "zip_prefixes": [
+    [
+     60,
+     69
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "DE",
+   "name": "Delaware",
+   "zh": [
+    "特拉华"
+   ],
+   "zip_prefixes": [
+    [
+     197,
+     199
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "DC",
+   "name": "District of Columbia",
+   "zh": [
+    "华盛顿特区",
+    "哥伦比亚特区"
+   ],
+   "zip_prefixes": [
+    [
+     200,
+     205
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "FL",
+   "name": "Florida",
+   "zh": [
+    "佛罗里达"
+   ],
+   "zip_prefixes": [
+    [
+     320,
+     349
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "GA",
+   "name": "Georgia",
+   "zh": [
+    "佐治亚"
+   ],
+   "zip_prefixes": [
+    [
+     300,
+     319
+    ],
+    [
+     398,
+     399
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "HI",
+   "name": "Hawaii",
+   "zh": [
+    "夏威夷"
+   ],
+   "zip_prefixes": [
+    [
+     967,
+     968
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "ID",
+   "name": "Idaho",
+   "zh": [
+    "爱达荷"
+   ],
+   "zip_prefixes": [
+    [
+     832,
+     838
+    ]
+   ],
+   "zone": "1"
+  },
+  {
+   "code": "IL",
+   "name": "Illinois",
+   "zh": [
+    "伊利诺伊"
+   ],
+   "zip_prefixes": [
+    [
+     600,
+     629
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "IN",
+   "name": "Indiana",
+   "zh": [
+    "印第安纳"
+   ],
+   "zip_prefixes": [
+    [
+     460,
+     479
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "IA",
+   "name": "Iowa",
+   "zh": [
+    "艾奥瓦",
+    "爱荷华"
+   ],
+   "zip_prefixes": [
+    [
+     500,
+     528
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "KS",
+   "name": "Kansas",
+   "zh": [
+    "堪萨斯"
+   ],
+   "zip_prefixes": [
+    [
+     660,
+     679
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "KY",
+   "name": "Kentucky",
+   "zh": [
+    "肯塔基"
+   ],
+   "zip_prefixes": [
+    [
+     400,
+     427
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "LA",
+   "name": "Louisiana",
+   "zh": [
+    "路易斯安那"
+   ],
+   "zip_prefixes": [
+    [
+     700,
+     714
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "ME",
+   "name": "Maine",
+   "zh": [
+    "缅因"
+   ],
+   "zip_prefixes": [
+    [
+     39,
+     49
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "MD",
+   "name": "Maryland",
+   "zh": [
+    "马里兰"
+   ],
+   "zip_prefixes": [
+    [
+     206,
+     219
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "MA",
+   "name": "Massachusetts",
+   "zh": [
+    "麻省",
+    "马萨诸塞"
+   ],
+   "zip_prefixes": [
+    [
+     10,
+     27
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "MI",
+   "name": "Michigan",
+   "zh": [
+    "密歇根"
+   ],
+   "zip_prefixes": [
+    [
+     480,
+     499
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "MN",
+   "name": "Minnesota",
+   "zh": [
+    "明尼苏达"
+   ],
+   "zip_prefixes": [
+    [
+     550,
+     567
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "MS",
+   "name": "Mississippi",
+   "zh": [
+    "密西西比"
+   ],
+   "zip_prefixes": [
+    [
+     386,
+     397
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "MO",
+   "name": "Missouri",
+   "zh": [
+    "密苏里"
+   ],
+   "zip_prefixes": [
+    [
+     630,
+     658
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "MT",
+   "name": "Montana",
+   "zh": [
+    "蒙大拿"
+   ],
+   "zip_prefixes": [
+    [
+     590,
+     599
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "NE",
+   "name": "Nebraska",
+   "zh": [
+    "内布拉斯加"
+   ],
+   "zip_prefixes": [
+    [
+     680,
+     693
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "NV",
+   "name": "Nevada",
+   "zh": [
+    "内华达"
+   ],
+   "zip_prefixes": [
+    [
+     889,
+     898
+    ]
+   ],
+   "zone": "1"
+  },
+  {
+   "code": "NH",
+   "name": "New Hampshire",
+   "zh": [
+    "新罕布什尔"
+   ],
+   "zip_prefixes": [
+    [
+     30,
+     38
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "NJ",
+   "name": "New Jersey",
+   "zh": [
+    "新泽西"
+   ],
+   "zip_prefixes": [
+    [
+     70,
+     89
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "NM",
+   "name": "New Mexico",
+   "zh": [
+    "新墨西哥"
+   ],
+   "zip_prefixes": [
+    [
+     870,
+     884
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "NY",
+   "name": "New York",
+   "zh": [
+    "纽约州"
+   ],
+   "zip_prefixes": [
+    [
+     100,
+     149
+    ],
+    [
+     5,
+     5
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "NC",
+   "name": "North Carolina",
+   "zh": [
+    "北卡罗来纳",
+    "北卡"
+   ],
+   "zip_prefixes": [
+    [
+     270,
+     289
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "ND",
+   "name": "North Dakota",
+   "zh": [
+    "北达科他"
+   ],
+   "zip_prefixes": [
+    [
+     580,
+     588
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "OH",
+   "name": "Ohio",
+   "zh": [
+    "俄亥俄"
+   ],
+   "zip_prefixes": [
+    [
+     430,
+     459
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "OK",
+   "name": "Oklahoma",
+   "zh": [
+    "俄克拉何马",
+    "俄克拉荷马"
+   ],
+   "zip_prefixes": [
+    [
+     730,
+     749
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "OR",
+   "name": "Oregon",
+   "zh": [
+    "俄勒冈"
+   ],
+   "zip_prefixes": [
+    [
+     970,
+     979
+    ]
+   ],
+   "zone": "1"
+  },
+  {
+   "code": "PA",
+   "name": "Pennsylvania",
+   "zh": [
+    "宾州",
+    "宾夕法尼亚"
+   ],
+   "zip_prefixes": [
+    [
+     150,
+     196
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "RI",
+   "name": "Rhode Island",
+   "zh": [
+    "罗得岛",
+    "罗德岛"
+   ],
+   "zip_prefixes": [
+    [
+     28,
+     29
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "SC",
+   "name": "South Carolina",
+   "zh": [
+    "南卡罗来纳",
+    "南卡"
+   ],
+   "zip_prefixes": [
+    [
+     290,
+     299
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "SD",
+   "name": "South Dakota",
+   "zh": [
+    "南达科他"
+   ],
+   "zip_prefixes": [
+    [
+     570,
+     577
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "TN",
+   "name": "Tennessee",
+   "zh": [
+    "田纳西"
+   ],
+   "zip_prefixes": [
+    [
+     370,
+     385
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "TX",
+   "name": "Texas",
+   "zh": [
+    "德州",
+    "得克萨斯",
+    "德克萨斯"
+   ],
+   "zip_prefixes": [
+    [
+     750,
+     799
+    ],
+    [
+     885,
+     885
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "UT",
+   "name": "Utah",
+   "zh": [
+    "犹他"
+   ],
+   "zip_prefixes": [
+    [
+     840,
+     847
+    ]
+   ],
+   "zone": "1"
+  },
+  {
+   "code": "VT",
+   "name": "Vermont",
+   "zh": [
+    "佛蒙特"
+   ],
+   "zip_prefixes": [
+    [
+     50,
+     59
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "VA",
+   "name": "Virginia",
+   "zh": [
+    "弗吉尼亚"
+   ],
+   "zip_prefixes": [
+    [
+     220,
+     246
+    ],
+    [
+     201,
+     201
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "WA",
+   "name": "Washington",
+   "zh": [
+    "华盛顿州"
+   ],
+   "zip_prefixes": [
+    [
+     980,
+     994
+    ]
+   ],
+   "zone": "1"
+  },
+  {
+   "code": "WV",
+   "name": "West Virginia",
+   "zh": [
+    "西弗吉尼亚"
+   ],
+   "zip_prefixes": [
+    [
+     247,
+     268
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "WI",
+   "name": "Wisconsin",
+   "zh": [
+    "威斯康星"
+   ],
+   "zip_prefixes": [
+    [
+     530,
+     549
+    ]
+   ],
+   "zone": "2"
+  },
+  {
+   "code": "WY",
+   "name": "Wyoming",
+   "zh": [
+    "怀俄明"
+   ],
+   "zip_prefixes": [
+    [
+     820,
+     831
+    ]
+   ],
+   "zone": "2"
+  }
+ ],
+ "us_cities": [
+  {
+   "name": "New York",
+   "aliases": [
+    "纽约",
+    "纽约市",
+    "NYC",
+    "Manhattan",
+    "曼哈顿"
+   ],
+   "state": "NY",
+   "zip": "10001"
+  },
+  {
+   "name": "Brooklyn",
+   "aliases": [
+    "布鲁克林"
+   ],
+   "state": "NY",
+   "zip": "11201"
+  },
+  {
+   "name": "Queens",
+   "aliases": [
+    "皇后区"
+   ],
+   "state": "NY",
+   "zip": "11101"
+  },
+  {
+   "name": "Flushing",
+   "aliases": [
+    "法拉盛"
+   ],
+   "state": "NY",
+   "zip": "11354"
+  },
+  {
+   "name": "Bronx",
+   "aliases": [
+    "布朗克斯"
+   ],
+   "state": "NY",
+   "zip": "10451"
+  },
+  {
+   "name": "Staten Island",
+   "aliases": [
+    "史泰登岛"
+   ],
+   "state": "NY",
+   "zip": "10301"
+  },
+  {
+   "name": "Long Island City",
+   "aliases": [
+    "长岛市"
+   ],
+   "state": "NY",
+   "zip": "11101"
+  },
+  {
+   "name": "Buffalo",
+   "aliases": [
+    "布法罗"
+   ],
+   "state": "NY",
+   "zip": "14202"
+  },
+  {
+   "name": "Rochester",
+   "aliases": [
+    "罗切斯特"
+   ],
+   "state": "NY",
+   "zip": "14604"
+  },
+  {
+   "name": "Albany",
+   "aliases": [
+    "奥尔巴尼"
+   ],
+   "state": "NY",
+   "zip": "12207"
+  },
+  {
+   "name": "Ithaca",
+   "aliases": [
+    "伊萨卡"
+   ],
+   "state": "NY",
+   "zip": "14850"
+  },
+  {
+   "name": "Syracuse",
+   "aliases": [
+    "雪城"
+   ],
+   "state": "NY",
+   "zip": "13202"
+  },
+  {
+   "name": "Los Angeles",
+   "aliases": [
+    "洛杉矶",
+    "LA"
+   ],
+   "state": "CA",
+   "zip": "90012"
+  },
+  {
+   "name": "San Francisco",
+   "aliases": [
+    "旧金山",
+    "三藩市",
+    "SF"
+   ],
+   "state": "CA",
+   "zip": "94102"
+  },
+  {
+   "name": "San Diego",
+   "aliases": [
+    "圣地亚哥"
+   ],
+   "state": "CA",
+   "zip": "92101"
+  },
+  {
+   "name": "San Jose",
+   "aliases": [
+    "圣何塞"
+   ],
+   "state": "CA",
+   "zip": "95113"
+  },
+  {
+   "name": "Oakland",
+   "aliases": [
+    "奥克兰"
+   ],
+   "state": "CA",
+   "zip": "94612"
+  },
+  {
+   "name": "Berkeley",
+   "aliases": [
+    "伯克利"
+   ],
+   "state": "CA",
+   "zip": "94704"
+  },
+  {
+   "name": "Palo Alto",
+   "aliases": [
+    "帕洛阿尔托"
+   ],
+   "state": "CA",
+   "zip": "94301"
+  },
+  {
+   "name": "Mountain View",
+   "aliases": [
+    "山景城"
+   ],
+   "state": "CA",
+   "zip": "94041"
+  },
+  {
+   "name": "Sunnyvale",
+   "aliases": [
+    "森尼韦尔"
+   ],
+   "state": "CA",
+   "zip": "94086"
+  },
+  {
+   "name": "Cupertino",
+   "aliases": [
+    "库比蒂诺"
+   ],
+   "state": "CA",
+   "zip": "95014"
+  },
+  {
+   "name": "Santa Clara",
+   "aliases": [
+    "圣克拉拉"
+   ],
+   "state": "CA",
+   "zip": "95050"
+  },
+  {
+   "name": "Fremont",
+   "aliases": [
+    "弗里蒙特"
+   ],
+   "state": "CA",
+   "zip": "94538"
+  },
+  {
+   "name": "Irvine",
+   "aliases": [
+    "尔湾"
+   ],
+   "state": "CA",
+   "zip": "92614"
+  },
+  {
+   "name": "Pasadena",
+   "aliases": [
+    "帕萨迪纳"
+   ],
+   "state": "CA",
+   "zip": "91101"
+  },
+  {
+   "name": "Arcadia",
+   "aliases": [
+    "阿凯迪亚"
+   ],
+   "state": "CA",
+   "zip": "91006"
+  },
+  {
+   "name": "Alhambra",
+   "aliases": [
+    "阿罕布拉"
+   ],
+   "state": "CA",
+   "zip": "91801"
+  },
+  {
+   "name": "Long Beach",
+   "aliases": [
+    "长滩"
+   ],
+   "state": "CA",
+   "zip": "90802"
+  },
+  {
+   "name": "Santa Monica",
+   "aliases": [
+    "圣莫尼卡"
+   ],
+   "state": "CA",
+   "zip": "90401"
+  },
+  {
+   "name": "Torrance",
+   "aliases": [
+    "托伦斯"
+   ],
+   "state": "CA",
+   "zip": "90503"
+  },
+  {
+   "name": "Anaheim",
+   "aliases": [
+    "阿纳海姆"
+   ],
+   "state": "CA",
+   "zip": "92805"
+  },
+  {
+   "name": "Riverside",
+   "aliases": [
+    "河滨"
+   ],
+   "state": "CA",
+   "zip": "92501"
+  },
+  {
+   "name": "Sacramento",
+   "aliases": [
+    "萨克拉门托"
+   ],
+   "state": "CA",
+   "zip": "95814"
+  },
+  {
+   "name": "Fresno",
+   "aliases": [
+    "弗雷斯诺"
+   ],
+   "state": "CA",
+   "zip": "93721"
+  },
+  {
+   "name": "Seattle",
+   "aliases": [
+    "西雅图"
+   ],
+   "state": "WA",
+   "zip": "98101"
+  },
+  {
+   "name": "Bellevue",
+   "aliases": [
+    "贝尔维尤"
+   ],
+   "state": "WA",
+   "zip": "98004"
+  },
+  {
+   "name": "Redmond",
+   "aliases": [
+    "雷德蒙德"
+   ],
+   "state": "WA",
+   "zip": "98052"
+  },
+  {
+   "name": "Spokane",
+   "aliases": [
+    "斯波坎"
+   ],
+   "state": "WA",
+   "zip": "99201"
+  },
+  {
+   "name": "Portland",
+   "aliases": [
+    "波特兰"
+   ],
+   "state": "OR",
+   "zip": "97204"
+  },
+  {
+   "name": "Las Vegas",
+   "aliases": [
+    "拉斯维加斯"
+   ],
+   "state": "NV",
+   "zip": "89101"
+  },
+  {
+   "name": "Reno",
+   "aliases": [
+    "里诺"
+   ],
+   "state": "NV",
+   "zip": "89501"
+  },
+  {
+   "name": "Phoenix",
+   "aliases": [
+    "凤凰城"
+   ],
+   "state": "AZ",
+   "zip": "85004"
+  },
+  {
+   "name": "Tucson",
+   "aliases": [
+    "图森"
+   ],
+   "state": "AZ",
+   "zip": "85701"
+  },
+  {
+   "name": "Denver",
+   "aliases": [
+    "丹佛"
+   ],
+   "state": "CO",
+   "zip": "80202"
+  },
+  {
+   "name": "Salt Lake City",
+   "aliases": [
+    "盐湖城"
+   ],
+   "state": "UT",
+   "zip": "84101"
+  },
+  {
+   "name": "Boise",
+   "aliases": [
+    "博伊西"
+   ],
+   "state": "ID",
+   "zip": "83702"
+  },
+  {
+   "name": "Chicago",
+   "aliases": [
+    "芝加哥"
+   ],
+   "state": "IL",
+   "zip": "60601"
+  },
+  {
+   "name": "Boston",
+   "aliases": [
+    "波士顿"
+   ],
+   "state": "MA",
+   "zip": "02108"
+  },
+  {
+   "name": "Cambridge",
+   "aliases": [
+    "剑桥"
+   ],
+   "state": "MA",
+   "zip": "02139"
+  },
+  {
+   "name": "Houston",
+   "aliases": [
+    "休斯顿",
+    "休斯敦"
+   ],
+   "state": "TX",
+   "zip": "77002"
+  },
+  {
+   "name": "Dallas",
+   "aliases": [
+    "达拉斯"
+   ],
+   "state": "TX",
+   "zip": "75201"
+  },
+  {
+   "name": "Austin",
+   "aliases": [
+    "奥斯汀"
+   ],
+   "state": "TX",
+   "zip": "78701"
+  },
+  {
+   "name": "San Antonio",
+   "aliases": [
+    "圣安东尼奥"
+   ],
+   "state": "TX",
+   "zip": "78205"
+  },
+  {
+   "name": "Fort Worth",
+   "aliases": [
+    "沃斯堡"
+   ],
+   "state": "TX",
+   "zip": "76102"
+  },
+  {
+   "name": "El Paso",
+   "aliases": [
+    "埃尔帕索"
+   ],
+   "state": "TX",
+   "zip": "79901"
+  },
+  {
+   "name": "Miami",
+   "aliases": [
+    "迈阿密"
+   ],
+   "state": "FL",
+   "zip": "33131"
+  },
+  {
+   "name": "Orlando",
+   "aliases": [
+    "奥兰多"
+   ],
+   "state": "FL",
+   "zip": "32801"
+  },
+  {
+   "name": "Tampa",
+   "aliases": [
+    "坦帕"
+   ],
+   "state": "FL",
+   "zip": "33602"
+  },
+  {
+   "name": "Atlanta",
+   "aliases": [
+    "亚特兰大"
+   ],
+   "state": "GA",
+   "zip": "30303"
+  },
+  {
+   "name": "Philadelphia",
+   "aliases": [
+    "费城"
+   ],
+   "state": "PA",
+   "zip": "19103"
+  },
+  {
+   "name": "Pittsburgh",
+   "aliases": [
+    "匹兹堡"
+   ],
+   "state": "PA",
+   "zip": "15222"
+  },
+  {
+   "name": "Washington",
+   "aliases": [
+    "华盛顿",
+    "华盛顿特区"
+   ],
+   "state": "DC",
+   "zip": "20001"
+  },
+  {
+   "name": "Baltimore",
+   "aliases": [
+    "巴尔的摩"
+   ],
+   "state": "MD",
+   "zip": "21202"
+  },
+  {
+   "name": "Richmond",
+   "aliases": [
+    "里士满"
+   ],
+   "state": "VA",
+   "zip": "23219"
+  },
+  {
+   "name": "Charlotte",
+   "aliases": [
+    "夏洛特"
+   ],
+   "state": "NC",
+   "zip": "28202"
+  },
+  {
+   "name": "Raleigh",
+   "aliases": [
+    "罗利"
+   ],
+   "state": "NC",
+   "zip": "27601"
+  },
+  {
+   "name": "Durham",
+   "aliases": [
+    "达勒姆"
+   ],
+   "state": "NC",
+   "zip": "27701"
+  },
+  {
+   "name": "Nashville",
+   "aliases": [
+    "纳什维尔"
+   ],
+   "state": "TN",
+   "zip": "37203"
+  },
+  {
+   "name": "Memphis",
+   "aliases": [
+    "孟菲斯"
+   ],
+   "state": "TN",
+   "zip": "38103"
+  },
+  {
+   "name": "Detroit",
+   "aliases": [
+    "底特律"
+   ],
+   "state": "MI",
+   "zip": "48226"
+  },
+  {
+   "name": "Ann Arbor",
+   "aliases": [
+    "安娜堡"
+   ],
+   "state": "MI",
+   "zip": "48104"
+  },
+  {
+   "name": "Minneapolis",
+   "aliases": [
+    "明尼阿波利斯"
+   ],
+   "state": "MN",
+   "zip": "55401"
+  },
+  {
+   "name": "Columbus",
+   "aliases": [
+    "哥伦布"
+   ],
+   "state": "OH",
+   "zip": "43215"
+  },
+  {
+   "name": "Cleveland",
+   "aliases": [
+    "克利夫兰"
+   ],
+   "state": "OH",
+   "zip": "44114"
+  },
+  {
+   "name": "Cincinnati",
+   "aliases": [
+    "辛辛那提"
+   ],
+   "state": "OH",
+   "zip": "45202"
+  },
+  {
+   "name": "Indianapolis",
+   "aliases": [
+    "印第安纳波利斯"
+   ],
+   "state": "IN",
+   "zip": "46204"
+  },
+  {
+   "name": "Milwaukee",
+   "aliases": [
+    "密尔沃基"
+   ],
+   "state": "WI",
+   "zip": "53202"
+  },
+  {
+   "name": "Madison",
+   "aliases": [
+    "麦迪逊"
+   ],
+   "state": "WI",
+   "zip": "53703"
+  },
+  {
+   "name": "St. Louis",
+   "aliases": [
+    "圣路易斯"
+   ],
+   "state": "MO",
+   "zip": "63101"
+  },
+  {
+   "name": "Kansas City",
+   "aliases": [
+    "堪萨斯城"
+   ],
+   "state": "MO",
+   "zip": "64106"
+  },
+  {
+   "name": "New Orleans",
+   "aliases": [
+    "新奥尔良"
+   ],
+   "state": "LA",
+   "zip": "70112"
+  },
+  {
+   "name": "Oklahoma City",
+   "aliases": [
+    "俄克拉何马城"
+   ],
+   "state": "OK",
+   "zip": "73102"
+  },
+  {
+   "name": "Omaha",
+   "aliases": [
+    "奥马哈"
+   ],
+   "state": "NE",
+   "zip": "68102"
+  },
+  {
+   "name": "Albuquerque",
+   "aliases": [
+    "阿尔伯克基"
+   ],
+   "state": "NM",
+   "zip": "87102"
+  },
+  {
+   "name": "Louisville",
+   "aliases": [
+    "路易斯维尔"
+   ],
+   "state": "KY",
+   "zip": "40202"
+  },
+  {
+   "name": "Honolulu",
+   "aliases": [
+    "檀香山",
+    "火奴鲁鲁"
+   ],
+   "state": "HI",
+   "zip": "96813"
+  },
+  {
+   "name": "Anchorage",
+   "aliases": [
+    "安克雷奇"
+   ],
+   "state": "AK",
+   "zip": "99501"
+  },
+  {
+   "name": "Jersey City",
+   "aliases": [
+    "泽西城"
+   ],
+   "state": "NJ",
+   "zip": "07302"
+  },
+  {
+   "name": "Newark",
+   "aliases": [
+    "纽瓦克"
+   ],
+   "state": "NJ",
+   "zip": "07102"
+  },
+  {
+   "name": "Princeton",
+   "aliases": [
+    "普林斯顿"
+   ],
+   "state": "NJ",
+   "zip": "08540"
+  },
+  {
+   "name": "New Haven",
+   "aliases": [
+    "纽黑文"
+   ],
+   "state": "CT",
+   "zip": "06510"
+  },
+  {
+   "name": "Providence",
+   "aliases": [
+    "普罗维登斯"
+   ],
+   "state": "RI",
+   "zip": "02903"
+  }
+ ]
+}

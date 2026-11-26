@@ -16,6 +16,8 @@ load_local_config(CONFIG_PATH)
 
 from parcel.domain import quote,document_check,document_html,summary_html,select_service,task_progress,billable_weight,ValidationError,RATES
 from parcel.assistant import chat,update
+from parcel.address import parse as parse_address
+from parcel.regions import public_data as region_data,resolve_destination
 from parcel.knowledge import retrieve,DOCS
 from parcel.storage import Store,TaskNotFound
 from parcel.tracking import track,SAMPLE,configured as tracking_configured
@@ -28,6 +30,7 @@ PAGES={"/","/shipping","/tracking","/documents","/checklist","/help","/project"}
 STATIC={"/app.js":"app.js","/drafts.js":"drafts.js","/style.css":"style.css","/dm-sans.ttf":"dm-sans.ttf",
         "/world-land.svg":"world-land.svg","/france-land.svg":"france-land.svg","/pacific-globe.svg":"pacific-globe.svg"}
 HELP=json.loads((ROOT/"data/parcel/help.json").read_text())
+REGIONS=region_data()
 CSV_TEMPLATES={"invoice":"description,quantity,unit_price,hs_code\nCotton T-shirt,2,25,\n",
                "packing":"description,quantity\nCotton T-shirt,2\n"}
 
@@ -118,6 +121,7 @@ class Handler(BaseHTTPRequestHandler):
             if path=="/api/track/sample": return self.send(track(SAMPLE))
             if path=="/api/task": return self.send(public_task(STORE.get(params.get("id",[""])[0])))
             if path=="/api/help": return self.send(HELP)
+            if path=="/api/regions": return self.send(REGIONS)
             if path=="/api/sources": return self.send({"documents":DOCS,"rates_metadata":{k:v for k,v in RATES.items() if k!="services"}})
             if path=="/api/evaluation":
                 p=ROOT/"results/evaluation.json"; comparison=ROOT/"results/model_comparison/summary.json"
@@ -169,6 +173,14 @@ class Handler(BaseHTTPRequestHandler):
                 result=billable_weight(body.get("weight_kg"),body.get("length_cm"),body.get("width_cm"),body.get("height_cm"))
                 result.pop("volumetric_exact")
                 return self.send(result)
+            if path=="/api/parse-address":
+                kind=body.get("kind")
+                if kind not in {"cn","us"}: raise ValidationError("地址类型应为 cn 或 us。")
+                return self.send(parse_address(body.get("text"),kind))
+            if path=="/api/destination":
+                values=[body.get(k) for k in ["city","state","zip"]]
+                if any(v is not None and (not isinstance(v,str) or len(v)>200) for v in values): raise ValidationError("目的地格式无效。")
+                return self.send(resolve_destination(*values))
             if path not in {"/api/task","/api/chat","/api/quote","/api/documents/check","/api/track","/api/import","/api/select"}: return self.send({"error":"Not found"},404)
             with LOCK:
                 task=STORE.get(body.get("id",""))

@@ -171,12 +171,12 @@
           "id": "measure",
           "q_zh": "重量要算上箱子吗？尺寸怎么量？",
           "q_en": "Does the weight include the box? How do I measure?",
-          "a_zh": "要。重量填装好以后整个包裹的重量，包括箱子和填充物。尺寸量外箱的长、宽、高，单位用厘米。",
-          "a_en": "Yes. Enter the weight of the whole packed parcel, including the box and padding. Measure the outer box's length, width and height in centimetres.",
-          "example_zh": "箱子鼓起来时，按最鼓的地方量；尺寸会影响体积重。",
-          "example_en": "If the box bulges, measure at the widest point; size affects the volumetric weight.",
-          "keywords_zh": "称重 测量 量尺寸 外箱",
-          "keywords_en": "weigh measure box dimensions",
+          "a_zh": "要。重量填装好以后整个包裹的重量，包括箱子和填充物。尺寸量外箱的长、宽、高。单位可以切换成 lb 和 in，系统会自动换算；也可以点“文件袋、小箱、中箱、大箱”先填一个常用尺寸再改。",
+          "a_en": "Yes. Enter the weight of the whole packed parcel, including the box and padding, and the outer box's length, width and height. You can switch to lb and in and the form converts them, or pick a common size (mailer bag, small, medium, large box) and adjust it.",
+          "example_zh": "箱子鼓起来时，按最鼓的地方量；填好后表单下方会直接显示预计计费重量。",
+          "example_en": "If the box bulges, measure at the widest point; the estimated billable weight appears under the form.",
+          "keywords_zh": "称重 测量 量尺寸 外箱 磅 英寸 单位 常用尺寸",
+          "keywords_en": "weigh measure box dimensions pounds inches units sizes",
           "sources": [
             "weight"
           ]
@@ -185,8 +185,8 @@
           "id": "origin",
           "q_zh": "起运地怎么填？",
           "q_en": "How do I enter the origin?",
-          "a_zh": "填寄出地所在的省份或城市，中文或英文都可以，比如“上海”“浙江”“Hangzhou”。从广东、福建寄出时，本工具的参考价表不适用，会提示人工确认。",
-          "a_en": "Enter the province or city you ship from, in Chinese or English, such as Shanghai, Zhejiang or Hangzhou. Shipments from Guangdong or Fujian are outside this tool's reference table and are marked for review.",
+          "a_zh": "填寄出地所在的省份或城市，中文或英文都可以，比如“上海”“浙江”“杭州”“Hangzhou”，输入时会有下拉提示，填好后下方显示认出的省份。从广东、福建寄出时，本工具的参考价表不适用，会直接提示。也可以点“粘贴整段寄件地址”，把淘宝等处复制的地址粘进来自动识别。",
+          "a_en": "Enter the province or city you ship from, in Chinese or English, such as Shanghai, Zhejiang or Hangzhou; suggestions appear as you type and the recognised province is shown below. Shipments from Guangdong or Fujian are outside this tool's reference table and are flagged straight away. You can also paste a full sender address and let the form recognise it.",
           "keywords_zh": "起运地 省份 城市 寄出地",
           "keywords_en": "origin province city",
           "sources": [
@@ -195,14 +195,14 @@
         },
         {
           "id": "zip",
-          "q_zh": "不知道收件邮编怎么办？邮编和城市对不上怎么办？",
-          "q_en": "What if I do not know the ZIP code, or it does not match the city?",
-          "a_zh": "向收件人要，或者用美国邮政（USPS）官网按地址查询。邮编需要 5 位数字，也可以带 4 位扩展码。本工具会检查州、城市和邮编是否一致，对不上时会提示你核对。",
-          "a_en": "Ask the recipient, or look it up by address on the USPS website. Use a 5-digit ZIP code, optionally with the 4-digit extension. The tool checks that the state, city and ZIP code agree and asks you to check them if they do not.",
-          "example_zh": "90001 是洛杉矶的邮编；如果城市写洛杉矶、邮编却写 10001（纽约），就会提示不一致。",
-          "example_en": "90001 is a Los Angeles ZIP code; Los Angeles with 10001 (New York) is flagged as a mismatch.",
-          "keywords_zh": "邮编 ZIP 城市 州",
-          "keywords_en": "zip code city state",
+          "q_zh": "不知道收件邮编能估算吗？邮编和城市对不上怎么办？",
+          "q_en": "Can I estimate without a ZIP code? What if it does not match the city?",
+          "a_zh": "能。“寄到哪里”只要填城市或州（中文、英文都行，比如“洛杉矶”“加州”“TX”），就能先按分区比价；邮编可以以后再补。补邮编是为了确认偏远地区费和住宅费。常见城市会给一个常见邮编，只用来估算，寄件前请向收件人要或用 USPS 按地址查准。邮编和州、城市对不上时，表单会直接标出来，点“以邮编为准”就能改好。",
+          "a_en": "Yes. Under Ship to, a city or state is enough (e.g. Los Angeles, California, TX) to compare rates by zone; add the ZIP code later. The ZIP code confirms remote-area and residential charges. For common cities you get a typical ZIP code for estimating only; before shipping, ask the recipient or look it up by address on USPS. If the ZIP code disagrees with the state or city, the form marks it and \"Use the ZIP code\" fixes it.",
+          "example_zh": "只写“西雅图”：按华盛顿州算 1 区；写了洛杉矶却填 10001（纽约），会提示不一致。",
+          "example_en": "Just \"Seattle\" is estimated as zone 1 (Washington); Los Angeles with 10001 (New York) is flagged as a mismatch.",
+          "keywords_zh": "邮编 ZIP 城市 州 不知道邮编 估算 分区",
+          "keywords_en": "zip code city state unknown estimate zone",
           "sources": [
             "us-zone"
           ],
@@ -219,8 +219,8 @@
           "id": "residential",
           "q_zh": "住宅地址和公司地址有什么区别？",
           "q_en": "Does a home address cost more than a business address?",
-          "a_zh": "可能会。寄到美国住宅，非重货每票有 24 元住宅派送费；如果这个地址已经收偏远地区费，就不再另收住宅费。在“更多寄件信息”里选“住宅地址？”，不确定就选“不确定”，费用会列为待确认。",
-          "a_en": "It can. Non-freight delivery to a US home adds a CNY 24 residential fee, which is not added when the address already has a remote-area fee. Set \"Residential address?\" under More shipment details; choose Unsure if you do not know and it stays pending.",
+          "a_zh": "可能会。寄到美国住宅，非重货每票有 24 元住宅派送费；如果这个地址已经收偏远地区费，就不再另收住宅费。在“更多选项”里选“住宅地址？”，不确定就选“不确定”，费用会列为待确认。",
+          "a_en": "It can. Non-freight delivery to a US home adds a CNY 24 residential fee, which is not added when the address already has a remote-area fee. Set \"Residential address?\" under More options; choose Unsure if you do not know and it stays pending.",
           "keywords_zh": "住宅 公司 地址 住宅费",
           "keywords_en": "residential home business address",
           "sources": [
@@ -759,14 +759,38 @@
           "a_zh": "四步：在“寄件”页填包裹信息并比较运费；选一个参考服务方案；在“寄件文件”页填发票和装箱单，点“保存并检查”；最后查看准备清单，打印或存成 PDF。页面顶部的进度条会显示你在哪一步。",
           "a_en": "Four steps: enter the parcel on the Shipping page and compare rates; choose a reference service; fill in the invoice and packing list on the Documents page and click Save and check; then view and print the checklist. The progress bar shows where you are.",
           "details_zh": [
-            "想先看看效果，可以点页面底部的“体验寄件示例”，会新建一票虚构的 10 kg 上海寄洛杉矶示例。"
+            "想先看看效果，可以点页面底部的“体验寄件示例”，会新建一票虚构的 10 kg 上海寄洛杉矶示例。",
+            "不知道邮编也能先走完前两步：填城市或州就能比价，之后在寄件文件页粘贴完整收件地址，邮编会一起带回运费页。"
           ],
           "details_en": [
-            "To try it first, click Sample shipment at the bottom of the page to create a fictional 10 kg Shanghai to Los Angeles example."
+            "To try it first, click Sample shipment at the bottom of the page to create a fictional 10 kg Shanghai to Los Angeles example.",
+            "You can finish the first two steps without a ZIP code: a city or state is enough to compare rates. Later, paste the full recipient address on the Documents page and the ZIP code can be carried back to the rate form."
           ],
           "keywords_zh": "步骤 流程 怎么用 开始",
           "keywords_en": "steps process how to start",
           "sources": []
+        },
+        {
+          "id": "paste",
+          "q_zh": "能把淘宝、微信里的地址直接粘贴进来吗？",
+          "q_en": "Can I paste an address copied from Taobao or a chat?",
+          "a_zh": "能。寄件页和寄件文件页都有“粘贴整段地址识别”：把整段地址粘进去，点“识别并填入”，会自动拆出姓名、电话、省市区和详细地址（美国地址拆出街道、城市、州和邮编），并同时填到运费和发票里。识别只在本机按规则进行，不会发到外部网站；填好后请再看一眼。",
+          "a_en": "Yes. Both the Shipping and Documents pages have \"Paste a full address\": paste it and click Recognise to split out the name, phone, province, city, district and street (for US addresses: street, city, state and ZIP code). The details are filled into both the rate form and the invoice. Recognition runs locally with rules and nothing is sent to other websites; check the result afterwards.",
+          "example_zh": "“张三，13800000000，浙江省杭州市西湖区文三路 123 号”会填成：姓名 张三、电话 13800000000、起运地 浙江 杭州。",
+          "example_en": "\"Zhang San, 13800000000, 123 Wensan Rd, Xihu, Hangzhou, Zhejiang\" fills in the name, phone and origin Zhejiang · Hangzhou.",
+          "details_zh": [
+            "没写邮编的美国地址会提示该城市的常见邮编，只用于估算。",
+            "商业发票上的寄件地址最好用英文或拼音，识别后可以直接改。"
+          ],
+          "details_en": [
+            "US addresses without a ZIP code get the city's common ZIP code, for estimating only.",
+            "Use English or pinyin for the sender address on the commercial invoice; edit it after recognising."
+          ],
+          "keywords_zh": "粘贴 地址 识别 淘宝 微信 自动 收货地址",
+          "keywords_en": "paste address recognise taobao auto fill",
+          "sources": [
+            "invoice"
+          ]
         },
         {
           "id": "not-booking",

@@ -174,7 +174,7 @@ class StaleDestinationTests(unittest.TestCase):
         self.assertEqual(t["fields"]["destination_state"], "CA")
         message = destination_conflict("10027", "CA", "Los Angeles")
         self.assertIn("10027", message)
-        self.assertIn("更多寄件信息", message)
+        self.assertIn("寄到哪里", message)
 
 
 if __name__ == "__main__":

@@ -110,7 +110,8 @@ class ConversationCorrectnessTests(unittest.TestCase):
         self.assertEqual(result["intent"], "update")
         self.assertEqual(self.task["fields"]["weight_kg"], 10)
         self.assertEqual(self.task["quote"]["status"], "needs_input")
-        self.assertIn("destination_zip", self.task["quote"]["missing"])
+        self.assertNotIn("destination", self.task["quote"]["missing"])
+        self.assertIn("length_cm", self.task["quote"]["missing"])
 
     def test_missing_zip_followup_is_supported(self):
         self.task["fields"]["destination_zip"] = None
@@ -134,7 +135,10 @@ class ConversationCorrectnessTests(unittest.TestCase):
         self.assertEqual(self.task["fields"]["destination_city"], "New York")
         self.assertEqual(self.task["fields"]["destination_state"], "NY")
         self.assertIsNone(self.task["fields"]["destination_zip"])
-        self.assertEqual(self.task["quote"]["status"], "needs_input")
+        # Without a ZIP the estimate uses the state's zone and keeps the ZIP pending.
+        self.assertEqual(self.task["quote"]["status"], "estimated")
+        self.assertEqual(self.task["quote"]["zone"], "2")
+        self.assertTrue(any("收件邮编" in item for item in self.task["quote"]["pending"]))
 
     def test_full_form_patch_with_old_zip_is_cleared(self):
         update(self.task, {**shipment(), "destination_city": "New York", "destination_state": "NY"})

@@ -22,7 +22,7 @@ const progressSteps = {
   documents:['寄件文件','Documents','documents'], summary:['准备清单','Checklist','summary']
 };
 const tr = (zh, en) => language === 'en' ? en : zh;
-const fieldLabels = {origin_province:'起运省市', destination_country:'目的地国家', destination_city:'目的地城市', destination_state:'州代码', destination_zip:'邮编', goods:'货品', weight_kg:'实际重量', length_cm:'长度', width_cm:'宽度', height_cm:'高度', budget_cny:'预算', deadline:'期望送达', residential:'住宅属性', oda_tier:'偏远地区档位', fuel_percent:'燃油比例', items:'货品明细', sender_name:'寄件人姓名', sender_address:'寄件人地址', sender_phone:'寄件人电话', recipient_name:'收件人姓名', recipient_address:'收件人地址', recipient_phone:'收件人电话', currency:'币种', country_of_origin:'原产地', invoice_total:'发票合计'};
+const fieldLabels = {origin_province:'起运省市', destination_country:'目的地国家', destination_city:'目的地城市', destination_state:'州代码', destination_zip:'邮编', goods:'货品', weight_kg:'实际重量', length_cm:'长度', width_cm:'宽度', height_cm:'高度', budget_cny:'预算', deadline:'期望送达', residential:'住宅属性', oda_tier:'偏远地区档位', fuel_percent:'燃油比例', items:'货品明细', sender_name:'寄件人姓名', sender_address:'寄件人地址', sender_phone:'寄件人电话', recipient_name:'收件人姓名', recipient_address:'收件人地址', recipient_phone:'收件人电话', currency:'币种', country_of_origin:'原产地', invoice_total:'发票合计', destination:'目的地'};
 const serviceNames = {IE:'国际经济', IP:'国际优先', IPE:'国际优先特快'};
 const forms = {rates: $('rate-form'), documents: $('document-form')};
 let task, health, busy = false, currentView = 'workspace', drafts = {}, storageAvailable = true;
@@ -32,6 +32,9 @@ const expandedHelpGroups = new Set(), HELP_PREVIEW = 3;
 let disabledByBusy = [], modelSettings = null, chatPending = false;
 let language = storageGet('parcel-language') === 'en' ? 'en' : 'zh';
 let historyRows = [], drawerTrigger, sampleTracking, inlineCollapsed = false;
+// Shipping form helpers (defined near the end of this file).
+let regions = null, destinationTimer = 0, destinationSeq = 0, lastDestination = null;
+const units = {weight:'kg', size:'cm'};
 const smallScreen = window.matchMedia('(max-width: 670px)');
 const wideShipping = window.matchMedia('(min-width: 991px)');
 const assistant = $('assistant-drawer');
@@ -58,6 +61,7 @@ function applyLanguage() {
     renderMessages(); renderDraftStatus(); renderQuote(); renderChecks(); renderTracking(); renderProgress(); renderSummary();
     renderHistory();
     renderAssistantShipment();
+    renderRateHints();
   }
   if (modelSettings) renderModelSettings();
   renderHelp();
@@ -81,8 +85,8 @@ function toast(message, error = false) {
 function formError(kind, message) {
   const element = $(kind === 'rates' ? 'rate-error' : kind === 'documents' ? 'document-error' : 'tracking-error');
   element.textContent = message || ''; element.hidden = !message;
-  // Destination conflicts can involve the city or state hidden under "More shipment details".
-  if (kind === 'rates' && message && message.includes('更多寄件信息')) $('rate-options').open = true;
+  // Destination conflicts name the "Ship to" fields; mark them so the user sees where to look.
+  if (kind === 'rates' && message && message.includes('寄到哪里')) markRateField('destination_city', '');
 }
 async function api(path, body) {
   const controller = new AbortController();
@@ -354,7 +358,7 @@ function renderAssistantShipment() {
   const dimensions = [field.length_cm, field.width_cm, field.height_cm];
   const values = [
     [tr('从', 'From'), [tr('中国大陆','Mainland China'), field.origin_province].filter(Boolean).join(' · ')],
-    [tr('到', 'To'), [tr('美国','United States'), field.destination_city, field.destination_zip].filter(Boolean).join(' · ')],
+    [tr('到', 'To'), [tr('美国','United States'), field.destination_city, field.destination_state, field.destination_zip].filter(Boolean).join(' · ')],
     [tr('物品内容','Contents'), field.goods],
     [tr('重量','Weight'), field.weight_kg == null ? '' : field.weight_kg + ' kg'],
     [tr('尺寸','Dimensions'), dimensions.every(value => value != null) ? dimensions.join(' × ') + ' cm' : '']
@@ -407,9 +411,9 @@ function itemRow(item = {}) {
   row.querySelector('button').onclick = () => { row.remove(); rememberDraft('documents'); };
   $('item-rows').append(row);
 }
-function clearFieldErrors() {
-  all('.field-error').forEach(el => el.remove());
-  all('.field-invalid').forEach(el => { el.classList.remove('field-invalid'); el.removeAttribute('aria-invalid'); });
+function clearFieldErrors(root = forms.documents) {
+  root.querySelectorAll('.field-error').forEach(el => el.remove());
+  root.querySelectorAll('.field-invalid').forEach(el => { el.classList.remove('field-invalid'); el.removeAttribute('aria-invalid'); });
 }
 function issueElement(issue) {
   if (issue.field === 'items') return $('item-rows').querySelector('[data-field="description"]') || $('add-item');
@@ -440,7 +444,7 @@ const englishFields = {
   residential:'Address type', oda_tier:'Remote area tier', fuel_percent:'Fuel surcharge', items:'Items',
   sender_name:'Sender name', sender_address:'Sender address', sender_phone:'Sender phone',
   recipient_name:'Recipient name', recipient_address:'Recipient address', recipient_phone:'Recipient phone',
-  currency:'Currency', country_of_origin:'Country of origin', invoice_total:'Invoice total'
+  currency:'Currency', country_of_origin:'Country of origin', invoice_total:'Invoice total', destination:'Destination'
 };
 function fieldName(key, fallback) {
   return tr(fallback || fieldLabels[key], englishFields[key]) || fallback || fieldLabels[key] || key;
@@ -457,7 +461,7 @@ function pendingCost(label) {
     '住宅地址属性':'Residential address classification',
     '派送偏远地区档位及住宅费适用性':'Remote area and residential delivery surcharges',
     '当期燃油附加费':'Current fuel surcharge'
-  }[label] || (label.includes('的时效要求') ? 'Delivery by ' + (label.match(/\d{4}-\d{2}-\d{2}/)?.[0] || 'the requested date') : label);
+  }[label] || (label.startsWith('收件邮编') ? 'Recipient ZIP code (confirms remote-area and residential charges)' : label.includes('的时效要求') ? 'Delivery by ' + (label.match(/\d{4}-\d{2}-\d{2}/)?.[0] || 'the requested date') : label);
 }
 function costName(component) {
   if (language !== 'en') return component.label;
@@ -501,7 +505,11 @@ function renderQuote() {
       '<a target="_blank" rel="noopener" href="' + esc(option.source_url) + '">' +
       tr('公开费率表 · 第 ', 'Published rate sheet · p. ') + esc(option.source_page) + ' ↗</a></details></article>';
   }).join('');
-  $('quote-output').innerHTML = heading + unsaved + '<div class="weight-summary">' + weights + '</div>' +
+  const place = quote.destination || {};
+  const zipNote = place.zone_basis && place.zone_basis !== 'zip' ? '<p class="zip-note">' + tr(
+    '还没填邮编，分区按' + (place.zone_basis === 'state' ? '州' : '城市') + '估算为 ' + quote.zone + ' 区。补上邮编后，偏远地区费和住宅费才能确认。',
+    'No ZIP code yet: zone ' + quote.zone + ' is estimated from the ' + (place.zone_basis === 'state' ? 'state' : 'city') + '. Add the ZIP code to confirm remote-area and residential charges.') + '</p>' : '';
+  $('quote-output').innerHTML = heading + unsaved + zipNote + '<div class="weight-summary">' + weights + '</div>' +
     '<div class="quote-list">' + options + '</div><details class="advanced pending-rates"><summary>' +
     tr('待确认费用与适用范围', 'Charges to confirm and rate coverage') + '</summary><ul>' +
     quote.pending.map(item => '<li>' + esc(pendingCost(item)) + '</li>').join('') + '</ul><p>' +
@@ -708,6 +716,7 @@ function render() {
       } else { delete drafts[kind]; storageRemove(draftKey(kind)); }
     }
     fill(forms[kind], values);
+    if (kind === 'rates') syncRateExtras();
     if (kind === 'documents') { $('item-rows').replaceChildren(); (values.items?.length ? values.items : [{}]).forEach(itemRow); }
   }
 
@@ -935,7 +944,7 @@ $('view-knowledge').addEventListener('click', event => {
 async function loadEvaluation() {
   const e = await api('/api/evaluation'); evaluationLoaded = true;
   if (e.status === 'not_run') { $('evaluation-output').innerHTML = '<article class="card"><h2>测试尚未运行</h2></article>'; return; }
-  const labels = {ConversationCorrectnessTests:'对话正确性',PreparationFlowTests:'准备流程',PreparationHTTPTests:'准备流程接口',RateTests:'费用与范围',DocumentTests:'单证与CSV',WorkflowTests:'任务与对话',HTTPTests:'网页接口',ModelContractTests:'模型接口协议',ChatCorrectnessTests:'对话正确性',TaskFlowTests:'任务流程',ModelConversationTests:'模型对话',ConversationExperienceTests:'对话体验',ModelSettingsTests:'模型设置',ModelSettingsHTTPTests:'模型设置接口',EnglishStatementTests:'英文需求识别',ForcedToolTests:'模型工具调用',HelpContentTests:'帮助内容',BillableWeightTests:'收费重量',HelpHTTPTests:'帮助页接口',StaleDestinationTests:'目的地冲突',ChatRateErrorTests:'对话费用错误',CsvImportTests:'CSV 导入',DocumentTotalTests:'发票合计',StorageTests:'本地存储',NetworkErrorTests:'网络异常处理'};
+  const labels = {ConversationCorrectnessTests:'对话正确性',PreparationFlowTests:'准备流程',PreparationHTTPTests:'准备流程接口',RateTests:'费用与范围',DocumentTests:'单证与CSV',WorkflowTests:'任务与对话',HTTPTests:'网页接口',ModelContractTests:'模型接口协议',ChatCorrectnessTests:'对话正确性',TaskFlowTests:'任务流程',ModelConversationTests:'模型对话',ConversationExperienceTests:'对话体验',ModelSettingsTests:'模型设置',ModelSettingsHTTPTests:'模型设置接口',EnglishStatementTests:'英文需求识别',ForcedToolTests:'模型工具调用',HelpContentTests:'帮助内容',BillableWeightTests:'收费重量',HelpHTTPTests:'帮助页接口',StaleDestinationTests:'目的地冲突',ChatRateErrorTests:'对话费用错误',CsvImportTests:'CSV 导入',DocumentTotalTests:'发票合计',StorageTests:'本地存储',NetworkErrorTests:'网络异常处理',RegionTests:'地点识别',AddressParsingTests:'地址粘贴识别',EstimateWithoutZipTests:'无邮编估算',AddressHTTPTests:'地址接口'};
   $('evaluation-output').innerHTML = '<div class="eval-grid"><article class="card eval-stat"><small>已记录的 Python 组件测试</small><strong>' + e.passed + ' / ' + e.total + '</strong><span>不等同于完整用户任务准确率</span></article><article class="card eval-stat"><small>线上模型比较（满分 ' + esc(e.model_comparison?.arms?.tools?.max_score ?? '') + '）</small><strong>' + (e.model_comparison ? '工具 ' + esc(e.model_comparison.arms.tools.score) + ' · 检索 ' + esc(e.model_comparison.arms.rag.score) + ' · 仅模型 ' + esc(e.model_comparison.arms.baseline.score) : '尚未运行') + '</strong><span>' + (e.model_comparison ? esc(e.model_comparison.model) + '，12 个合成案例，开发者评分' : '模型协议使用模拟响应检查') + '</span></article><article class="card eval-stat"><small>结果日期</small><strong>' + esc(e.generated_at?.slice(0,10)) + '</strong><span>固定开发案例，非独立测试集</span></article></div><article class="card"><h2>组件检查</h2><div class="table-scroll"><table class="eval-table"><thead><tr><th>检查范围</th><th>通过／总数</th></tr></thead><tbody>' + Object.entries(e.categories || {}).map(([key,v]) => '<tr><td>' + esc(labels[key] || key) + '</td><td>' + v.passed + ' / ' + v.total + '</td></tr>').join('') + '</tbody></table></div></article><article class="card"><h2>检索比较</h2><p>' + esc(e.retrieval?.count) + ' 条开发问题。结果只反映这组固定问题。</p><table class="eval-table"><thead><tr><th>方法</th><th>Top 1</th><th>Top 3</th></tr></thead><tbody>' + Object.entries(e.retrieval?.methods || {}).map(([key,v]) => '<tr><td>' + esc(key) + '</td><td>' + v.top1 + ' / ' + e.retrieval.count + '</td><td>' + v.top3 + ' / ' + e.retrieval.count + '</td></tr>').join('') + '</tbody></table></article>';
 }
 function documentReadyToExport() {
@@ -982,7 +991,6 @@ document.addEventListener('click', event => {
   if (event.target.closest('[data-model-settings]')) { openModelSettings(); return; }
   if (event.target.closest('[data-form-updates]')) {
     if (smallScreen.matches) closeAssistant();
-    $('rate-options').open = true;
     go('rates', true);
     return;
   }
@@ -1017,7 +1025,9 @@ document.addEventListener('click', event => {
   });
 });
 for (const [kind, form] of Object.entries(forms)) {
-  form.addEventListener('input', () => rememberDraft(kind)); form.addEventListener('change', () => rememberDraft(kind));
+  // Paste boxes are scratch space, not shipment fields.
+  const remember = event => { if (!event.target.closest('.paste-box')) rememberDraft(kind); };
+  form.addEventListener('input', remember); form.addEventListener('change', remember);
 }
 $('chat-message').addEventListener('input', () => { if (task) storageSet('parcel-chat-draft:' + task.id, $('chat-message').value); });
 $('chat-form').onsubmit = event => {
@@ -1035,7 +1045,15 @@ all('[data-message]').forEach(button => {
     $('chat-message').focus();
   };
 });
-$('rate-form').onsubmit = event => { event.preventDefault(); run(tr('正在比较运费…', 'Comparing rates…'), async () => { await action('/api/quote', {fields:fieldsForSave('rates')}, 'rates'); revealResult('quote-output'); }, 'rates'); };
+$('rate-form').onsubmit = event => {
+  event.preventDefault();
+  const problems = rateProblems();
+  if (problems.length) {
+    showRateProblems(problems);
+    formError('rates', tr('还有 ' + problems.length + ' 处没填好，已在表单里标出来。', problems.length + ' field(s) need attention; they are marked in the form.'));
+    return;
+  }
+  run(tr('正在比较运费…', 'Comparing rates…'), async () => { await action('/api/quote', {fields:fieldsForSave('rates')}, 'rates'); revealResult('quote-output'); }, 'rates'); };
 $('document-form').onsubmit = event => { event.preventDefault(); run('正在保存并核对文件…', saveDocuments, 'documents'); };
 $('discard-rates').onclick = () => { if (!busy) discardDraft('rates'); };
 $('discard-documents').onclick = () => { if (!busy) discardDraft('documents'); };
@@ -1122,6 +1140,327 @@ function renderModelSettings() {
   $('model-key').placeholder = modelSettings?.has_api_key ? tr('留空保留现有密钥', 'Leave blank to keep your key') : tr('填写该服务的 API Key', 'Enter the provider’s API key');
   $('model-settings-status').textContent = '';
 }
+/* ---- Shipping form helpers: place recognition, units, box presets, inline checks, address paste ---- */
+const LB_KG = 0.45359237, INCH_CM = 2.54;
+const USPS_LOOKUP = 'https://tools.usps.com/zip-code-lookup.htm?byaddress';
+const roundTo = (value, digits) => Math.round(value * 10 ** digits) / 10 ** digits;
+units.weight = storageGet('parcel-weight-unit') === 'lb' ? 'lb' : 'kg';
+units.size = storageGet('parcel-size-unit') === 'in' ? 'in' : 'cm';
+const rateField = name => forms.rates.elements[name];
+const measureViews = () => all('#rate-form [data-measure]');
+const hint = (cls, html) => '<span class="' + cls + '">' + html + '</span>';
+
+function toStored(name, shown) {
+  if (shown === '' || shown == null || !Number.isFinite(Number(shown))) return '';
+  const value = Number(shown);
+  if (name === 'weight_kg') return String(units.weight === 'lb' ? roundTo(value * LB_KG, 2) : value);
+  return String(units.size === 'in' ? roundTo(value * INCH_CM, 1) : value);
+}
+function toShown(name, stored) {
+  if (stored === '' || stored == null) return '';
+  const value = Number(stored);
+  if (name === 'weight_kg') return units.weight === 'lb' ? String(roundTo(value / LB_KG, 2)) : String(stored);
+  return units.size === 'in' ? String(roundTo(value / INCH_CM, 2)) : String(stored);
+}
+function syncMeasureViews(force = false) {
+  for (const view of measureViews()) {
+    const stored = rateField(view.dataset.measure).value;
+    // Keep what was typed when it already means the stored value (so 10 lb never turns into 10.01 lb).
+    if (force || toStored(view.dataset.measure, view.value) !== stored) view.value = toShown(view.dataset.measure, stored);
+  }
+}
+function renderUnits() {
+  for (const button of all('[data-weight-unit]')) button.setAttribute('aria-pressed', String(button.dataset.weightUnit === units.weight));
+  for (const button of all('[data-size-unit]')) button.setAttribute('aria-pressed', String(button.dataset.sizeUnit === units.size));
+  for (const label of all('[data-unit-label="weight"]')) label.textContent = units.weight;
+  for (const label of all('[data-unit-label="size"]')) label.textContent = units.size;
+  for (const view of measureViews()) view.step = view.dataset.measure === 'weight_kg' ? '0.01' : units.size === 'in' ? '0.01' : '0.1';
+}
+function renderMeasureHint() {
+  const element = $('measure-hint'); if (!element) return;
+  const [weight, length, width, height] = ['weight_kg', 'length_cm', 'width_cm', 'height_cm'].map(name => Number(rateField(name).value) || 0);
+  const parts = [];
+  if (weight && units.weight === 'lb') parts.push(tr('重量约 ' + weight + ' kg', 'Weight ≈ ' + weight + ' kg'));
+  if (length && width && height && units.size === 'in') parts.push(tr('尺寸约 ', 'Size ≈ ') + [length, width, height].join(' × ') + ' cm');
+  if (weight && length && width && height) {
+    const volumetric = length * width * height / 5000;
+    const billable = Math.ceil(Math.max(weight, volumetric) * 2) / 2;
+    parts.push(tr('预计计费重量 ', 'Estimated billable weight ') + '<strong>' + billable + ' kg</strong>' +
+      tr(volumetric > weight ? '（按体积重：长×宽×高÷5000 = ' + roundTo(volumetric, 2) + ' kg）' : '（按实际重量）',
+        volumetric > weight ? ' (by size: L×W×H÷5000 = ' + roundTo(volumetric, 2) + ' kg)' : ' (by actual weight)'));
+    const sides = [length, width, height].sort((a, b) => b - a);
+    if (sides[0] > 121 || sides[1] > 76 || sides[0] + 2 * (sides[1] + sides[2]) > 266)
+      parts.push(hint('hint-warn', tr('尺寸超过普通小包限制，需要按非标准包裹另算。', 'Larger than a standard parcel; non-standard handling applies.')));
+    else if (billable > 20.5)
+      parts.push(hint('hint-warn', tr('超过 20.5 kg，这份参考价表不覆盖。', 'Over 20.5 kg, beyond this reference rate table.')));
+  }
+  element.innerHTML = parts.join(' · ');
+}
+function originMatch(text) {
+  text = String(text || '').trim();
+  if (!text || !regions) return null;
+  const lower = text.toLowerCase(); let best = null;
+  for (const province of regions.provinces) {
+    const terms = [[province.full, null], [province.name, null], [province.en, null], ...province.cities.map(city => [city, city])];
+    for (const [term, city] of terms) {
+      const index = /^[a-z ]+$/i.test(term) ? lower.search(new RegExp('\\b' + term.toLowerCase() + '\\b')) : text.indexOf(term);
+      if (index >= 0 && (!best || index < best.index || (index === best.index && term.length > best.term.length))) best = {index, term, province, city};
+    }
+  }
+  return best;
+}
+function renderOriginHint() {
+  const element = $('origin-hint'); if (!element) return;
+  const text = rateField('origin_province').value.trim();
+  const match = originMatch(text);
+  if (!text || !regions) { element.innerHTML = ''; return; }
+  if (!match) { element.innerHTML = hint('hint-warn', tr('没认出这个地方。请写省份或城市，例如 浙江、杭州、Shanghai。', 'Not recognised. Enter a province or city, e.g. Zhejiang, Hangzhou.')); return; }
+  const place = tr(match.province.full + (match.city ? ' · ' + match.city : ''), match.province.en + (match.city ? ' · ' + match.city : ''));
+  element.innerHTML = match.province.excluded
+    ? hint('hint-warn', esc(place) + tr('：广东、福建起运要用另一份地区费率表，这里算不出参考价。', ': Guangdong and Fujian use a different regional rate table, so no reference price here.'))
+    : hint('hint-ok', '✓ ' + esc(place));
+}
+function stateLabel(code) {
+  const state = regions?.states.find(row => row.code === code);
+  return state ? tr(state.zh + ' ' + code, state.name + ' (' + code + ')') : code || '';
+}
+function destinationInput() {
+  const state = rateField('destination_state');
+  return {city:rateField('destination_city').value.trim() || null,
+    // A state filled in automatically follows the city or ZIP; one the user picked is kept.
+    state:state.dataset.auto ? null : state.value || null,
+    zip:rateField('destination_zip').value.trim() || null};
+}
+function scheduleDestination() { clearTimeout(destinationTimer); destinationTimer = setTimeout(() => refreshDestination(), 250); }
+async function refreshDestination() {
+  const body = destinationInput(), seq = ++destinationSeq;
+  if (!body.city && !body.state && !body.zip) { lastDestination = null; renderDestinationHint(); return null; }
+  if (body.zip && !/^\d{5}(-\d{4})?$/.test(body.zip)) { lastDestination = {invalidZip:true}; renderDestinationHint(); return null; }
+  try {
+    const result = await api('/api/destination', body);
+    if (seq !== destinationSeq) return null;
+    lastDestination = result; renderDestinationHint(); return result;
+  } catch { return null; }
+}
+function renderDestinationHint() {
+  const element = $('destination-hint'); if (!element) return;
+  const result = lastDestination;
+  if (!result) { element.innerHTML = ''; return; }
+  if (result.invalidZip) { element.innerHTML = hint('hint-warn', tr('邮编是 5 位数字，例如 90012（也可以带 4 位扩展码：90012-1234）。', 'A ZIP code has 5 digits, e.g. 90012 (or ZIP+4: 90012-1234).')); return; }
+  if (result.conflict) {
+    element.innerHTML = hint('hint-error', '⚠ ' + esc(result.conflict) + tr('。', '.')) +
+      ' <button type="button" class="text-button" data-dest-fix>' + tr('以邮编为准', 'Use the ZIP code') + '</button>';
+    return;
+  }
+  if (!result.recognized) {
+    element.innerHTML = hint('hint-warn', tr('没认出“' + esc(result.city || '') + '”。可以写州名（如 加州、CA）或城市英文名（如 Los Angeles）。',
+      'Not recognised: "' + esc(result.city || '') + '". Try a state (e.g. CA, Texas) or a city name in English.'));
+    return;
+  }
+  const zone = '<span class="zone-chip">' + tr('分区 ' + result.zone + (result.zone === '1' ? ' · 美国西部 8 州' : ' · 美国其他地区'),
+    'Zone ' + result.zone + (result.zone === '1' ? ' · 8 western states' : ' · rest of the US')) + '</span>';
+  const basis = result.basis === 'zip' ? tr('按邮编', 'from ZIP code') : result.basis === 'state'
+    ? tr('按州估算', 'estimated from the state') : tr('按城市估算', 'estimated from the city');
+  let html = zone + ' <span>' + esc(stateLabel(result.state)) + ' · ' + basis + '</span>';
+  if (result.basis !== 'zip') {
+    html += '<span class="hint-line">' + tr('没填邮编也能先比价；偏远地区费和住宅费要有邮编才能确认。', 'You can compare rates now; remote-area and residential charges need the ZIP code.') + ' ';
+    if (result.zip_suggestion) html += '<button type="button" class="text-button" data-zip-suggest="' + esc(result.zip_suggestion) + '">' +
+      tr('先用 ' + esc(result.city) + ' 常见邮编 ' + esc(result.zip_suggestion), 'Use ' + esc(result.city) + "'s common ZIP " + esc(result.zip_suggestion)) + '</button> · ';
+    html += '<a href="' + USPS_LOOKUP + '" target="_blank" rel="noopener">' + tr('用 USPS 查准确邮编', 'Look up the exact ZIP on USPS') + ' ↗</a></span>';
+  }
+  element.innerHTML = html;
+}
+async function settleDestination(source) {
+  const result = await refreshDestination();
+  if (!result) return;
+  const city = rateField('destination_city'), state = rateField('destination_state');
+  let changed = false;
+  if (source === 'city' && result.city_is_state && result.state) {
+    city.value = ''; state.value = result.state; delete state.dataset.auto; changed = true;
+  } else {
+    if (source === 'city' && result.city && city.value.trim() && result.city !== city.value.trim() && !result.conflict) { city.value = result.city; changed = true; }
+    if (result.state && !result.conflict && (!state.value || state.dataset.auto) && state.value !== result.state) { state.value = result.state; state.dataset.auto = '1'; changed = true; }
+    if (!result.state && state.dataset.auto && state.value) { state.value = ''; delete state.dataset.auto; changed = true; }
+  }
+  if (changed) { rememberDraft('rates'); renderRateHints(); }
+}
+async function useZipForDestination() {
+  // The ZIP code wins: take its state, and drop the city too if it still disagrees.
+  const state = rateField('destination_state'), city = rateField('destination_city');
+  if (lastDestination?.state) { state.value = lastDestination.state; state.dataset.auto = '1'; }
+  rememberDraft('rates');
+  const result = await refreshDestination();
+  if (result?.conflict && city.value) { city.value = ''; rememberDraft('rates'); }
+  settleDestination('zip');
+}
+function renderRateHints() {
+  if (!task || !forms.rates) return;
+  renderOriginHint(); renderMeasureHint(); renderUnits(); scheduleDestination();
+}
+function syncRateExtras() { syncMeasureViews(); renderRateHints(); }
+function buildPlaceLists() {
+  $('origin-list').innerHTML = regions.provinces.flatMap(province => [
+    '<option value="' + esc(province.name) + '" label="' + esc(province.full) + '">',
+    ...province.cities.map(city => '<option value="' + esc(city) + '" label="' + esc(province.full) + '">')
+  ]).join('');
+  $('city-list').innerHTML = regions.cities.map(city => '<option value="' + esc(city.name) + '" label="' + esc((city.zh ? city.zh + ' · ' : '') + city.state) + '">').join('') +
+    regions.states.map(state => '<option value="' + esc(state.zh) + '" label="' + esc(state.code + ' · ' + state.name) + '">').join('');
+}
+
+function rateProblems() {
+  const values = formValues('rates'), problems = [];
+  if (!values.origin_province) problems.push(['origin_province', tr('请填写从哪里寄（省份或城市）。', 'Enter where the parcel ships from.')]);
+  if (!values.destination_city && !values.destination_state && !values.destination_zip)
+    problems.push(['destination_city', tr('请填写寄到哪里：城市、州或邮编，写一个就行。', 'Enter a US city, state or ZIP code.')]);
+  if (values.destination_zip && !/^\d{5}(-\d{4})?$/.test(values.destination_zip))
+    problems.push(['destination_zip', tr('邮编是 5 位数字，例如 90012。', 'A ZIP code has 5 digits, e.g. 90012.')]);
+  if (!values.goods) problems.push(['goods', tr('请写清楚寄什么，例如 棉质 T 恤。', 'Describe the contents, e.g. cotton T-shirts.')]);
+  if (!(values.weight_kg > 0)) problems.push(['weight_kg', tr('请填写包裹重量。', 'Enter the parcel weight.')]);
+  const sizes = ['length_cm', 'width_cm', 'height_cm'].filter(name => !(values[name] > 0));
+  if (sizes.length) problems.push(['dimensions', tr('请填写外箱的长、宽、高，或点一个常用尺寸。', 'Enter length, width and height, or pick a common size.'), sizes]);
+  return problems;
+}
+function rateFieldTargets(name, sizes) {
+  if (name === 'dimensions') return sizes.map(size => forms.rates.querySelector('[data-measure="' + size + '"]'));
+  if (name === 'weight_kg') return [forms.rates.querySelector('[data-measure="weight_kg"]')];
+  return [rateField(name)];
+}
+function markRateField(name, message, sizes = []) {
+  const targets = rateFieldTargets(name, sizes).filter(Boolean);
+  targets.forEach(el => { el.classList.add('field-invalid'); el.setAttribute('aria-invalid', 'true'); el.dataset.errorFor = name; });
+  if (!message || !targets.length) return;
+  const anchor = name === 'dimensions' ? forms.rates.querySelector('.dimension-grid') : targets[0].closest('.input-unit, .input-icon') || targets[0];
+  const error = document.createElement('span'); error.className = 'field-error'; error.dataset.errorFor = name; error.textContent = message;
+  anchor.after(error);
+}
+function showRateProblems(problems) {
+  clearFieldErrors(forms.rates);
+  problems.forEach(([name, message, sizes]) => markRateField(name, message, sizes));
+  const first = forms.rates.querySelector('.field-invalid');
+  if (first) { first.focus({preventScroll:true}); first.scrollIntoView({block:'center', behavior:'smooth'}); }
+}
+function clearRateError(element) {
+  const name = element.dataset?.errorFor; if (!name) return;
+  forms.rates.querySelectorAll('[data-error-for="' + CSS.escape(name) + '"]').forEach(el => {
+    if (el.classList.contains('field-error')) el.remove();
+    else { el.classList.remove('field-invalid'); el.removeAttribute('aria-invalid'); delete el.dataset.errorFor; }
+  });
+  if (!forms.rates.querySelector('.field-invalid')) formError('rates', '');
+}
+
+function setFormField(form, name, value, overwrite) {
+  const element = form.elements[name];
+  if (!element || value == null || value === '') return false;
+  const current = element.value.trim();
+  if (current === String(value) || (!overwrite && current)) return false;
+  element.value = value; return true;
+}
+function warningText(row) { return typeof row === 'string' ? row : tr(row.zh, row.en); }
+function applyParsedAddress(kind, context, parsed) {
+  const who = kind === 'cn' ? 'sender' : 'recipient', docChanged = [], rateChanged = [], differs = [];
+  for (const field of ['name', 'phone', 'address'])
+    if (setFormField(forms.documents, who + '_' + field, parsed[field], context === 'documents')) docChanged.push(fieldName(who + '_' + field));
+  const shipment = kind === 'cn' ? {origin_province:parsed.origin}
+    : {destination_city:parsed.city, destination_state:parsed.state, destination_zip:parsed.zip};
+  if (kind === 'us' && context === 'rates' && parsed.state && !parsed.zip && rateField('destination_zip').value) {
+    rateField('destination_zip').value = ''; rateChanged.push(fieldName('destination_zip'));
+  }
+  for (const [name, value] of Object.entries(shipment)) {
+    if (value == null) continue;
+    if (setFormField(forms.rates, name, value, context === 'rates')) {
+      rateChanged.push(fieldName(name));
+      if (name === 'destination_state') delete rateField(name).dataset.auto;
+    } else if (rateField(name).value.trim() && rateField(name).value.trim() !== String(value)) differs.push([name, value]);
+  }
+  if (docChanged.length) rememberDraft('documents');
+  if (rateChanged.length) { rememberDraft('rates'); renderRateHints(); }
+  return {docChanged, rateChanged, differs: differs.length ? Object.fromEntries(Object.entries(shipment).filter(([, value]) => value != null)) : null};
+}
+async function parsePasted(box) {
+  const output = box.querySelector('.paste-result'), text = box.querySelector('textarea').value;
+  if (!text.trim()) { output.innerHTML = hint('hint-warn', tr('先把地址整段粘贴到上面的框里。', 'Paste an address into the box first.')); return; }
+  let parsed;
+  try { parsed = await api('/api/parse-address', {kind:box.dataset.parseKind, text}); }
+  catch (error) { output.innerHTML = hint('hint-error', esc(error.message)); return; }
+  const result = applyParsedAddress(box.dataset.parseKind, box.dataset.parseContext, parsed);
+  const found = [parsed.name, parsed.phone, parsed.address].filter(Boolean).map(esc).join(' · ');
+  const filled = [];
+  if (result.docChanged.length) filled.push(tr('寄件文件：', 'Documents: ') + result.docChanged.map(esc).join(tr('、', ', ')));
+  if (result.rateChanged.length) filled.push(tr('运费页：', 'Rates: ') + result.rateChanged.map(esc).join(tr('、', ', ')));
+  let html = '<p><strong>' + tr('识别结果', 'Recognised') + '</strong> ' + (found || '—') + '</p>';
+  html += '<p class="hint-ok">' + (filled.length ? '✓ ' + tr('已填入 ', 'Filled in ') + filled.join(tr('；', '; ')) : tr('表单里已经是这些内容。', 'The form already has these details.')) + '</p>';
+  if (parsed.warnings?.length) html += '<ul class="paste-warnings">' + parsed.warnings.map(row => '<li>' + esc(warningText(row)) + '</li>').join('') + '</ul>';
+  if (parsed.zip_suggestion && box.dataset.parseContext === 'rates')
+    html += '<button type="button" class="text-button" data-zip-suggest="' + esc(parsed.zip_suggestion) + '">' + tr('先用常见邮编 ', 'Use common ZIP ') + esc(parsed.zip_suggestion) + tr(' 估算', ' for now') + '</button>';
+  if (result.differs) {
+    const label = box.dataset.parseKind === 'cn' ? result.differs.origin_province
+      : [result.differs.destination_city, result.differs.destination_state, result.differs.destination_zip].filter(Boolean).join(', ');
+    html += '<p>' + tr('运费页填的地方和这个地址不一样。', 'The rate form has a different place.') +
+      ' <button type="button" class="text-button" data-sync-shipment="' + esc(JSON.stringify(result.differs)) + '">' +
+      tr('把运费页改成 ', 'Change it to ') + esc(label) + '</button></p>';
+  }
+  output.innerHTML = html;
+}
+
+// On the visible box itself, so the stored kg/cm value is current before the form saves the draft.
+measureViews().forEach(view => view.addEventListener('input', () => { rateField(view.dataset.measure).value = toStored(view.dataset.measure, view.value); }));
+forms.rates.addEventListener('input', event => {
+  const target = event.target;
+  if (target.name === 'destination_state') delete target.dataset.auto;
+  clearRateError(target);
+  if (!target.closest('.paste-box')) renderRateHints();
+});
+forms.rates.addEventListener('change', event => {
+  const name = event.target.name;
+  if (name === 'destination_city') settleDestination('city');
+  else if (name === 'destination_zip') settleDestination('zip');
+  else if (name === 'destination_state') { delete event.target.dataset.auto; settleDestination('state'); }
+});
+document.addEventListener('click', event => {
+  const toggle = event.target.closest('[data-paste-toggle]');
+  if (toggle) {
+    const box = $('paste-' + toggle.dataset.pasteToggle), open = box.hidden;
+    box.hidden = !open; toggle.setAttribute('aria-expanded', String(open));
+    if (open) box.querySelector('textarea').focus();
+    return;
+  }
+  const parse = event.target.closest('[data-parse]');
+  if (parse) { parsePasted(parse.closest('.paste-box')); return; }
+  const suggest = event.target.closest('[data-zip-suggest]');
+  if (suggest) {
+    rateField('destination_zip').value = suggest.dataset.zipSuggest;
+    clearRateError(rateField('destination_zip')); rememberDraft('rates'); settleDestination('zip');
+    toast(tr('已填入常见邮编，只用于估算；寄件前请用 USPS 查准。', 'Common ZIP filled in for estimating; check the exact one on USPS before shipping.'));
+    return;
+  }
+  if (event.target.closest('[data-dest-fix]')) { useZipForDestination(); return; }
+  const box = event.target.closest('[data-box]');
+  if (box) {
+    const sizes = box.dataset.box.split(',');
+    ['length_cm', 'width_cm', 'height_cm'].forEach((name, index) => { rateField(name).value = sizes[index]; });
+    syncMeasureViews(true); clearRateError(forms.rates.querySelector('[data-measure="length_cm"]'));
+    measureViews().forEach(clearRateError); rememberDraft('rates'); renderRateHints();
+    return;
+  }
+  const unit = event.target.closest('[data-weight-unit], [data-size-unit]');
+  if (unit) {
+    if (unit.dataset.weightUnit) { units.weight = unit.dataset.weightUnit; storageSet('parcel-weight-unit', units.weight); }
+    else { units.size = unit.dataset.sizeUnit; storageSet('parcel-size-unit', units.size); }
+    syncMeasureViews(true); renderRateHints();
+    return;
+  }
+  const sync = event.target.closest('[data-sync-shipment]');
+  if (sync) {
+    const values = JSON.parse(sync.dataset.syncShipment);
+    for (const [name, value] of Object.entries(values)) rateField(name).value = value;
+    if (values.destination_city && !values.destination_zip) rateField('destination_zip').value = '';
+    if (values.destination_state) delete rateField('destination_state').dataset.auto;
+    rememberDraft('rates'); renderRateHints();
+    sync.closest('p').innerHTML = hint('hint-ok', '✓ ' + tr('运费页已更新，回到运费页重新比较即可。', 'Rate form updated; compare rates again there.'));
+  }
+});
+api('/api/regions').then(data => { regions = data; buildPlaceLists(); if (task) renderRateHints(); }).catch(() => {});
+
 async function loadModelSettings() {
   modelSettings = await api('/api/model/settings');
   renderModelSettings();

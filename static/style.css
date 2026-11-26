@@ -836,3 +836,53 @@ body:has(.shipping-page.active) .nav.active::after { content: none; }
 .topic-chip span { color: var(--muted); font-weight: 500; margin-left: 2px; }
 .help-more { margin-top: 8px; font-weight: 650; color: var(--rose-strong); }
 .faq-example { white-space: pre-line; }
+
+/* Shipping form: required marks, place hints, units, box sizes, address paste. */
+.req { color: var(--rose); font-weight: 700; margin-inline-start: 3px; }
+.form-legend { margin: 0; color: var(--muted); font-size: 12.5px; }
+.field-hint { margin: 6px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+.field-hint:empty { display: none; }
+.field-hint .text-button, .paste-result .text-button { padding: 0; border: 0; background: none; font: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.hint-ok { color: var(--good); }
+.hint-warn { color: var(--warn); }
+.hint-error { color: var(--error); }
+.hint-line { display: block; margin-top: 3px; }
+.zone-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--blush); color: var(--rose-strong); font-weight: 650; }
+.destination-pair { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 10px; margin-top: 12px; }
+.paste-toggle { display: inline-block; margin-top: 9px; padding: 0; border: 0; background: none; font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; text-align: start; }
+.paste-box { margin-top: 8px; padding: 10px; border: 1px dashed var(--rose-soft); border-radius: 9px; background: #fffafa; }
+.paste-box textarea { min-height: 64px; font-size: 13px; }
+.paste-actions { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.paste-result { font-size: 12.5px; line-height: 1.55; overflow-wrap: anywhere; }
+.paste-result:empty { display: none; }
+.paste-result p { margin: 7px 0 0; }
+.paste-warnings { margin: 5px 0 0; padding-inline-start: 18px; color: var(--warn); }
+.measure-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; }
+.measure-head legend { float: left; padding: 0; }
+.measure-field .input-unit, .dimensions .dimension-grid { margin-top: 5px; }
+.unit-switch { display: inline-flex; border: 1px solid var(--input-line); border-radius: 6px; overflow: hidden; flex: none; }
+.unit-switch button { min-width: 34px; padding: 2px 7px; border: 0; background: var(--surface); color: var(--muted); font-size: 11.5px; font-weight: 650; }
+.unit-switch button + button { border-inline-start: 1px solid var(--input-line); }
+.unit-switch button[aria-pressed="true"] { background: var(--blush); color: var(--rose-strong); }
+.box-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; color: var(--muted); font-size: 12px; }
+.box-presets button { padding: 3px 9px; border: 1px solid var(--input-line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 12px; }
+.box-presets button:hover { border-color: var(--rose); color: var(--rose-strong); }
+#measure-hint { margin-top: -4px; }
+.zip-note { margin: 0 0 10px; padding: 8px 11px; border-radius: 7px; background: #fbf4ea; color: var(--warn); font-size: 13px; }
+.party-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+.party-card { padding: 15px; border: 1px solid var(--line); border-radius: var(--radius); background: #fffdfc; min-width: 0; }
+.party-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.party-head h3 { margin: 0; font-size: 15px; }
+.party-head .paste-toggle { margin-top: 0; }
+.party-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.party-address { grid-column: 1 / -1; }
+.party-address textarea { min-height: 62px; }
+.document-meta { margin-bottom: 4px; }
+@media (max-width: 760px) {
+  .party-cards { grid-template-columns: 1fr; }
+}
+@media (max-width: 490px) {
+  .destination-pair, .party-fields { grid-template-columns: 1fr; }
+  .route-fields { grid-template-columns: 1fr; }
+  .rate-grid .route-arrow { display: none; }
+}

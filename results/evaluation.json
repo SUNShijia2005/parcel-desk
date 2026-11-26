@@ -1,10 +1,26 @@
 {
   "status": "passed",
-  "generated_at": "2026-11-26T20:38:26.501291+00:00",
+  "generated_at": "2026-11-26T21:03:48.168038+00:00",
   "scope": "Offline component and HTTP tests. Optional model transport is mocked; no live LLM, real shipment or end-user study.",
-  "total": 165,
-  "passed": 165,
+  "total": 180,
+  "passed": 180,
   "categories": {
+    "AddressHTTPTests": {
+      "passed": 1,
+      "total": 1
+    },
+    "AddressParsingTests": {
+      "passed": 6,
+      "total": 6
+    },
+    "EstimateWithoutZipTests": {
+      "passed": 4,
+      "total": 4
+    },
+    "RegionTests": {
+      "passed": 4,
+      "total": 4
+    },
     "ConversationCorrectnessTests": {
       "passed": 34,
       "total": 34
@@ -99,6 +115,81 @@
     }
   },
   "cases": [
+    {
+      "id": "test_addresses.AddressHTTPTests.test_regions_destination_and_parse_endpoints",
+      "category": "AddressHTTPTests",
+      "passed": true
+    },
+    {
+      "id": "test_addresses.AddressParsingTests.test_guangdong_sender_is_flagged",
+      "category": "AddressParsingTests",
+      "passed": true
+    },
+    {
+      "id": "test_addresses.AddressParsingTests.test_one_line_with_postcode_and_name_last",
+      "category": "AddressParsingTests",
+      "passed": true
+    },
+    {
+      "id": "test_addresses.AddressParsingTests.test_taobao_style_lines",
+      "category": "AddressParsingTests",
+      "passed": true
+    },
+    {
+      "id": "test_addresses.AddressParsingTests.test_us_address_lines",
+      "category": "AddressParsingTests",
+      "passed": true
+    },
+    {
+      "id": "test_addresses.AddressParsingTests.test_us_address_on_one_line",
+      "category": "AddressParsingTests",
+      "passed": true
+    },
+    {
+      "id": "test_addresses.AddressParsingTests.test_us_address_without_zip_suggests_one",
+      "category": "AddressParsingTests",
+      "passed": true
+    },
+    {
+      "id": "test_addresses.EstimateWithoutZipTests.test_city_or_state_is_enough_and_zip_stays_pending",
+      "category": "EstimateWithoutZipTests",
+      "passed": true
+    },
+    {
+      "id": "test_addresses.EstimateWithoutZipTests.test_missing_or_unknown_destination",
+      "category": "EstimateWithoutZipTests",
+      "passed": true
+    },
+    {
+      "id": "test_addresses.EstimateWithoutZipTests.test_progress_accepts_a_state_as_destination",
+      "category": "EstimateWithoutZipTests",
+      "passed": true
+    },
+    {
+      "id": "test_addresses.EstimateWithoutZipTests.test_same_price_as_with_a_zip_in_that_zone",
+      "category": "EstimateWithoutZipTests",
+      "passed": true
+    },
+    {
+      "id": "test_addresses.RegionTests.test_conflicts_only_for_clear_contradictions",
+      "category": "RegionTests",
+      "passed": true
+    },
+    {
+      "id": "test_addresses.RegionTests.test_destination_from_city_state_or_chinese_names",
+      "category": "RegionTests",
+      "passed": true
+    },
+    {
+      "id": "test_addresses.RegionTests.test_provinces_cities_and_excluded_origins",
+      "category": "RegionTests",
+      "passed": true
+    },
+    {
+      "id": "test_addresses.RegionTests.test_zip_prefix_and_zone_match_the_zone_chart",
+      "category": "RegionTests",
+      "passed": true
+    },
     {
       "id": "test_chat_correctness.ConversationCorrectnessTests.test_affirmative_update_invalidates_selected_service",
       "category": "ConversationCorrectnessTests",

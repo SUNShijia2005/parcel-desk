@@ -5,20 +5,27 @@ import html
 import json
 from pathlib import Path
 import re
+from .regions import find_province, resolve_destination
 
 ROOT = Path(__file__).resolve().parents[1]
 RATES = json.loads((ROOT / "data/parcel/rates.json").read_text())
-WEST = [(80000,81699,"CO"),(83200,83999,"ID"),(84000,84799,"UT"),(85000,86599,"AZ"),
-        (89000,89899,"NV"),(90000,96699,"CA"),(97000,97999,"OR"),(98000,99499,"WA")]
 NUMERIC = {"weight_kg","length_cm","width_cm","height_cm","budget_cny","fuel_percent","invoice_total"}
 TEXT = {"origin_province","destination_country","destination_state","destination_city","destination_zip",
         "goods","deadline","oda_tier","sender_name","sender_address","sender_phone","recipient_name",
         "recipient_address","recipient_phone","currency","country_of_origin","invoice_number","ship_date"}
 ALLOWED = TEXT | NUMERIC | {"residential","items"}
-LABELS = {"weight_kg":"实际重量","length_cm":"长度","width_cm":"宽度","height_cm":"高度","destination_zip":"美国邮编","origin_province":"起运省市","goods":"货品描述"}
+LABELS = {"weight_kg":"实际重量","length_cm":"长度","width_cm":"宽度","height_cm":"高度","destination_zip":"美国邮编",
+          "destination":"目的地（城市、州或邮编）","origin_province":"起运省市","goods":"货品描述"}
 ITEM_TEXT = {"description", "hs_code"}
 ITEM_NUMERIC = {"quantity", "packing_quantity", "unit_price"}
-SHIPMENT_REQUIRED = ["origin_province", "destination_zip", "goods", "weight_kg", "length_cm", "width_cm", "height_cm"]
+# "destination" is satisfied by any of ZIP, state or city; the ZIP itself can come later.
+SHIPMENT_REQUIRED = ["origin_province", "destination", "goods", "weight_kg", "length_cm", "width_cm", "height_cm"]
+DESTINATION_FIELDS = ("destination_zip", "destination_state", "destination_city")
+
+
+def missing_shipment_fields(fields):
+    return [k for k in SHIPMENT_REQUIRED
+            if not (any(fields.get(d) for d in DESTINATION_FIELDS) if k == "destination" else fields.get(k))]
 
 
 class ValidationError(ValueError):
@@ -83,25 +90,11 @@ def clean_fields(fields):
     return result
 
 
-KNOWN_CITIES = {"los angeles":"CA", "洛杉矶":"CA", "seattle":"WA", "西雅图":"WA", "new york":"NY", "new york city":"NY", "纽约":"NY"}
-
-
 def destination_conflict(zip_code, state=None, city=None):
     """Explain a ZIP/state/city contradiction, or return None (also for a malformed ZIP)."""
-    zip_code = str(zip_code or "")
-    if not re.fullmatch(r"\d{5}(?:-\d{4})?", zip_code): return None
-    zip_int = int(zip_code[:5]); state = (state or "").strip().upper()
-    west_state = next((s for lo,hi,s in WEST if lo<=zip_int<=hi), None)
-    where = "（州和城市在“更多寄件信息”里，可以修改或清空）"
-    if state and ((west_state and state != west_state) or (state in {s for lo,hi,s in WEST} and state != west_state)):
-        return f"收件邮编 {zip_code} 和州代码 {state} 对不上{where}。"
-    city_key = re.sub(r"[\s,.-]+", " ", (city or "").strip().lower())
-    city_state = KNOWN_CITIES.get(city_key)
-    if city_state and state and state != city_state:
-        return f"城市 {city} 和州代码 {state} 对不上{where}。"
-    if city_state and ((city_state in {"CA", "WA"} and west_state != city_state) or (city_state == "NY" and not 10000 <= zip_int <= 14999)):
-        return f"收件邮编 {zip_code} 不在 {city}{where}。"
-    return None
+    if not re.fullmatch(r"\d{5}(?:-\d{4})?", str(zip_code or "")): return None
+    conflict = resolve_destination(city, state, zip_code)["conflict"]
+    return conflict + "（可以在“寄到哪里”里修改城市、州或邮编）。" if conflict else None
 
 
 MAX_TABLE_KG = Decimal("20.5")
@@ -127,26 +120,29 @@ def billable_weight(weight_kg, length_cm, width_cm, height_cm):
 
 def quote(fields):
     f = clean_fields(fields)
-    missing = [k for k in SHIPMENT_REQUIRED if not f.get(k)]
+    missing = missing_shipment_fields(f)
     if missing:
         return {"status":"needs_input","missing":missing,"message":"请补充："+"、".join(LABELS.get(k,k) for k in missing),"options":[]}
     if (f.get("destination_country") or "US").upper() != "US":
         return {"status":"needs_review","message":"当前核算范围为中国出口至美国。","options":[]}
-    origin = f["origin_province"].lower()
-    if any(p in origin for p in ["广东","福建","guangdong","fujian","广州","深圳","厦门","guangzhou","shenzhen","xiamen"]):
+    origin = find_province(f["origin_province"])
+    if origin and origin["excluded"]:
         return {"status":"needs_review","message":"广东和福建需要对应地区费率表，当前保留表不适用。","options":[]}
-    origins="北京 天津 河北 山西 内蒙古 辽宁 吉林 黑龙江 上海 江苏 浙江 安徽 江西 山东 河南 湖北 湖南 广西 海南 重庆 四川 贵州 云南 西藏 陕西 甘肃 青海 宁夏 新疆 杭州 宁波 苏州 南京 成都 武汉 beijing tianjin hebei shanxi inner mongolia liaoning jilin heilongjiang shanghai jiangsu zhejiang anhui jiangxi shandong henan hubei hunan guangxi hainan chongqing sichuan guizhou yunnan tibet shaanxi gansu qinghai ningxia xinjiang hangzhou ningbo suzhou nanjing chengdu wuhan".split()
-    if not any(p in origin for p in origins):
+    if not origin:
         return {"status":"needs_review","message":"请确认中国大陆起运省市；当前起运地尚未匹配到适用范围。","options":[]}
     if re.search(r"电池|液体|危险品|battery|batteries|liquid|dangerous",f.get("goods", ""),re.I):
         return {"status":"needs_review","message":"该货品需要先核对类别、包装与承运条件，再提供服务方案。","options":[],"source_ids":["dangerous"]}
-    zip_code = str(f["destination_zip"])
-    if not re.fullmatch(r"\d{5}(?:-\d{4})?",zip_code) or zip_code[:5]=="00000":
+    zip_code = str(f.get("destination_zip") or "")
+    if zip_code and (not re.fullmatch(r"\d{5}(?:-\d{4})?",zip_code) or zip_code[:5]=="00000"):
         raise ValidationError("美国邮编应为 5 位，可附加 4 位扩展码。")
-    zip_int = int(zip_code[:5])
-    zone = "1" if any(lo<=zip_int<=hi for lo,hi,s in WEST) else "2"
-    conflict = destination_conflict(zip_code, f.get("destination_state"), f.get("destination_city"))
-    if conflict: raise ValidationError(conflict)
+    place = resolve_destination(f.get("destination_city"), f.get("destination_state"), zip_code or None)
+    if place["conflict"]:
+        raise ValidationError(place["conflict"] + "（可以在“寄到哪里”里修改城市、州或邮编）。")
+    if not place["zone"]:
+        typed = f.get("destination_city") or f.get("destination_state")
+        return {"status":"needs_input","missing":["destination"],"options":[],
+                "message":f"没认出目的地“{typed}”。请写美国的州（如 CA、加州）或城市（如 Los Angeles），也可以直接填邮编。"}
+    zone = place["zone"]
     weight = billable_weight(f["weight_kg"], f["length_cm"], f["width_cm"], f["height_cm"])
     if weight["nonstandard"]:
         return {"status":"needs_review","message":"尺寸触发非标准小包条件，需要额外操作费与最低计费重量核算。","options":[]}
@@ -154,6 +150,7 @@ def quote(fields):
     if not weight["within_rate_table"]:
         return {"status":"needs_review","message":"计费重量超过已提取的 20.5kg 普通小包档位。","billable_kg":float(billable),"options":[]}
     pending = ["税费、清关服务费及其他特殊费用","取件偏远地区资格","账户价格资格与当前服务覆盖"]
+    if not zip_code: pending.insert(0,"收件邮编（用来确认偏远地区费和住宅费；分区已按"+("州" if place["basis"]=="state" else "城市")+"估算）")
     fees = [{"label":"美国入境处理费（来源版本）","amount":19.30,"source":"inbound"}]
     tier = f.get("oda_tier") or "unknown"
     if tier in {"A","B","C"}:
@@ -181,7 +178,9 @@ def quote(fields):
     return {"status":"estimated","zone":zone,"actual_kg":float(actual),"volumetric_kg":round(float(volumetric),4),
             "billable_kg":float(billable),"currency":"CNY","effective_from":RATES["effective_from"],"source_collected_on":RATES["collected_on"],
             "options":options,"pending":pending,"price_label":"公开参考费用估算 · 已知项目小计","fuel_verified":False,
-            "source_ids":["rate-scope","weight","us-zone","inbound","remote","fuel"],"message":"已按分区与计费重量计算三种服务。"}
+            "destination":{"state":place["state"],"city":place["city"],"zip":zip_code or None,"zone_basis":place["basis"],"zip_suggestion":place["zip_suggestion"]},
+            "source_ids":["rate-scope","weight","us-zone","inbound","remote","fuel"],
+            "message":"已按分区与计费重量计算三种服务。" if zip_code else "还没填邮编，先按"+("州" if place["basis"]=="state" else "城市")+"估算了分区；补上邮编后可以再确认偏远地区和住宅费。"}
 
 
 def document_check(fields):
@@ -266,7 +265,7 @@ def task_progress(task):
     estimate = task.get('quote') or {}
     selected = task.get('selected_service') or {}
     checks = task.get('checks') or {}
-    missing = [key for key in SHIPMENT_REQUIRED if not fields.get(key)]
+    missing = missing_shipment_fields(fields)
     details_done = not missing and estimate.get('status') == 'estimated'
     selected_done = details_done and any(
         row.get('service') == selected.get('service') and

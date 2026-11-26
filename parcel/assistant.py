@@ -15,7 +15,7 @@ FIELD_LABELS = {
 }
 RATE_FIELD_NAMES_EN = {
     "origin_province": "origin province", "destination_country": "destination country",
-    "destination_zip": "ZIP code", "goods": "contents", "weight_kg": "weight in kg",
+    "destination_zip": "ZIP code", "destination": "destination (US city, state or ZIP code)", "goods": "contents", "weight_kg": "weight in kg",
     "length_cm": "length", "width_cm": "width", "height_cm": "height",
 }
 QUOTE_FIELDS = {"origin_province", "destination_country", "destination_state", "destination_city", "destination_zip", "goods", "weight_kg", "length_cm", "width_cm", "height_cm", "budget_cny", "deadline", "oda_tier", "residential", "fuel_percent"}
@@ -174,11 +174,15 @@ def update(task, fields):
 
 def _follow_up(message, task, extracted):
     """Accept a short missing-field answer only after that field was requested."""
-    missing = (task.get("quote") or {}).get("missing", [])
-    if not missing or not task.get("messages"):
+    estimate = task.get("quote") or {}
+    missing = estimate.get("missing", [])
+    # An estimate made from a city or state still lists the ZIP code as pending.
+    wants_zip = bool({"destination_zip", "destination"} & set(missing)) or (
+        estimate.get("status") == "estimated" and not (task.get("fields") or {}).get("destination_zip"))
+    if not (missing or wants_zip) or not task.get("messages"):
         return extracted, False
     text = message.strip()
-    if re.fullmatch(r"\d{5}(?:-\d{4})?", text) and "destination_zip" in missing:
+    if re.fullmatch(r"\d{5}(?:-\d{4})?", text) and wants_zip:
         return {"destination_zip": text}, True
     if extracted and set(extracted).issubset(set(missing)) and len(text) <= 100:
         return extracted, True
