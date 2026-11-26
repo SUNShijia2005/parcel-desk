@@ -6,6 +6,7 @@ from .domain import quote, document_check, clean_fields, destination_conflict, V
 from .knowledge import retrieve, references
 from .tracking import track, SAMPLE
 from . import model
+from . import handoff
 
 FIELD_LABELS = {
     "origin_province": "起运地", "destination_country": "目的地国家", "destination_city": "目的地城市",
@@ -47,17 +48,8 @@ TRACKING_INTENT = re.compile(r"运单|单号|跟踪|签收|物流(?:查询|状�
 DOCUMENT_INTENT = re.compile(r"发票|单证|装箱|\b(?:invoice|document|packing)\b", re.I)
 CHECK_INTENT = re.compile(r"检查|核对|\b(?:check|validate)\b", re.I)
 CHECK_REQUEST = re.compile(r"^(?:检查|核对)|(?:请|帮我|替我|现在|立即|重新|再).{0,10}(?:检查|核对)|\b(?:please|can you|could you|would you).{0,20}(?:check|validate)\b|^(?:check|validate)\b", re.I)
-# There is no human support behind this page, so these requests get a fixed, honest answer with
-# FedEx's own contacts (fedex.com/zh-cn customer service page) instead of a model guess.
-HUMAN_REQUEST = re.compile(r"转人工|人工客服|人工服务|找人工|真人客服|客服电话|联系客服|找客服|投诉|\b(?:human agent|real person|talk to (?:a )?(?:human|person|agent)|live agent|customer (?:service|support))\b", re.I)
-HUMAN_REPLY = ("这里没有人工客服，我是自动助手。要找真人可以联系 FedEx：\n"
-               "- 中国：手机拨 400-886-1888，座机拨 800-988-1888（周一至周六 8:00–21:00），或在微信公众号“FedEx 中国”找在线客服\n"
-               "- 美国：1-800-463-3339\n"
-               "也可以直接把问题告诉我，我先帮你看看。")
-HUMAN_REPLY_EN = ("There is no human agent here; I'm an automated assistant. To reach a person, contact FedEx:\n"
-                  "- China: 400-886-1888 (mobile) or 800-988-1888 (landline), Mon–Sat 8:00–21:00, or the \"FedEx 中国\" WeChat account\n"
-                  "- US: 1-800-463-3339\n"
-                  "Or tell me the problem and I'll take a look first.")
+# A request for a person opens a handoff to the staff console instead of asking the model.
+HUMAN_REQUEST = re.compile(r"转人工|人工客服|人工服务|找人工|真人客服|联系客服|找客服|客服在吗|投诉|\b(?:human agent|real person|talk to (?:a )?(?:human|person|agent)|live agent)\b", re.I)
 SHIPPING_TOPIC = re.compile(r"寄件|寄送|包裹|快递|起运|目的地|运费|运输|物流|体积重|计费重|重量|尺寸|预算|邮编|住宅|偏远|燃油|海关|清关|申报|税费|单证|发票|装箱|运单|HS\s*编码|\b(?:parcel|shipping|shipment|freight|dimensional|billable|budget|invoice|packing|customs|tracking|zip|fedex|ship24|IE|IP|IPE|fuel|surcharges?|residential|oda|remote area)\b", re.I)
 
 
@@ -252,10 +244,28 @@ def _quote_text(result, english, prefix=""):
     )
 
 
+def _human_turn(task, message):
+    """Open a handoff, pass a message to the agent, or end the handoff; the AI does not answer."""
+    english = not bool(re.search(r"[\u4e00-\u9fff]", message))
+    if not handoff.is_open(task):
+        task.setdefault("messages", []).append({"role": "user", "text": message, "at": handoff.now()})
+        handoff.request(task, english)
+    elif re.search(handoff.END_REQUEST, message, re.I):
+        task.setdefault("messages", []).append({"role": "user", "text": message, "at": handoff.now()})
+        handoff.close(task, "customer")
+    else:
+        handoff.customer_message(task, message)
+    task["messages"] = task["messages"][-80:]
+    return {"text": None, "mode": "human", "intent": "handoff", "changes": [], "scenario": None, "trace": [],
+            "citations": [], "model_error": None, "handoff": task.get("handoff")}
+
+
 def chat(task, message):
     if not isinstance(message, str) or not message.strip() or len(message) > 6000:
         raise ValidationError("请输入 1–6000 字的问题。")
     message = message.strip()
+    if handoff.is_open(task) or HUMAN_REQUEST.search(message):
+        return _human_turn(task, message)
     original = deepcopy(task)
     working = deepcopy(task)
     decision = _classify(message, original)
@@ -323,8 +333,7 @@ def chat(task, message):
     text, model_error = None, None
     quote_requested = bool(QUOTE_INTENT.search(message)) and bool(SHIPPING_TOPIC.search(message) or decision["fields"] or re.fullmatch(r"(?:多少[钱费用]?|费用是多少|报价|贵吗|便宜点吗|how much|quote|cost)[?？。.!！ ]*", message, re.I))
     # Every topic can reach a configured model; executable writes remain intent-gated.
-    human = bool(HUMAN_REQUEST.search(message))
-    use_model = model.configured() and not human
+    use_model = model.configured()
     if use_model:
         try:
             apply_explicit_fields()
@@ -358,9 +367,7 @@ def chat(task, message):
     connection_required = False
     if not text:
         apply_explicit_fields()
-        if human:
-            text = HUMAN_REPLY_EN if english else HUMAN_REPLY
-        elif decision["intent"] == "scenario":
+        if decision["intent"] == "scenario":
             result = prepare_scenario()
             differences = scenario["differences"]
             text = _quote_text(result, english, "Scenario estimate: " if english else "按这个条件试算：")

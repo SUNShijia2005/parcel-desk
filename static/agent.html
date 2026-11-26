@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>客服后台 · Parcel Desk</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="agent-page">
+<header class="agent-top">
+  <strong class="agent-brand">Parcel Desk · 客服后台</strong>
+  <label class="agent-name-field">你的名字<input id="agent-name" maxlength="30" autocomplete="off"></label>
+  <span class="agent-online" id="agent-online">● 在线</span>
+</header>
+<main class="agent-layout">
+  <aside class="agent-list" aria-label="对话列表">
+    <div id="conversation-list"><p class="agent-empty">还没有客户转人工。</p></div>
+  </aside>
+  <section class="agent-chat" aria-label="对话">
+    <div class="agent-chat-head" id="chat-head"><p class="agent-empty">在左边选一段对话。</p></div>
+    <div class="messages agent-messages" id="agent-messages" role="log" aria-live="polite"></div>
+    <div class="agent-compose" id="agent-compose" hidden>
+      <form id="agent-form" class="chat-input">
+        <label class="sr-only" for="agent-text">回复客户</label>
+        <textarea id="agent-text" rows="2" maxlength="4000" placeholder="回复客户，Enter 发送，Shift+Enter 换行"></textarea>
+        <button class="button primary" type="submit">发送</button>
+      </form>
+      <div class="agent-actions"><span id="agent-error" class="hint-error" role="alert"></span><button id="agent-close" class="text-button" type="button">结束会话</button></div>
+    </div>
+  </section>
+</main>
+<script src="/agent.js"></script>
+</body>
+</html>

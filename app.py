@@ -18,6 +18,7 @@ from parcel.domain import quote,document_check,document_html,summary_html,select
 from parcel.assistant import chat,update
 from parcel.address import parse as parse_address
 from parcel.regions import public_data as region_data,resolve_destination
+from parcel import handoff
 from parcel.knowledge import retrieve,DOCS
 from parcel.storage import Store,TaskNotFound
 from parcel.tracking import track,SAMPLE,configured as tracking_configured
@@ -27,7 +28,7 @@ LOCK=threading.RLock()
 STORE=None
 RATE_COUNT=sum(len(service["rates"])*len(service["rates"][0]["zones"]) for service in RATES["services"])
 PAGES={"/","/shipping","/tracking","/documents","/checklist","/help","/project"}
-STATIC={"/app.js":"app.js","/drafts.js":"drafts.js","/style.css":"style.css","/dm-sans.ttf":"dm-sans.ttf",
+STATIC={"/agent":"agent.html","/agent.js":"agent.js","/app.js":"app.js","/drafts.js":"drafts.js","/style.css":"style.css","/dm-sans.ttf":"dm-sans.ttf",
         "/world-land.svg":"world-land.svg","/france-land.svg":"france-land.svg","/pacific-globe.svg":"pacific-globe.svg"}
 HELP=json.loads((ROOT/"data/parcel/help.json").read_text())
 REGIONS=region_data()
@@ -122,6 +123,10 @@ class Handler(BaseHTTPRequestHandler):
             if path=="/api/task": return self.send(public_task(STORE.get(params.get("id",[""])[0])))
             if path=="/api/help": return self.send(HELP)
             if path=="/api/regions": return self.send(REGIONS)
+            if path=="/api/agent/conversations":
+                handoff.agent_seen()
+                return self.send({"conversations":[{**handoff.summary(t),"messages":t.get("messages",[])[-60:],"fields":t.get("fields",{}),
+                                                    "quote_status":(t.get("quote") or {}).get("status")} for t in STORE.handoffs()]})
             if path=="/api/sources": return self.send({"documents":DOCS,"rates_metadata":{k:v for k,v in RATES.items() if k!="services"}})
             if path=="/api/evaluation":
                 p=ROOT/"results/evaluation.json"; comparison=ROOT/"results/model_comparison/summary.json"
@@ -181,7 +186,20 @@ class Handler(BaseHTTPRequestHandler):
                 values=[body.get(k) for k in ["city","state","zip"]]
                 if any(v is not None and (not isinstance(v,str) or len(v)>200) for v in values): raise ValidationError("目的地格式无效。")
                 return self.send(resolve_destination(*values))
-            if path not in {"/api/task","/api/chat","/api/quote","/api/documents/check","/api/track","/api/import","/api/select"}: return self.send({"error":"Not found"},404)
+            if path in {"/api/agent/reply","/api/agent/close"}:
+                text=body.get("text"); agent=body.get("agent") or "客服"
+                if not isinstance(agent,str) or len(agent)>30: raise ValidationError("客服名字太长。")
+                with LOCK:
+                    task=STORE.get(body.get("id",""))
+                    if path=="/api/agent/reply":
+                        if not isinstance(text,str) or not text.strip() or len(text)>4000: raise ValidationError("请输入 1–4000 字的回复。")
+                        handoff.agent_reply(task,text.strip(),agent.strip() or "客服")
+                    else: handoff.close(task,"agent")
+                    task["messages"]=task["messages"][-80:]
+                    STORE.save(task)  # version unchanged: the customer's form edits never conflict with chat
+                    handoff.agent_seen()
+                    return self.send({"conversation":{**handoff.summary(task),"messages":task["messages"][-60:]}})
+            if path not in {"/api/task","/api/chat","/api/quote","/api/documents/check","/api/track","/api/import","/api/select","/api/handoff/end"}: return self.send({"error":"Not found"},404)
             with LOCK:
                 task=STORE.get(body.get("id",""))
                 if body.get("version")!=task["version"]: return self.send({"error":"任务已在其他请求中更新，请刷新后重试。","task":public_task(task)},409)
@@ -193,6 +211,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=="/api/track": task["tracking"]=track(body.get("number",""),body.get("allow_live") is True)
                 elif path=="/api/import": update(task,{"items":import_csv(task["fields"],body.get("text",""),body.get("kind"))})
                 elif path=="/api/select": output=select_service(task,body.get("service"))
+                elif path=="/api/handoff/end": handoff.close(task,"customer")
                 task["version"]+=1; STORE.save(task)
                 self.send({"task":public_task(task),"output":output})
         except TaskNotFound: self.send({"error":"运输任务不存在。"},404)

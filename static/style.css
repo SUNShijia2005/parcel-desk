@@ -908,3 +908,53 @@ body:has(.shipping-page.active) .nav.active::after { content: none; }
   .import-fields { grid-template-columns: 1fr; }
   .direction-switch button { padding-inline: 11px; }
 }
+
+/* Human handoff in the customer chat. */
+.message.system { display: flex; justify-content: center; }
+.message.system span { max-width: 92%; padding: 5px 11px; border-radius: 999px; background: #f3ece9; color: var(--muted); font-size: 12.5px; text-align: center; }
+.message.agent .message-body { background: #eef4f6; border: 1px solid #dbe8ec; }
+.agent-label { margin-bottom: 2px; color: var(--rose-strong); font-size: 12px; font-weight: 650; }
+.handoff-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 12.5px; color: var(--muted); }
+.handoff-bar:has(> button:only-child) { justify-content: flex-end; }
+.handoff-bar.live { padding: 6px 10px; border-radius: 8px; background: #eef4f6; color: var(--ink); }
+.handoff-bar .text-button { padding: 0; border: 0; background: none; font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Staff console (/agent). */
+.agent-page { min-height: 100dvh; display: flex; flex-direction: column; background: var(--paper); }
+.agent-top { display: flex; align-items: center; gap: 18px; padding: 12px 22px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.agent-brand { font-size: 17px; }
+.agent-name-field { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; font-weight: 600; }
+.agent-name-field input { width: 130px; min-height: 34px; margin: 0; padding: 5px 9px; }
+.agent-online { color: var(--good); font-size: 13px; font-weight: 650; }
+.agent-online.offline { color: var(--error); }
+.agent-layout { flex: 1; display: grid; grid-template-columns: minmax(250px, 330px) minmax(0, 1fr); min-height: 0; height: calc(100dvh - 59px); }
+.agent-list { overflow-y: auto; border-inline-end: 1px solid var(--line); background: var(--surface); }
+.agent-row { display: grid; gap: 3px; width: 100%; padding: 12px 16px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: start; }
+.agent-row:hover { background: #fdf7f6; }
+.agent-row.selected { background: var(--blush); }
+.agent-row.closed { opacity: .65; }
+.agent-row strong { font-size: 13.5px; overflow-wrap: anywhere; }
+.agent-row-top { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.agent-row-top time { margin-inline-start: auto; }
+.agent-last { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.agent-badge { padding: 1px 7px; border-radius: 999px; font-size: 11.5px; font-weight: 650; background: #eee; color: var(--muted); }
+.agent-badge.waiting { background: #fbeccd; color: var(--warn); }
+.agent-badge.active { background: #dcefe5; color: var(--good); }
+.agent-unread { min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--rose); color: #fff; font-size: 11px; text-align: center; }
+.agent-chat { display: flex; flex-direction: column; min-height: 0; }
+.agent-chat-head { padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.agent-who { margin-inline-start: 6px; font-size: 13px; color: var(--muted); }
+.agent-facts { margin: 4px 0 0; font-size: 13.5px; }
+.agent-messages { flex: 1; padding: 18px 20px; }
+.agent-messages .message-body { max-width: 72%; }
+.agent-messages .message-body.customer { background: var(--surface); border: 1px solid var(--line); }
+.agent-messages .message-body.ai { background: #f5f2ef; color: var(--muted); }
+.agent-compose { padding: 12px 20px 16px; border-top: 1px solid var(--line); background: var(--surface); }
+.agent-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 13px; }
+.agent-actions .text-button { padding: 0; border: 0; background: none; }
+.agent-empty { padding: 16px; color: var(--muted); font-size: 13.5px; }
+@media (max-width: 720px) {
+  .agent-layout { grid-template-columns: 1fr; height: auto; }
+  .agent-list { max-height: 260px; border-inline-end: 0; border-bottom: 1px solid var(--line); }
+  .agent-messages { min-height: 320px; }
+}

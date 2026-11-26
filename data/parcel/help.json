@@ -900,19 +900,11 @@
           "id": "human-support",
           "q_zh": "有人工客服吗？",
           "q_en": "Can I talk to a person?",
-          "a_zh": "这个网站没有人工客服。要找真人可以联系 FedEx：中国手机拨 400-886-1888、座机拨 800-988-1888（周一至周六 8:00–21:00），或在微信公众号“FedEx 中国”找在线客服；美国拨 1-800-463-3339。",
-          "a_en": "This site has no human support. To reach a person, contact FedEx: in China 400-886-1888 (mobile) or 800-988-1888 (landline), Mon–Sat 8:00–21:00, or the \"FedEx 中国\" WeChat account; in the US 1-800-463-3339.",
-          "keywords_zh": "人工 客服 电话 投诉 真人 转人工",
-          "keywords_en": "human agent person customer service phone complaint",
-          "sources": [],
-          "links": [
-            {
-              "title_zh": "FedEx 中国客户服务电话",
-              "title_en": "FedEx China customer service",
-              "url": "https://www.fedex.com/en-cn/customer-support/call-customer-service.html"
-            }
-          ],
-          "checked": "2026-11-26"
+          "a_zh": "有。在 AI 助手里说“转人工”，或点输入框上方的“转人工”，对话就会转给客服。客服在线时会直接在聊天框里回复你；不在线时可以先留下问题和电话或微信，客服上线后会在同一个聊天框里回复。想回到 AI 助手，点“结束人工”就行。",
+          "a_en": "Yes. Say \"talk to a person\" in the assistant, or click Talk to a person above the message box, and the chat goes to an agent. If someone is online they reply right in the chat; otherwise leave your question and a phone number or WeChat and they'll reply in the same chat later. Click End chat to go back to the AI assistant.",
+          "keywords_zh": "人工 客服 转人工 真人 投诉 留言",
+          "keywords_en": "human agent person customer service talk complaint",
+          "sources": []
         }
       ]
     },

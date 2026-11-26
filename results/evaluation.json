@@ -1,9 +1,9 @@
 {
   "status": "passed",
-  "generated_at": "2026-11-26T22:29:49.590970+00:00",
+  "generated_at": "2026-11-26T22:38:28.440930+00:00",
   "scope": "Offline component and HTTP tests. Optional model transport is mocked; no live LLM, real shipment or end-user study.",
-  "total": 192,
-  "passed": 192,
+  "total": 195,
+  "passed": 195,
   "categories": {
     "AddressHTTPTests": {
       "passed": 1,
@@ -28,6 +28,14 @@
     "ConversationExperienceTests": {
       "passed": 10,
       "total": 10
+    },
+    "HandoffChatTests": {
+      "passed": 3,
+      "total": 3
+    },
+    "HandoffHTTPTests": {
+      "passed": 1,
+      "total": 1
     },
     "BillableWeightTests": {
       "passed": 4,
@@ -92,10 +100,6 @@
     "ForcedToolTests": {
       "passed": 2,
       "total": 2
-    },
-    "HumanSupportTests": {
-      "passed": 1,
-      "total": 1
     },
     "NetworkErrorTests": {
       "passed": 3,
@@ -432,6 +436,26 @@
     {
       "id": "test_conversation_experience.ConversationExperienceTests.test_unrelated_city_and_weight_declarations_never_become_shipping_edits",
       "category": "ConversationExperienceTests",
+      "passed": true
+    },
+    {
+      "id": "test_handoff.HandoffChatTests.test_agent_reply_and_back_to_ai",
+      "category": "HandoffChatTests",
+      "passed": true
+    },
+    {
+      "id": "test_handoff.HandoffChatTests.test_online_agent_changes_the_waiting_message",
+      "category": "HandoffChatTests",
+      "passed": true
+    },
+    {
+      "id": "test_handoff.HandoffChatTests.test_request_opens_handoff_without_the_model",
+      "category": "HandoffChatTests",
+      "passed": true
+    },
+    {
+      "id": "test_handoff.HandoffHTTPTests.test_full_handoff_round_trip",
+      "category": "HandoffHTTPTests",
       "passed": true
     },
     {
@@ -917,11 +941,6 @@
     {
       "id": "test_regressions.ForcedToolTests.test_price_question_forces_rate_tool_in_first_round",
       "category": "ForcedToolTests",
-      "passed": true
-    },
-    {
-      "id": "test_regressions.HumanSupportTests.test_human_request_gets_fedex_contacts_without_the_model",
-      "category": "HumanSupportTests",
       "passed": true
     },
     {

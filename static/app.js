@@ -385,6 +385,9 @@ function renderMessages() {
   const key = task.id + ':' + messages.length;
   $('quick-questions').hidden = messages.length > 0;
   $('messages').innerHTML = messages.length ? messages.map(m => {
+    if (m.role === 'system') return '<div class="message system"><span>' + esc(tr(m.text, m.text_en || m.text)) + '</span></div>';
+    if (m.role === 'agent') return '<div class="message agent"><div class="message-body"><div class="agent-label">' +
+      esc(tr('客服 ', 'Agent ') + (m.agent || '')) + '</div><div class="message-text">' + esc(m.text) + '</div></div></div>';
 
     const changes = m.changes?.length ? '<div class="change-box">' + tr('已更新：', 'Updated: ') + m.changes.map(c =>
       esc(fieldName(c.field, c.label)) + ' ' + esc(c.before ?? '—') + ' → ' + esc(c.after ?? '—')
@@ -401,6 +404,47 @@ function renderMessages() {
     : previousScroll;
   lastMessageKey = key;
 }
+// Human handoff: the customer's side of chats answered from the staff console (/agent).
+let handoffTimer = 0;
+const handoffOpen = () => ['waiting', 'active'].includes(task?.handoff?.status);
+function renderHandoff() {
+  const bar = $('handoff-bar'); if (!bar || !task) return;
+  const h = task.handoff || {};
+  bar.innerHTML = h.status === 'waiting'
+    ? '<span>' + tr('正在等待人工客服…', 'Waiting for an agent…') + '</span><button type="button" class="text-button" data-end-handoff>' + tr('回到 AI 助手', 'Back to AI') + '</button>'
+    : h.status === 'active'
+    ? '<span>' + tr('客服 ' + esc(h.agent || '') + ' 正在为你服务', esc(h.agent || 'An agent') + ' is helping you') + '</span><button type="button" class="text-button" data-end-handoff>' + tr('结束人工', 'End chat') + '</button>'
+    : '<button type="button" class="text-button" data-human>' + tr('转人工', 'Talk to a person') + '</button>';
+  bar.classList.toggle('live', handoffOpen());
+  $('chat-message').placeholder = handoffOpen() ? tr('发消息给客服…', 'Message the agent…') : tr('你想寄什么？', 'What are you shipping?');
+  clearInterval(handoffTimer);
+  if (handoffOpen()) handoffTimer = setInterval(pollHandoff, 3000);
+}
+async function pollHandoff() {
+  if (!task || busy || !handoffOpen()) return;
+  try {
+    const latest = await api('/api/task?id=' + encodeURIComponent(task.id));
+    if (latest.id !== task.id) return;
+    const before = (task.messages || []).length + ':' + task.handoff?.status + ':' + task.handoff?.updated_at;
+    const after = (latest.messages || []).length + ':' + latest.handoff?.status + ':' + latest.handoff?.updated_at;
+    if (before === after) return;
+    // Agent replies do not change the task version, so only the chat is refreshed; form drafts stay as they are.
+    task.messages = latest.messages; task.handoff = latest.handoff;
+    renderMessages(); renderHandoff();
+    if (latest.messages?.at(-1)?.role === 'agent' && !assistant.contains(document.activeElement))
+      toast(tr('客服回复了你', 'The agent replied'));
+  } catch {}
+}
+document.addEventListener('click', event => {
+  if (event.target.closest('[data-human]')) {
+    if (busy) return;
+    chatPending = true;
+    run(tr('正在转接…', 'Connecting…'), () => action('/api/chat', {message:'转人工'})).finally(() => { chatPending = false; $('chat-pending').hidden = true; });
+  } else if (event.target.closest('[data-end-handoff]')) {
+    if (busy) return;
+    run(tr('正在结束…', 'Ending…'), () => action('/api/handoff/end', {}));
+  }
+});
 function renderDraftStatus() {
   if (!task) return;
   $('discard-rates').hidden = !dirty('rates');
@@ -748,7 +792,7 @@ function render() {
 
   $('document-shipment').textContent = f.goods ? f.goods + (f.weight_kg ? ' · ' + f.weight_kg + ' kg' : '') : '';
   renderMessages(); renderDraftStatus(); renderQuote(); renderChecks(); renderTracking(); renderProgress(); renderSummary();
-  renderAssistantShipment();
+  renderAssistantShipment(); renderHandoff();
   if (busy) lockNewControls();
 }
 function activityDate(value, options = {month:'short', day:'numeric'}) {
@@ -969,7 +1013,7 @@ $('view-knowledge').addEventListener('click', event => {
 async function loadEvaluation() {
   const e = await api('/api/evaluation'); evaluationLoaded = true;
   if (e.status === 'not_run') { $('evaluation-output').innerHTML = '<article class="card"><h2>测试尚未运行</h2></article>'; return; }
-  const labels = {ConversationCorrectnessTests:'对话正确性',PreparationFlowTests:'准备流程',PreparationHTTPTests:'准备流程接口',RateTests:'费用与范围',DocumentTests:'单证与CSV',WorkflowTests:'任务与对话',HTTPTests:'网页接口',ModelContractTests:'模型接口协议',ChatCorrectnessTests:'对话正确性',TaskFlowTests:'任务流程',ModelConversationTests:'模型对话',ConversationExperienceTests:'对话体验',ModelSettingsTests:'模型设置',ModelSettingsHTTPTests:'模型设置接口',EnglishStatementTests:'英文需求识别',ForcedToolTests:'模型工具调用',HelpContentTests:'帮助内容',BillableWeightTests:'收费重量',HelpHTTPTests:'帮助页接口',StaleDestinationTests:'目的地冲突',ChatRateErrorTests:'对话费用错误',CsvImportTests:'CSV 导入',DocumentTotalTests:'发票合计',StorageTests:'本地存储',NetworkErrorTests:'网络异常处理',RegionTests:'地点识别',RateTableTests:'美国寄中国价格表',PoundBillingTests:'按磅计费',UsToChinaQuoteTests:'美国寄中国报价',ImportTaxTests:'中国进口税',ChatDirectionTests:'对话识别寄件方向',HumanSupportTests:'转人工回复',AddressParsingTests:'地址粘贴识别',EstimateWithoutZipTests:'无邮编估算',AddressHTTPTests:'地址接口'};
+  const labels = {ConversationCorrectnessTests:'对话正确性',PreparationFlowTests:'准备流程',PreparationHTTPTests:'准备流程接口',RateTests:'费用与范围',DocumentTests:'单证与CSV',WorkflowTests:'任务与对话',HTTPTests:'网页接口',ModelContractTests:'模型接口协议',ChatCorrectnessTests:'对话正确性',TaskFlowTests:'任务流程',ModelConversationTests:'模型对话',ConversationExperienceTests:'对话体验',ModelSettingsTests:'模型设置',ModelSettingsHTTPTests:'模型设置接口',EnglishStatementTests:'英文需求识别',ForcedToolTests:'模型工具调用',HelpContentTests:'帮助内容',BillableWeightTests:'收费重量',HelpHTTPTests:'帮助页接口',StaleDestinationTests:'目的地冲突',ChatRateErrorTests:'对话费用错误',CsvImportTests:'CSV 导入',DocumentTotalTests:'发票合计',StorageTests:'本地存储',NetworkErrorTests:'网络异常处理',RegionTests:'地点识别',RateTableTests:'美国寄中国价格表',PoundBillingTests:'按磅计费',UsToChinaQuoteTests:'美国寄中国报价',ImportTaxTests:'中国进口税',ChatDirectionTests:'对话识别寄件方向',HandoffChatTests:'转人工对话',HandoffHTTPTests:'客服后台接口',AddressParsingTests:'地址粘贴识别',EstimateWithoutZipTests:'无邮编估算',AddressHTTPTests:'地址接口'};
   $('evaluation-output').innerHTML = '<div class="eval-grid"><article class="card eval-stat"><small>已记录的 Python 组件测试</small><strong>' + e.passed + ' / ' + e.total + '</strong><span>不等同于完整用户任务准确率</span></article><article class="card eval-stat"><small>线上模型比较（满分 ' + esc(e.model_comparison?.arms?.tools?.max_score ?? '') + '）</small><strong>' + (e.model_comparison ? '工具 ' + esc(e.model_comparison.arms.tools.score) + ' · 检索 ' + esc(e.model_comparison.arms.rag.score) + ' · 仅模型 ' + esc(e.model_comparison.arms.baseline.score) : '尚未运行') + '</strong><span>' + (e.model_comparison ? esc(e.model_comparison.model) + '，12 个合成案例，开发者评分' : '模型协议使用模拟响应检查') + '</span></article><article class="card eval-stat"><small>结果日期</small><strong>' + esc(e.generated_at?.slice(0,10)) + '</strong><span>固定开发案例，非独立测试集</span></article></div><article class="card"><h2>组件检查</h2><div class="table-scroll"><table class="eval-table"><thead><tr><th>检查范围</th><th>通过／总数</th></tr></thead><tbody>' + Object.entries(e.categories || {}).map(([key,v]) => '<tr><td>' + esc(labels[key] || key) + '</td><td>' + v.passed + ' / ' + v.total + '</td></tr>').join('') + '</tbody></table></div></article><article class="card"><h2>检索比较</h2><p>' + esc(e.retrieval?.count) + ' 条开发问题。结果只反映这组固定问题。</p><table class="eval-table"><thead><tr><th>方法</th><th>Top 1</th><th>Top 3</th></tr></thead><tbody>' + Object.entries(e.retrieval?.methods || {}).map(([key,v]) => '<tr><td>' + esc(key) + '</td><td>' + v.top1 + ' / ' + e.retrieval.count + '</td><td>' + v.top3 + ' / ' + e.retrieval.count + '</td></tr>').join('') + '</tbody></table></article>';
 }
 function documentReadyToExport() {
@@ -1058,7 +1102,8 @@ $('chat-message').addEventListener('input', () => { if (task) storageSet('parcel
 $('chat-form').onsubmit = event => {
   event.preventDefault(); const message = $('chat-message').value.trim(); if (!message || busy) return;
   chatPending = true;
-  run('正在回复…', async () => {
+  $('chat-pending').textContent = handoffOpen() ? tr('正在发送…', 'Sending…') : tr('正在回复…', 'Replying…');
+  run(handoffOpen() ? tr('正在发送…', 'Sending…') : tr('正在回复…', 'Replying…'), async () => {
     await action('/api/chat', {message}); $('chat-message').value = ''; storageRemove('parcel-chat-draft:' + task.id);
   }).finally(() => { chatPending = false; $('chat-pending').hidden = true; });
 };

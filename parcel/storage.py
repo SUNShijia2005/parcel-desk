@@ -48,6 +48,12 @@ class Store:
         with self.connect() as conn: rows=conn.execute("SELECT body FROM tasks ORDER BY updated DESC LIMIT 30").fetchall()
         return [self.history_row(json.loads(row[0])) for row in rows]
 
+    def handoffs(self, limit=300):
+        """Tasks that asked for a person, newest activity first (open ones and those closed today)."""
+        with self.connect() as conn: rows=conn.execute("SELECT body FROM tasks ORDER BY updated DESC LIMIT ?",(limit,)).fetchall()
+        tasks=[json.loads(row[0]) for row in rows]
+        return [t for t in tasks if t.get("handoff")]
+
     @staticmethod
     def history_row(task):
         fields=task["fields"]
