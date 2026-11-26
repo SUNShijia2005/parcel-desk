@@ -471,6 +471,12 @@ body:has(.landing.active) .site-header {
 .landing-skyline .bird { fill: none; stroke: #b08a90; stroke-width: 1.6; }
 .landing-skyline .sun { fill: #f6dcbf; stroke: #e2b68c; }
 .landing-skyline .sun-ray { fill: none; stroke: #e8c6a2; stroke-width: 2; }
+.landing-ship { stroke: #955e67; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.landing-ship .ship-hull { fill: #b86979; }
+.landing-ship .ship-box { fill: #dfe7e9; }
+.landing-ship .ship-box.warm { fill: #ecd9c4; }
+.landing-ship .ship-bridge { fill: #fbf6f4; }
+.landing-ship .ship-wake { fill: none; stroke: #fff; stroke-width: 1.8; }
 .landing-route-line {
   stroke: #b86979;
   stroke-width: 2.65;
