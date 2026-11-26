@@ -459,11 +459,18 @@ body:has(.landing.active) .site-header {
   stroke-linejoin: round;
   stroke-width: 1.9;
 }
-.skyline-china { transform: translate(-15px, -95px); }
-.skyline-us { transform: translate(40px, -100px); }
-.building-soft { fill: #edcfd1; }
-.building-core { fill: #e3b4ba; }
+/* Skylines are drawn in scene coordinates: each building's base sits just behind the globe's rim. */
+.building-soft { fill: #f0d6d8; }
+.building-core { fill: #e2aeb6; }
 .building-cut { fill: none; }
+.landing-skyline .back { fill: #efdcdc; stroke: #cfaab0; }
+.landing-skyline .hill { fill: #ecd6d8; }
+.landing-skyline .palmc-trunk { stroke: #8a6b5a; stroke-width: 2.6; }
+.landing-skyline .palmc-leaf { fill: #bccaa7; stroke: #7f9370; }
+.landing-skyline .cloud { fill: #fff; stroke: #d6c4c6; }
+.landing-skyline .bird { fill: none; stroke: #b08a90; stroke-width: 1.6; }
+.landing-skyline .sun { fill: #f6dcbf; stroke: #e2b68c; }
+.landing-skyline .sun-ray { fill: none; stroke: #e8c6a2; stroke-width: 2; }
 .landing-route-line {
   stroke: #b86979;
   stroke-width: 2.65;
@@ -522,12 +529,8 @@ body:has(.landing.active) .site-header {
     margin-left: 50%;
     transform: translateX(-50%);
   }
-  .skyline-china { transform: translate(80px, -145px); }
-  .skyline-us { transform: translate(-55px, -145px); }
 }
 @media (max-width: 385px) {
-  .skyline-china { transform: translate(123px, -151px); }
-  .skyline-us { transform: translate(-98px, -151px); }
   html[lang="en"] .landing-action-face { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
