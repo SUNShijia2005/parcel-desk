@@ -43,6 +43,9 @@ class ModelConversationTests(unittest.TestCase):
         instructions=requests[0]["body"]["instructions"]
         self.assertIn("unrelated question is welcome",instructions)
         self.assertIn("Do not recite internal workflow",instructions)
+        # The chat panel asks for short plain-text replies; the model comparison turns this off.
+        self.assertIn("Do not use Markdown",instructions)
+        self.assertNotIn("Do not use Markdown",model.SYSTEM)
 
     def test_followup_context_is_retained_beyond_the_old_eight_message_limit(self):
         self.task["messages"]=[{"role":"user" if i%2==0 else "assistant","text":"earlier-%d"%i} for i in range(20)]

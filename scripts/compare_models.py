@@ -48,7 +48,7 @@ def run_once(case,mode):
     task={'fields':copy.deepcopy(case['fields']),'messages':[],'quote':None,'checks':None,'tracking':None}
     record={'case':case['id'],'mode':mode,'message':case['message'],'initial_fields':case['fields'],
             'expected_review':case['review'],'expected_tools':case['tools']}
-    model.RAW_LOG=[];started=time.perf_counter()
+    model.RAW_LOG=[];model.REPLY_STYLE="";started=time.perf_counter()
     try:
         if mode=='tools':
             # The real chat path; a fallback to the offline workflow is not a model success.

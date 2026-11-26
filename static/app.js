@@ -359,18 +359,26 @@ function renderAssistantShipment() {
   const chinaSide = [tr('中国大陆','Mainland China'), field.origin_province].filter(Boolean).join(' · ');
   const usSide = [tr('美国','United States'), field.destination_city, field.destination_state, field.destination_zip].filter(Boolean).join(' · ');
   const usCn = field.direction === 'us_cn';
+  // Two compact rows so the conversation keeps most of the panel.
+  const parcel = [field.goods, field.weight_kg == null ? '' : field.weight_kg + ' kg',
+    dimensions.every(value => value != null) ? dimensions.join(' × ') + ' cm' : ''].filter(Boolean).join(' · ');
   const values = [
-    [tr('从', 'From'), usCn ? usSide : chinaSide],
-    [tr('到', 'To'), usCn ? chinaSide : usSide],
-    [tr('物品内容','Contents'), field.goods],
-    [tr('重量','Weight'), field.weight_kg == null ? '' : field.weight_kg + ' kg'],
-    [tr('尺寸','Dimensions'), dimensions.every(value => value != null) ? dimensions.join(' × ') + ' cm' : '']
+    [tr('路线', 'Route'), (usCn ? usSide : chinaSide) + ' → ' + (usCn ? chinaSide : usSide)],
+    [tr('包裹', 'Parcel'), parcel]
   ];
   $('assistant-shipment-values').innerHTML = values.map(([label, value]) =>
     '<dt>' + label + '</dt><dd>' + esc(value || '—') + '</dd>').join('');
 }
 function refs(rows) {
   return rows?.length ? '<details class="references"><summary>查看依据（' + rows.length + '）</summary><div class="source-chips">' + rows.map(d => '<a target="_blank" rel="noopener noreferrer" href="' + esc(d.source_url) + '">' + esc(d.title || d.id) + (d.page ? ' · p.' + esc(d.page) : '') + ' ↗</a>').join('') + '</div></details>' : '';
+}
+// Models sometimes answer in Markdown; show it as plain, readable text instead of ### and ** marks.
+function replyHtml(text) {
+  return String(text ?? '').split('\n').map(line => {
+    const plain = line.replace(/^\s{0,3}#{1,6}\s+/, '').replace(/^\s*(?:[-*_]\s*){3,}$/, '').replace(/^(\s*)[*+-]\s+/, '$1• ');
+    return esc(plain).replace(/\*\*(.+?)\*\*|__(.+?)__/g, (m, a, b) => '<strong>' + (a || b) + '</strong>')
+      .replace(/(^|[^*\w])\*(?!\s)([^*]+?)\*(?!\w)/g, '$1$2').replace(/`([^`]+)`/g, '$1');
+  }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 function renderMessages() {
   const messages = task.messages || [], previousScroll = $('messages').scrollTop;
@@ -384,7 +392,7 @@ function renderMessages() {
       tr('查看表单', 'View form') + ' →</button></div>' : '';
     const scenario = m.scenario?.differences?.length ? '<div class="scenario-box"><b>情景比较</b>' + m.scenario.differences.map(d => '<div>' + esc(d.service) + '：¥' + money(d.after) + '（' + (d.delta < 0 ? '减少 ' : '增加 ') + '¥' + money(Math.abs(d.delta)) + '）</div>').join('') + '</div>' : '';
     const connection = m.role === 'assistant' && (m.model_error || m.connection_required) ? '<div class="message-connection">' + (m.model_error ? '<span>AI 连接未成功：' + esc(m.model_error) + '</span>' : '') + '<button class="text-button" type="button" data-model-settings>' + (m.model_error ? '检查 AI 设置' : '启用 AI 对话') + '</button></div>' : '';
-    return '<div class="message ' + (m.role === 'user' ? 'user' : '') + '"><div class="message-body"><div class="message-text">' + esc(m.text) + '</div>' + connection + changes + scenario + refs(m.citations) + '</div></div>';
+    return '<div class="message ' + (m.role === 'user' ? 'user' : '') + '"><div class="message-body"><div class="message-text">' + (m.role === 'user' ? esc(m.text) : replyHtml(m.text)) + '</div>' + connection + changes + scenario + refs(m.citations) + '</div></div>';
   }).join('') : '<div class="message"><div class="message-body"><div class="message-text">' + tr('你打算从哪儿寄到哪儿？', 'Where are you shipping from and to?') + '</div></div></div>';
   const container = $('messages'), latest = container.lastElementChild;
   // Start a new answer where its text begins, including on short screens.
