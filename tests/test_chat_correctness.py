@@ -155,7 +155,7 @@ class ConversationCorrectnessTests(unittest.TestCase):
         with patch("parcel.assistant.track", side_effect=AssertionError("No tracking call expected")):
             result = chat(self.task, "我的物流到哪里了？")
         self.assertEqual(self.task["tracking"], self.original["tracking"])
-        self.assertIn("填写运单号", result["text"])
+        self.assertIn("输入运单号", result["text"])
         self.assertEqual(result["trace"], [])
 
     def test_logistics_cost_question_is_not_tracking(self):

@@ -177,5 +177,17 @@ class StaleDestinationTests(unittest.TestCase):
         self.assertIn("寄到哪里", message)
 
 
+
+class HumanSupportTests(unittest.TestCase):
+    def test_human_request_gets_fedex_contacts_without_the_model(self):
+        from unittest.mock import patch
+        from parcel.assistant import chat
+        for message in ["转人工", "我要投诉", "talk to a human"]:
+            task = empty_task()
+            with patch("parcel.model.configured", return_value=True), patch("parcel.model.respond", side_effect=AssertionError("model called")):
+                reply = chat(task, message)
+            self.assertIn("400-886-1888", reply["text"])
+            self.assertEqual(reply["mode"], "workflow")
+
 if __name__ == "__main__":
     unittest.main()

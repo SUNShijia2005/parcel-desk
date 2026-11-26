@@ -47,6 +47,17 @@ TRACKING_INTENT = re.compile(r"运单|单号|跟踪|签收|物流(?:查询|状�
 DOCUMENT_INTENT = re.compile(r"发票|单证|装箱|\b(?:invoice|document|packing)\b", re.I)
 CHECK_INTENT = re.compile(r"检查|核对|\b(?:check|validate)\b", re.I)
 CHECK_REQUEST = re.compile(r"^(?:检查|核对)|(?:请|帮我|替我|现在|立即|重新|再).{0,10}(?:检查|核对)|\b(?:please|can you|could you|would you).{0,20}(?:check|validate)\b|^(?:check|validate)\b", re.I)
+# There is no human support behind this page, so these requests get a fixed, honest answer with
+# FedEx's own contacts (fedex.com/zh-cn customer service page) instead of a model guess.
+HUMAN_REQUEST = re.compile(r"转人工|人工客服|人工服务|找人工|真人客服|客服电话|联系客服|找客服|投诉|\b(?:human agent|real person|talk to (?:a )?(?:human|person|agent)|live agent|customer (?:service|support))\b", re.I)
+HUMAN_REPLY = ("这里没有人工客服，我是自动助手。要找真人可以联系 FedEx：\n"
+               "- 中国：手机拨 400-886-1888，座机拨 800-988-1888（周一至周六 8:00–21:00），或在微信公众号“FedEx 中国”找在线客服\n"
+               "- 美国：1-800-463-3339\n"
+               "也可以直接把问题告诉我，我先帮你看看。")
+HUMAN_REPLY_EN = ("There is no human agent here; I'm an automated assistant. To reach a person, contact FedEx:\n"
+                  "- China: 400-886-1888 (mobile) or 800-988-1888 (landline), Mon–Sat 8:00–21:00, or the \"FedEx 中国\" WeChat account\n"
+                  "- US: 1-800-463-3339\n"
+                  "Or tell me the problem and I'll take a look first.")
 SHIPPING_TOPIC = re.compile(r"寄件|寄送|包裹|快递|起运|目的地|运费|运输|物流|体积重|计费重|重量|尺寸|预算|邮编|住宅|偏远|燃油|海关|清关|申报|税费|单证|发票|装箱|运单|HS\s*编码|\b(?:parcel|shipping|shipment|freight|dimensional|billable|budget|invoice|packing|customs|tracking|zip|fedex|ship24|IE|IP|IPE|fuel|surcharges?|residential|oda|remote area)\b", re.I)
 
 
@@ -312,7 +323,8 @@ def chat(task, message):
     text, model_error = None, None
     quote_requested = bool(QUOTE_INTENT.search(message)) and bool(SHIPPING_TOPIC.search(message) or decision["fields"] or re.fullmatch(r"(?:多少[钱费用]?|费用是多少|报价|贵吗|便宜点吗|how much|quote|cost)[?？。.!！ ]*", message, re.I))
     # Every topic can reach a configured model; executable writes remain intent-gated.
-    use_model = model.configured()
+    human = bool(HUMAN_REQUEST.search(message))
+    use_model = model.configured() and not human
     if use_model:
         try:
             apply_explicit_fields()
@@ -346,7 +358,9 @@ def chat(task, message):
     connection_required = False
     if not text:
         apply_explicit_fields()
-        if decision["intent"] == "scenario":
+        if human:
+            text = HUMAN_REPLY_EN if english else HUMAN_REPLY
+        elif decision["intent"] == "scenario":
             result = prepare_scenario()
             differences = scenario["differences"]
             text = _quote_text(result, english, "Scenario estimate: " if english else "按这个条件试算：")
@@ -358,7 +372,7 @@ def chat(task, message):
                 result = execute("track_demo", {})
                 text = ("Official synthetic sample: delivered, with four French events. It is unrelated to your shipment." if english else "官方模拟运单共有 4 个法国物流节点，状态为已送达。这份示例与当前运输任务无关联。")
             else:
-                text = ("Open Tracking, enter your tracking number and enable the Ship24 lookup to see its latest events." if english else "可以，到「查询物流」填写运单号，再勾选 Ship24 查询，就能查看这票包裹的轨迹。")
+                text = ("Open Tracking, enter your tracking number and click Track." if english else "到「追踪」页输入运单号，点「查询」就能看到轨迹。")
         elif decision["intent"] == "documents":
             result = execute("check_documents", {})
             text = (f"Document check: {len(result['issues'])} issues. Review the highlighted fields on Documents." if english else f"已核对单证，发现 {len(result['issues'])} 项待处理信息。请到单证页查看对应字段和货品行。")
