@@ -326,6 +326,39 @@
           "keywords_en": "battery liquid cream cosmetics perfume power bank"
         },
         {
+          "id": "food",
+          "q_zh": "能寄零食、茶叶这些吃的到美国吗？",
+          "q_en": "Can I send snacks, tea or other food to the US?",
+          "a_zh": "一般可以寄包装好的食品当礼物，但要满足条件。按美国 FDA 的政策，你自己买的食品、由你本人寄给美国的自己、家人或朋友，而且不是拿去卖，就算没有提交食品“预先通知”（Prior Notice），FDA 和美国海关一般也不会处理。如果是商店直接帮你寄，寄件人就是商店，需要提交预先通知。",
+          "a_en": "Packaged food sent as a gift is usually fine if conditions are met. Under FDA policy, when you buy food and send it yourself to yourself, family or friends in the US, not for sale, FDA and US Customs generally take no action even without a food Prior Notice. If a store ships it for you, the store is the shipper and a Prior Notice is needed.",
+          "example_zh": "发票上每种食品写一行英文，例如 Dried mango, 200 g, gift, US$8。",
+          "example_en": "List each food on its own invoice line in English, e.g. Dried mango, 200 g, gift, US$8.",
+          "details_zh": [
+            "寄件人要是你本人（个人），不是公司或商店。",
+            "肉类、新鲜蔬果等还有检疫规定，可能不能寄；寄前对照 FedEx 的禁运和限运清单，或问 FedEx 客服。"
+          ],
+          "details_en": [
+            "The shipper must be you as an individual, not a company or store.",
+            "Meat, fresh produce and similar items have extra inspection rules and may not be allowed; check FedEx's restricted list or ask FedEx."
+          ],
+          "keywords_zh": "食品 零食 吃的 茶叶 特产 礼物 预先通知 FDA 食物",
+          "keywords_en": "food snacks tea gift prior notice FDA",
+          "sources": [],
+          "links": [
+            {
+              "title_zh": "FDA：给亲友寄礼物的预先通知政策",
+              "title_en": "FDA: Prior notice policy for sending gifts to friends and family",
+              "url": "https://www.fda.gov/industry/prior-notice-imported-foods/prior-notice-policy-sending-gifts-your-friends-and-family"
+            },
+            {
+              "title_zh": "FedEx：禁运和限运物品",
+              "title_en": "FedEx: Prohibited and restricted items",
+              "url": "https://www.fedex.com/zh-cn/shipping/international-prohibited-items.html"
+            }
+          ],
+          "checked": "2026-11-27"
+        },
+        {
           "id": "prohibited",
           "q_zh": "哪些东西禁止寄？",
           "q_en": "What can't be shipped?",

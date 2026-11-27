@@ -295,3 +295,28 @@ class PinyinOriginTests(unittest.TestCase):
         self.assertEqual(find_province("Shenzhen")["province"], "广东")
         self.assertEqual(find_province("Xiamen")["province"], "福建")
         self.assertFalse(find_province("Hangzhou")["excluded"])
+
+
+class TransitTests(unittest.TestCase):
+    def test_quotes_carry_fedex_typical_transit(self):
+        from parcel.domain import quote
+        from parcel.assistant import _quote_text
+        china = quote({"origin_province": "杭州", "destination_country": "US", "destination_zip": "98101", "goods": "Cotton T-shirt",
+                       "weight_kg": 2, "length_cm": 30, "width_cm": 20, "height_cm": 10})
+        self.assertEqual({o["service"]: o["transit"]["zh"] for o in china["options"]}["IP"], "通常 1–2 个工作日，当天下班前送到")
+        self.assertIn("通常 4–5 个工作日", _quote_text(china, False))
+        us = quote({"direction": "us_cn", "origin_province": "成都", "destination_country": "US", "destination_city": "Boston",
+                    "goods": "Books", "weight_kg": 2, "length_cm": 30, "width_cm": 20, "height_cm": 10, "declared_value_usd": 50})
+        self.assertEqual({o["service"]: o["transit"]["en"] for o in us["options"]}["IE"], "Usually 4–6 business days")
+
+
+class SameShipmentScenarioTests(unittest.TestCase):
+    def test_asking_about_the_saved_shipment_shows_no_zero_comparison(self):
+        t = empty_task()
+        t["fields"] = {"origin_province": "上海", "destination_country": "US", "destination_city": "Boston", "destination_state": "MA",
+                       "goods": "Cotton T-shirts", "weight_kg": 3, "length_cm": 30, "width_cm": 20, "height_cm": 15}
+        with patch("parcel.assistant.model.configured", return_value=False):
+            result = chat(t, "这个包裹寄到波士顿多少钱，几天能到？")
+        self.assertNotIn("¥0.00", result["text"])
+        self.assertIn("通常 4–5 个工作日", result["text"])
+        self.assertFalse((result.get("scenario") or {}).get("differences"))

@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 from .regions import find_province, resolve_destination
 from . import reverse
+from .transit import transit
 
 ROOT = Path(__file__).resolve().parents[1]
 RATES = json.loads((ROOT / "data/parcel/rates.json").read_text())
@@ -195,7 +196,8 @@ def quote(fields):
         subtotal = sum(Decimal(str(c["amount"])) for c in components)
         options.append({"service":service["code"],"name":service["name"],"base_charge":money(base),"components":components,
                         "known_subtotal":money(subtotal),"budget_status":"unknown" if f.get("budget_cny") is None else "over" if subtotal>Decimal(str(f["budget_cny"])) else "within_known_cost",
-                        "source_url":table["source_url"],"source_page":service["source_page"],"arrival_confirmed":False})
+                        "source_url":table["source_url"],"source_page":service["source_page"],"arrival_confirmed":False,
+                        "transit":transit("cn_us",service["code"])})
     options.sort(key=lambda o:o["known_subtotal"])
     return {"status":"estimated","zone":zone,"actual_kg":float(actual),"volumetric_kg":round(float(volumetric),4),
             "rate_table":"guangdong_fujian" if table is RATES_SOUTH else "other_provinces",

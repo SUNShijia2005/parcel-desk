@@ -527,7 +527,10 @@ const TRANSIT = {
   cn_us:{IPE:['通常 1–3 个工作日，中午前送到', 'Usually 1–3 business days, by midday'], IP:['通常 1–2 个工作日，当天下班前送到', 'Usually 1–2 business days, by end of day'], IE:['通常 4–5 个工作日', 'Usually 4–5 business days']},
   us_cn:{IPE:['通常 1–3 个工作日，中午前送到', 'Usually 1–3 business days, by midday'], IP:['通常 1–3 个工作日', 'Usually 1–3 business days'], IE:['通常 4–6 个工作日', 'Usually 4–6 business days']}
 };
-function transitText(code, usd) { const row = TRANSIT[usd ? 'us_cn' : 'cn_us'][code]; return row ? tr(...row) : ''; }
+function transitText(option, usd) {
+  if (option.transit) return tr(option.transit.zh, option.transit.en);
+  const row = TRANSIT[usd ? 'us_cn' : 'cn_us'][option.service]; return row ? tr(...row) : '';
+}
 function serviceName(code, fallback = code) {
   return tr(serviceNames[code], {IE:'International Economy', IP:'International Priority', IPE:'International Priority Express'}[code]) || fallback;
 }
@@ -613,7 +616,7 @@ function renderQuote() {
     const costs = option.components.map(component => '<div class="cost-row"><span>' + esc(costName(component)) +
       '</span><strong>' + symbol + money(component.amount) + '</strong></div>').join('');
     return '<article class="quote-row' + (selected ? ' selected' : '') + '"><div class="quote-main"><h3 class="service-name">' +
-      esc(serviceName(option.service, option.name)) + (transitText(option.service, usd) ? '<small class="transit">' + esc(transitText(option.service, usd)) + '</small>' : '') + '</h3><div class="price">' + symbol + money(option.known_subtotal) + (option.approx_cny ? '<small>' + tr('约 ¥', '≈ ¥') + money(option.approx_cny) + '</small>' : '') + '</div>' +
+      esc(serviceName(option.service, option.name)) + (transitText(option, usd) ? '<small class="transit">' + esc(transitText(option, usd)) + '</small>' : '') + '</h3><div class="price">' + symbol + money(option.known_subtotal) + (option.approx_cny ? '<small>' + tr('约 ¥', '≈ ¥') + money(option.approx_cny) + '</small>' : '') + '</div>' +
       '<button type="button" class="button secondary" data-select="' + esc(option.service) + '" data-mutation' +
       (dirty('rates') ? ' disabled' : '') + '>' + selectLabel + '</button></div>' +
       '<details class="advanced"><summary>' + tr('费用明细与来源', 'Breakdown and source') + '</summary>' + costs +
@@ -1172,12 +1175,26 @@ $('document-form').onsubmit = event => { event.preventDefault(); run('正在保�
 $('discard-rates').onclick = () => { if (!busy) discardDraft('rates'); };
 $('discard-documents').onclick = () => { if (!busy) discardDraft('documents'); };
 $('add-item').onclick = () => { itemRow(); rememberDraft('documents'); };
+// "几件衣服，还有点零食和一瓶面霜" → three invoice lines, since customs wants one kind of item per line.
+function splitGoods(text) {
+  return String(text || '').split(/[，,、；;\/\n]+|还有|以及|(?<!和)和(?!服)|\band\b/i)
+    .map(part => part.trim().replace(/^(?:还|也|再|另外)?(?:有)?(?:一点|一些|点|些)/, '').trim())
+    .filter(part => part.length > 0);
+}
 $('use-goods').onclick = () => {
   if (!task.fields.goods) { toast('请先在需求中填写货品描述。', true); return; }
-  const blank = [...$('item-rows').rows].find(row => !row.querySelector('[data-field="description"]').value.trim());
-  if (blank) blank.querySelector('[data-field="description"]').value = task.fields.goods;
-  else itemRow({description:task.fields.goods});
-  rememberDraft('documents'); toast('已带入描述，请填写实际数量、单价和原产地。');
+  const rows = () => [...$('item-rows').rows];
+  const existing = new Set(rows().map(row => row.querySelector('[data-field="description"]').value.trim()).filter(Boolean));
+  const parts = splitGoods(task.fields.goods).filter(part => !existing.has(part));
+  if (!parts.length) { toast(tr('这些货品已经在明细里了。', 'These items are already listed.')); return; }
+  for (const part of parts) {
+    const blank = rows().find(row => !row.querySelector('[data-field="description"]').value.trim());
+    if (blank) blank.querySelector('[data-field="description"]').value = part;
+    else itemRow({description:part});
+  }
+  rememberDraft('documents');
+  toast(parts.length > 1 ? tr('已按物品分成 ' + parts.length + ' 行，请改成英文，并填写数量和单价。', 'Split into ' + parts.length + ' lines; write them in English and add quantities and prices.')
+    : tr('已带入描述，请改成英文，并填写数量和单价。', 'Description added; write it in English and add quantity and price.'));
 };
 for (const kind of ['invoice','packing']) {
   $('export-' + kind).onclick = () => run('正在保存并准备文件预览…', async () => {

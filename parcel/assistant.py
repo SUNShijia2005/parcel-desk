@@ -221,6 +221,11 @@ def _classify(message, task):
     return {"intent": "update" if can_update else "consultation", "fields": proposed if can_update else {}, "can_update": can_update, "allow_demo": False}
 
 
+def _transit_note(option, english):
+    text = (option.get("transit") or {}).get("en" if english else "zh")
+    return (" (" + text + ")" if english else "（" + text + "）") if text else ""
+
+
 def _quote_text(result, english, prefix=""):
     if result["status"] != "estimated":
         if english:
@@ -233,11 +238,11 @@ def _quote_text(result, english, prefix=""):
             return prefix + "Confirm eligibility with the carrier before comparing rates."
         return prefix + result["message"]
     if result.get("direction") == "us_cn":
-        options = "; ".join(option["service"] + " $" + format(option["known_subtotal"], ",.2f") for option in result["options"])
+        options = "; ".join(option["service"] + " $" + format(option["known_subtotal"], ",.2f") + _transit_note(option, english) for option in result["options"])
         return prefix + (
             f"US to China: billable weight {result['billable_lb']} lb, FedEx zone N. Known reference costs: {options}. Fuel and remaining charges need confirmation."
             if english else f"美国寄中国：计费重量 {result['billable_lb']} 磅，FedEx 美国出口 N 区。已知参考费用：{options}。燃油及其他待确认项目见费用明细。")
-    options = "; ".join(option["service"] + " ¥" + format(option["known_subtotal"], ",.2f") for option in result["options"])
+    options = "; ".join(option["service"] + " ¥" + format(option["known_subtotal"], ",.2f") + _transit_note(option, english) for option in result["options"])
     return prefix + (
         f"Billable weight {result['billable_kg']:g} kg, zone {result['zone']}. Known reference costs: {options}. Fuel and remaining charges need confirmation."
         if english else f"计费重量 {result['billable_kg']:g}kg，目的地区 {result['zone']}。已知参考费用：{options}。燃油及其他待确认项目见费用明细。"
@@ -327,6 +332,8 @@ def chat(task, message):
         baseline = _safe_quote(original["fields"])
         before = {row["service"]: row["known_subtotal"] for row in baseline.get("options", [])}
         differences = [{"service": row["service"], "before": before[row["service"]], "after": row["known_subtotal"], "delta": round(row["known_subtotal"] - before[row["service"]], 2)} for row in result.get("options", []) if row["service"] in before]
+        # Asking about the very shipment already saved is not a "what if": no ¥0.00 comparison rows.
+        if differences and all(row["delta"] == 0 for row in differences): differences = []
         scenario = {"fields": candidate["fields"], "quote": result, "baseline": baseline, "differences": differences}
         return result
 
@@ -370,7 +377,7 @@ def chat(task, message):
         if decision["intent"] == "scenario":
             result = prepare_scenario()
             differences = scenario["differences"]
-            text = _quote_text(result, english, "Scenario estimate: " if english else "按这个条件试算：")
+            text = _quote_text(result, english, ("Scenario estimate: " if english else "按这个条件试算：") if differences else "")
             if differences:
                 delta_text = "; ".join(row["service"] + (f" -¥{abs(row['delta']):,.2f}" if row["delta"] < 0 else f" +¥{row['delta']:,.2f}" if row["delta"] > 0 else " ¥0.00") for row in differences)
                 text += ("\nCompared with your current parcel: " if english else "\n比你当前这票包裹：") + delta_text

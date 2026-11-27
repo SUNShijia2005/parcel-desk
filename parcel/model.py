@@ -54,7 +54,9 @@ Format: the reply appears in a narrow chat panel as plain text. Do not use Markd
 no ** or __ emphasis, no tables, no horizontal rules. Answer first, in 1–3 short sentences (about
 80 Chinese characters or 60 English words). Use a list only when the user asks for steps or options:
 at most 4 lines, each starting with "- " and one sentence long. Skip background, caveats the user did
-not ask about and closing offers; the user can ask for more."""
+not ask about and closing offers; the user can ask for more.
+Delivery time: quote only the "transit" text the rate tool returned for each service, and say it is
+FedEx's typical range; never give your own estimate. Do not ask for fields the saved shipment already has."""
 # Repeated beside each question: models follow a nearby reminder far better than one in the system text.
 STYLE_REMINDER="Reply format: plain text for a small chat panel, no Markdown or emoji, 1-3 short sentences unless the user asks for steps."
 TOOL_ROUNDS=4

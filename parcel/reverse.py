@@ -11,6 +11,7 @@ import json
 import math
 from pathlib import Path
 import re
+from .transit import transit
 
 ROOT = Path(__file__).resolve().parents[1]
 RATES = json.loads((ROOT / "data/parcel/rates_us_export.json").read_text())
@@ -112,7 +113,8 @@ def quote_us_cn(f, origin, destination):
         options.append({"service": service["code"], "name": service["name"], "base_charge": _money(base), "components": components,
                         "known_subtotal": _money(subtotal), "currency": "USD", "approx_cny": _money(subtotal * USD_CNY["rate"]),
                         "budget_status": "unknown" if f.get("budget_cny") is None else "over" if subtotal * USD_CNY["rate"] > Decimal(str(f["budget_cny"])) else "within_known_cost",
-                        "source_url": RATES["source_url"], "source_page": service["source_page"], "arrival_confirmed": False})
+                        "source_url": RATES["source_url"], "source_page": service["source_page"], "arrival_confirmed": False,
+                        "transit": transit("us_cn", service["code"])})
     options.sort(key=lambda o: o["known_subtotal"])
     tax = import_tax(f.get("declared_value_usd"), f.get("tax_category"), f.get("goods"))
     if tax is None: pending.append("中国进口税")
