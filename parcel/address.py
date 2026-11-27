@@ -81,9 +81,6 @@ def parse_cn(text):
         warnings.append(_w("没认出省份，请检查起运地。", "Province not recognised; check the origin."))
     if not phone: warnings.append(_w("没找到手机号。", "No phone number found."))
     if not name: warnings.append(_w("没找到姓名。", "No name found."))
-    if province and province["excluded"]:
-        warnings.append(_w(f"{province['province']}起运需要另一份地区费率表，这里的参考价不适用。",
-                           f"{province['en']} uses a different regional rate table; reference prices here do not apply."))
     region = "".join(x for x in [province["full"] if province else None,
                                  None if province and province["province"] in {"北京", "上海", "天津", "重庆"} else city,
                                  district] if x)

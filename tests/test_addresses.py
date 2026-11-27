@@ -65,7 +65,8 @@ class AddressParsingTests(unittest.TestCase):
     def test_guangdong_sender_is_flagged(self):
         result = parse_cn("陈七 13000000000 广东省深圳市南山区科技园")
         self.assertTrue(result["excluded"])
-        self.assertTrue(any("费率表" in row["zh"] for row in result["warnings"]))
+        # Guangdong/Fujian now have their own FedEx table, so pasting such an address raises no rate warning.
+        self.assertFalse(any("费率表" in row["zh"] for row in result["warnings"]))
 
     def test_us_address_lines(self):
         result = parse_us("Jane Doe\n500 W 120th St\nNew York, NY 10027\nPhone: 212-555-0100")

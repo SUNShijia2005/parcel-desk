@@ -30,12 +30,12 @@
           "details_zh": [
             "这个方向按磅计费：实重和体积重（长×宽×高，单位英寸，÷139）都向上取整到整磅，取较大的那个。",
             "单件价格表覆盖 1–100 磅；更重或超大的包裹会提示另算。",
-            "广东、福建的限制只针对从中国寄出；寄到广东、福建没有问题。"
+            "从广东、福建寄出用 FedEx 单独的一张价目表，本工具已收录；寄到广东、福建按美国寄中国的价格算。"
           ],
           "details_en": [
             "This direction is billed in pounds: actual weight and dimensional weight (L×W×H in inches ÷ 139) are each rounded up to a whole pound, and the higher is used.",
             "The single-package table covers 1–100 lb; heavier or oversized parcels are flagged.",
-            "The Guangdong/Fujian limit applies only to shipments leaving China; sending to them is fine."
+            "Shipments leaving Guangdong or Fujian use FedEx's separate table, which this tool includes; sending to them uses the US → China rates."
           ],
           "keywords_zh": "寄回国 寄回中国 美国寄中国 反方向 美元 磅",
           "keywords_en": "ship back to china us to china reverse usd pounds",
@@ -80,14 +80,22 @@
           "a_zh": "不是。它根据 FedEx 2026 年公开参考价表计算，用来比较和做预算。实际价格取决于你的账户折扣、当周燃油费和地址情况，以承运人最终报价为准。",
           "a_en": "No. It uses FedEx's published 2026 reference table and is meant for comparison and budgeting. The actual price depends on your account discount, the week's fuel surcharge and the address; the carrier's quote is final.",
           "details_zh": [
-            "这份参考表适用于从广东、福建以外的中国大陆地区寄出，并且需要有客户账户、在中国付款。广东和福建寄出的包裹适用另一份价表，本工具会提示人工确认。"
+            "这些是 FedEx 公开优惠价，需要有客户账户、在中国付款。广东、福建寄出用另一张价目表，其他省份用同一张，本工具会按起运地自动选。"
           ],
           "details_en": [
-            "The table applies to shipments from mainland China outside Guangdong and Fujian, with a customer account paying in China. Parcels from Guangdong or Fujian use a different table, so the tool asks for review instead."
+            "These are FedEx published promotional rates for customer accounts paying in China. Guangdong and Fujian have their own table and other provinces share one; the tool picks by origin."
           ],
           "sources": [
             "rate-scope"
-          ]
+          ],
+          "links": [
+            {
+              "title_zh": "FedEx 2026 中国出口价目表（广东、福建适用）",
+              "title_en": "FedEx 2026 China export rates (Guangdong & Fujian)",
+              "url": "https://www.fedex.com/content/dam/fedex/international/rates/fedex-rates-exp-en-cns-2026.pdf"
+            }
+          ],
+          "checked": "2026-11-26"
         },
         {
           "id": "cheaper",
@@ -115,8 +123,8 @@
           "id": "services",
           "q_zh": "IPE、IP、IE 三种服务有什么区别？",
           "q_en": "What is the difference between IPE, IP and IE?",
-          "a_zh": "三种都是 FedEx 国际快递。按参考价表，国际优先特快（IPE）最贵，国际优先（IP）居中，国际经济（IE）最便宜。具体几天送到，价表里没有写，需要向承运人确认。",
-          "a_en": "All three are FedEx international express services. In the reference table, International Priority Express (IPE) costs the most, International Priority (IP) is in the middle and International Economy (IE) is cheapest. The table does not give delivery days, so ask the carrier.",
+          "a_zh": "三种都是 FedEx 国际快递，区别在速度和价格。按 FedEx 的一般说法，从中国大陆寄美国：国际优先特快（IPE）通常 1–3 个工作日、中午前送到，最贵；国际优先（IP）通常 1–2 个工作日、当天下班前送到；国际经济（IE）通常 4–5 个工作日，最便宜。具体某个地址几天到，以 FedEx 为准。",
+          "a_en": "All three are FedEx international express services; they differ in speed and price. In FedEx's general terms, from mainland China to the US: International Priority Express (IPE) usually takes 1–3 business days with midday delivery and costs the most; International Priority (IP) usually takes 1–2 business days with end-of-day delivery; International Economy (IE) usually takes 4–5 business days and costs the least. FedEx confirms the time for a specific address.",
           "example_zh": "寄到区 1 的 10 kg 包裹，基础运费分别是：IPE 4,132 元，IP 3,931 元，IE 3,860 元。",
           "example_en": "Base charges for 10 kg to zone 1: IPE CNY 4,132, IP CNY 3,931, IE CNY 3,860.",
           "details_zh": [
@@ -127,13 +135,26 @@
             "IE does not carry dangerous goods.",
             "IPE coverage for the destination ZIP code needs confirmation."
           ],
-          "keywords_zh": "服务 区别 怎么选 优先 经济 特快",
-          "keywords_en": "service difference priority economy express",
+          "keywords_zh": "服务 区别 怎么选 优先 经济 特快 几天 多久 时效 快慢",
+          "keywords_en": "service difference priority economy express days how long transit",
           "sources": [
             "rate-scope",
             "transit",
             "dangerous"
-          ]
+          ],
+          "links": [
+            {
+              "title_zh": "FedEx 新闻稿：中国大陆出口 IP 时效（2023）",
+              "title_en": "FedEx newsroom: IP transit from mainland China (2023)",
+              "url": "https://newsroom.fedex.com/newsroom/amea/fedex-enhances-international-priority-service-in-mainland-china"
+            },
+            {
+              "title_zh": "FedEx 新闻稿：亚太 IE 时效（2023）",
+              "title_en": "FedEx newsroom: IE transit from Asia Pacific (2023)",
+              "url": "https://newsroom.fedex.com/newsroom/asia-english/fedex-boosts-international-delivery-capabilities-with-international-economy-services-in-asia-pacific"
+            }
+          ],
+          "checked": "2026-11-26"
         },
         {
           "id": "known-subtotal",
@@ -217,9 +238,9 @@
           "id": "origin",
           "q_zh": "起运地怎么填？",
           "q_en": "How do I enter the origin?",
-          "a_zh": "填寄出地所在的省份或城市，中文或英文都可以，比如“上海”“浙江”“杭州”“Hangzhou”，输入时会有下拉提示，填好后下方显示认出的省份。从广东、福建寄出时，本工具的参考价表不适用，会直接提示。也可以点“粘贴整段寄件地址”，把淘宝等处复制的地址粘进来自动识别。",
-          "a_en": "Enter the province or city you ship from, in Chinese or English, such as Shanghai, Zhejiang or Hangzhou; suggestions appear as you type and the recognised province is shown below. Shipments from Guangdong or Fujian are outside this tool's reference table and are flagged straight away. You can also paste a full sender address and let the form recognise it.",
-          "keywords_zh": "起运地 省份 城市 寄出地",
+          "a_zh": "填寄出地所在的省份或城市，中文、拼音都可以，比如“上海”“浙江”“深圳”“Hangzhou”，输入时会有下拉提示。广东、福建和其他省份用的是 FedEx 两张不同的价目表，本工具会按起运地自动选。也可以点“粘贴地址识别”，把淘宝等处复制的地址粘进来自动识别。",
+          "a_en": "Enter the province or city you ship from, in Chinese or pinyin, such as Shanghai, Zhejiang, Shenzhen or Hangzhou; suggestions appear as you type. Guangdong and Fujian use a different FedEx table from other provinces, and the tool picks the right one. You can also paste a full sender address and let the form recognise it.",
+          "keywords_zh": "起运地 省份 城市 寄出地 深圳 广州 东莞 厦门 福州 广东 福建",
           "keywords_en": "origin province city",
           "sources": [
             "rate-scope"
@@ -300,7 +321,9 @@
           "a_en": "Not automatically. The item category, packaging and service acceptance must be checked first, and International Economy (IE) does not accept dangerous goods. When the description mentions batteries or liquids, this tool asks for that check instead of quoting.",
           "sources": [
             "dangerous"
-          ]
+          ],
+          "keywords_zh": "电池 液体 面霜 化妆品 护肤品 香水 乳液 充电宝",
+          "keywords_en": "battery liquid cream cosmetics perfume power bank"
         },
         {
           "id": "prohibited",
@@ -308,7 +331,7 @@
           "q_en": "What can't be shipped?",
           "a_zh": "法律禁止出口或进口的物品都不能寄，比如武器弹药、伪造的货币、毒品，以及中国禁止出境的珍贵文物和濒危动植物。另外还有一些“限制物品”，需要许可证或承运人事先批准。寄前请对照 FedEx 的禁运和限运清单。",
           "a_en": "Anything the law forbids to export or import cannot be shipped, such as weapons and ammunition, counterfeit money, narcotics, and items China prohibits from leaving the country such as protected cultural relics and endangered species. Restricted items need permits or carrier approval in advance. Check FedEx's prohibited and restricted list before shipping.",
-          "keywords_zh": "禁运 违禁 禁止 限制 不能寄",
+          "keywords_zh": "禁运 违禁 禁止 限制 不能寄 食品 零食 吃的 肉 水果 药品",
           "keywords_en": "prohibited restricted forbidden banned",
           "sources": [],
           "links": [
@@ -401,8 +424,8 @@
           "id": "scope-limits",
           "q_zh": "能寄到其他国家，或者一次寄好几个箱子吗？",
           "q_en": "Can I ship to other countries, or several boxes at once?",
-          "a_zh": "目前不行。可以计算的是自备包装的单个包裹：中国大陆（广东、福建除外）寄美国，0.5–20.5 kg；美国寄中国大陆，1–100 磅。多件、文件袋/信封类包装或其他国家，需要直接向承运人询价。",
-          "a_en": "Not yet. Rates cover one customer-packaged parcel: mainland China (outside Guangdong and Fujian) to the US, 0.5–20.5 kg, and the US to mainland China, 1–100 lb. For several boxes, envelopes or paks, or other countries, ask the carrier for a quote.",
+          "a_zh": "目前不行。可以计算的是自备包装的单个包裹：中国大陆寄美国，0.5–20.5 kg；美国寄中国大陆，1–100 磅。多件、文件袋/信封类包装或其他国家，需要直接向承运人询价。",
+          "a_en": "Not yet. Rates cover one customer-packaged parcel: mainland China to the US, 0.5–20.5 kg, and the US to mainland China, 1–100 lb. For several boxes, envelopes or paks, or other countries, ask the carrier for a quote.",
           "keywords_zh": "其他国家 多件 多个箱子 信封 文件袋 范围",
           "keywords_en": "other countries multiple boxes envelope pak scope",
           "sources": [
@@ -713,11 +736,26 @@
           "id": "arrival",
           "q_zh": "能保证哪天送到吗？",
           "q_en": "Can a delivery date be guaranteed?",
-          "a_zh": "不能。价表只有价格，没有具体地址的送达日期。如果你有截止日期，需要在寄件前向承运人确认你的邮编能否按时送到。",
-          "a_en": "No. The rate table gives prices, not an arrival date for a specific address. If you have a deadline, confirm with the carrier before shipping that your ZIP code can be reached in time.",
+          "a_zh": "不能保证具体哪天。一般来说，从中国大陆寄美国：国际优先（IP）通常 1–2 个工作日，国际经济（IE）通常 4–5 个工作日；周末和节假日不算工作日，清关也可能耽误时间。有截止日期的话，寄件前先向 FedEx 确认你的邮编能否按时送到。",
+          "a_en": "Not a specific day. In general, from mainland China to the US, International Priority (IP) usually takes 1–2 business days and International Economy (IE) 4–5; weekends and holidays don't count, and customs can add time. If you have a deadline, confirm with FedEx before shipping that your ZIP code can be reached in time.",
           "sources": [
             "transit"
-          ]
+          ],
+          "keywords_zh": "几天 多久 多久能到 几天能到 什么时候能到 多长时间 时效 什么时候到 送达时间 到货",
+          "keywords_en": "how long days arrive delivery time transit",
+          "links": [
+            {
+              "title_zh": "FedEx 新闻稿：中国大陆出口 IP 时效（2023）",
+              "title_en": "FedEx newsroom: IP transit from mainland China (2023)",
+              "url": "https://newsroom.fedex.com/newsroom/amea/fedex-enhances-international-priority-service-in-mainland-china"
+            },
+            {
+              "title_zh": "FedEx 新闻稿：亚太 IE 时效（2023）",
+              "title_en": "FedEx newsroom: IE transit from Asia Pacific (2023)",
+              "url": "https://newsroom.fedex.com/newsroom/asia-english/fedex-boosts-international-delivery-capabilities-with-international-economy-services-in-asia-pacific"
+            }
+          ],
+          "checked": "2026-11-26"
         },
         {
           "id": "tracking",

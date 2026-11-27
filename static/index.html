@@ -251,13 +251,13 @@
               <p class="field-hint span-2" id="measure-hint" aria-live="polite"></p>
             </div>
             <details class="advanced span-2" id="rate-options">
-              <summary data-en="More options">更多选项</summary>
+              <summary data-en="More options (all optional)">更多选项（都可以不填）</summary>
               <div class="form-grid">
                 <label><span data-en="Budget (CNY)">预算（人民币）</span><input name="budget_cny" type="number" step="0.01" min="0"></label>
                 <label><span data-en="Preferred arrival date">期望送达日期</span><input name="deadline" type="date"></label>
                 <label data-cn-us-only><span data-en="Residential address?">住宅地址？</span><select name="residential"><option value="" data-en="Unsure">不确定</option><option value="true" data-en="Yes">是</option><option value="false" data-en="No">否</option></select></label>
-                <label data-cn-us-only><span data-en="Carrier-confirmed remote area tier">承运人确认的偏远地区档位</span><select name="oda_tier"><option value="unknown" data-en="Unconfirmed">尚未确认</option><option value="none" data-en="Not applicable">不适用</option><option value="A">A</option><option value="B">B</option><option value="C">C</option></select></label>
-                <label><span data-en="Fuel surcharge scenario (%)">燃油附加费试算（%）</span><input name="fuel_percent" type="number" min="0" max="100" step="0.1"></label>
+                <label data-cn-us-only><span data-en="Remote delivery area (FedEx tells you the tier)">收件地址是偏远地区吗？（FedEx 会告诉你档位）</span><select name="oda_tier"><option value="unknown" data-en="Not sure">不知道</option><option value="none" data-en="No">不是</option><option value="A" data-en="Yes, tier A">是，A 档</option><option value="B" data-en="Yes, tier B">是，B 档</option><option value="C" data-en="Yes, tier C">是，C 档</option></select></label>
+                <label><span data-en="Fuel surcharge % (if you know this week's rate)">燃油附加费比例 %（知道当周比例再填）</span><input name="fuel_percent" type="number" min="0" max="100" step="0.1"></label>
               </div>
             </details>
             <button class="button primary form-submit span-2" type="submit" data-mutation><span data-en="Compare rates">比较运费</span><span aria-hidden="true">→</span></button>
@@ -297,10 +297,10 @@
         <div>
           <h1 id="tracking-title" class="tool-title" tabindex="-1" data-en="Track a parcel">追踪包裹</h1>
           <p data-en="See the latest updates for your parcel.">查看包裹的最新状态</p>
-          <form id="tracking-form">
+          <form id="tracking-form" novalidate>
             <label for="tracking-number" class="sr-only" data-en="Tracking number">运单号</label>
             <div class="tracking-query">
-              <div class="input-icon"><svg class="line-icon" aria-hidden="true"><use href="#icon-search"/></svg><input id="tracking-number" placeholder="输入物流单号" data-placeholder-en="Enter tracking number" required pattern="[A-Za-z0-9_\-]{5,100}" autocomplete="off"></div>
+              <div class="input-icon"><svg class="line-icon" aria-hidden="true"><use href="#icon-search"/></svg><input id="tracking-number" placeholder="输入物流单号" data-placeholder-en="Enter tracking number" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
               <button class="button primary" type="submit" data-mutation data-en="Track">查询</button>
             </div>
           </form>
@@ -356,6 +356,7 @@
         <label><span data-en="Invoice number">发票编号</span><b class="req" aria-hidden="true">*</b><input name="invoice_number" placeholder="INV-001"></label><label><span data-en="Ship date">寄件日期</span><b class="req" aria-hidden="true">*</b><input name="ship_date" type="date"></label><label><span data-en="Declared currency">申报币种</span><b class="req" aria-hidden="true">*</b><select name="currency"><option value="" data-en="Choose currency">请选择</option><option>USD</option><option>CNY</option><option>EUR</option></select></label>
         <label><span data-en="Country of origin">货品原产地</span><b class="req" aria-hidden="true">*</b><input name="country_of_origin" placeholder="例如 CN" data-placeholder-en="e.g. CN"></label><label><span data-en="Invoice total (optional)">发票合计（选填）</span><input name="invoice_total" type="number" min="0" step="0.01"></label>
       </div><div class="section-row"><h3 data-en="Items">货品明细</h3><div><button class="text-button" type="button" id="use-goods" data-en="Use shipment contents">带入当前货品描述</button><button class="button secondary compact" type="button" id="add-item" data-en="+ Add item">＋ 添加货品</button></div></div>
+      <p class="items-note" data-en="One line per kind of item. Invoice and packing quantities are usually the same. Leave the HS code blank if you don't know it.">每种东西写一行，比如衣服、零食分开写。发票数量和装箱数量一般相同；HS 编码不知道可以不填。</p>
       <div class="table-scroll"><table class="items-table"><thead><tr><th data-en="Description">具体描述</th><th data-en="Invoice quantity">发票数量</th><th data-en="Packing quantity">装箱数量</th><th data-en="Unit price">单价</th><th data-en="HS code (optional)">HS 编码（选填）</th><th></th></tr></thead><tbody id="item-rows"></tbody></table></div>
       <div class="document-actions"><button class="button primary" type="submit" data-mutation data-en="Save and check">保存并检查</button><button class="button secondary" type="button" id="export-invoice" data-mutation data-en="Preview invoice">预览商业发票</button><button class="button secondary" type="button" id="export-packing" data-mutation data-en="Preview packing list">预览装箱单</button><button class="text-button" type="button" id="discard-documents" data-en="Discard edits">放弃本页未保存修改</button></div></form>
       <details class="advanced"><summary data-en="Import items from CSV">导入已有的 CSV 明细</summary><div class="csv-row"><label class="file-button"><span data-en="Choose invoice CSV">选择发票 CSV</span><input type="file" accept=".csv,text/csv" id="import-invoice"></label><label class="file-button"><span data-en="Choose packing list CSV">选择装箱单 CSV</span><input type="file" accept=".csv,text/csv" id="import-packing"></label><a href="/api/csv-template?kind=invoice" data-en="Invoice template">发票示例</a><a href="/api/csv-template?kind=packing" data-en="Packing list template">装箱单示例</a></div></details>

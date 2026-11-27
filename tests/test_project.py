@@ -56,8 +56,12 @@ class RateTests(unittest.TestCase):
     def test_08_girth_handoff(self):
         self.assertEqual(quote(shipment(length_cm=100,width_cm=60,height_cm=30))['status'],'needs_review')
     def test_09_origin_eligibility(self):
-        for origin in ['Guangdong','福建','Shenzhen','New York']:
-            with self.subTest(origin=origin):self.assertEqual(quote(shipment(origin_province=origin))['status'],'needs_review')
+        self.assertEqual(quote(shipment(origin_province='New York'))['status'],'needs_review')
+        for origin in ['Guangdong','福建','Shenzhen']:
+            with self.subTest(origin=origin):
+                result=quote(shipment(origin_province=origin))
+                self.assertEqual((result['status'],result['rate_table']),('estimated','guangdong_fujian'))
+                self.assertIn('-cns-2026.pdf',result['options'][0]['source_url'])
     def test_10_other_destination(self):
         self.assertEqual(quote(shipment(destination_country='CA'))['status'],'needs_review')
     def test_11_missing_dimensions(self):

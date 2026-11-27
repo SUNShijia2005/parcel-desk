@@ -10,6 +10,8 @@ from . import reverse
 
 ROOT = Path(__file__).resolve().parents[1]
 RATES = json.loads((ROOT / "data/parcel/rates.json").read_text())
+# FedEx publishes a separate China export table for shipments leaving Guangdong and Fujian.
+RATES_SOUTH = json.loads((ROOT / "data/parcel/rates_south.json").read_text())
 NUMERIC = {"weight_kg","length_cm","width_cm","height_cm","budget_cny","fuel_percent","invoice_total","declared_value_usd"}
 TEXT = {"origin_province","destination_country","destination_state","destination_city","destination_zip",
         "goods","deadline","oda_tier","sender_name","sender_address","sender_phone","recipient_name",
@@ -25,6 +27,14 @@ ITEM_TEXT = {"description", "hs_code"}
 ITEM_NUMERIC = {"quantity", "packing_quantity", "unit_price"}
 # "destination" is satisfied by any of ZIP, state or city; the ZIP itself can come later.
 SHIPMENT_REQUIRED = ["origin_province", "destination", "goods", "weight_kg", "length_cm", "width_cm", "height_cm"]
+
+CJK = re.compile(r"[\u4e00-\u9fff]")
+
+
+def measure(value):
+    """A stored kg/cm value as people read it: at most two decimals, no trailing zeros."""
+    try: return format(round(float(value), 2), "g")
+    except (TypeError, ValueError): return value
 DESTINATION_FIELDS = ("destination_zip", "destination_state", "destination_city")
 
 
@@ -138,10 +148,9 @@ def quote(fields):
         return {"status":"needs_review","message":"当前核算范围为中国出口至美国。","options":[]}
     origin = find_province(f["origin_province"])
     if us_cn: return _quote_us_cn(f, origin)
-    if origin and origin["excluded"]:
-        return {"status":"needs_review","message":"广东和福建需要对应地区费率表，当前保留表不适用。","options":[]}
     if not origin:
-        return {"status":"needs_review","message":"请确认中国大陆起运省市；当前起运地尚未匹配到适用范围。","options":[]}
+        return {"status":"needs_review","options":[],
+                "message":f"没认出“{f['origin_province']}”是哪个省或城市。请写中国大陆的省份或城市，例如 上海、浙江、杭州。"}
     if re.search(r"电池|液体|危险品|battery|batteries|liquid|dangerous",f.get("goods", ""),re.I):
         return {"status":"needs_review","message":"该货品需要先核对类别、包装与承运条件，再提供服务方案。","options":[],"source_ids":["dangerous"]}
     zip_code = str(f.get("destination_zip") or "")
@@ -176,7 +185,8 @@ def quote(fields):
     if fuel is None: pending.append("当期燃油附加费")
     if f.get("deadline"): pending.append("是否满足 "+f["deadline"]+" 的时效要求")
     options=[]
-    for service in RATES["services"]:
+    table = RATES_SOUTH if origin["excluded"] else RATES
+    for service in table["services"]:
         row = next(r for r in service["rates"] if r["weight_kg"]==float(billable))
         base = Decimal(str(row["zones"][zone]))
         components = [{"label":"基础运费","amount":money(base),"source_page":service["source_page"]}] + fees.copy()
@@ -185,10 +195,11 @@ def quote(fields):
         subtotal = sum(Decimal(str(c["amount"])) for c in components)
         options.append({"service":service["code"],"name":service["name"],"base_charge":money(base),"components":components,
                         "known_subtotal":money(subtotal),"budget_status":"unknown" if f.get("budget_cny") is None else "over" if subtotal>Decimal(str(f["budget_cny"])) else "within_known_cost",
-                        "source_url":RATES["source_url"],"source_page":service["source_page"],"arrival_confirmed":False})
+                        "source_url":table["source_url"],"source_page":service["source_page"],"arrival_confirmed":False})
     options.sort(key=lambda o:o["known_subtotal"])
     return {"status":"estimated","zone":zone,"actual_kg":float(actual),"volumetric_kg":round(float(volumetric),4),
-            "billable_kg":float(billable),"currency":"CNY","effective_from":RATES["effective_from"],"source_collected_on":RATES["collected_on"],
+            "rate_table":"guangdong_fujian" if table is RATES_SOUTH else "other_provinces",
+            "billable_kg":float(billable),"currency":"CNY","effective_from":table["effective_from"],"source_collected_on":table["collected_on"],
             "options":options,"pending":pending,"price_label":"公开参考费用估算 · 已知项目小计","fuel_verified":False,
             "destination":{"state":place["state"],"city":place["city"],"zip":zip_code or None,"zone_basis":place["basis"],"zip_suggestion":place["zip_suggestion"]},
             "source_ids":["rate-scope","weight","us-zone","inbound","remote","fuel"],
@@ -226,6 +237,12 @@ def document_check(fields):
     for key,label in [("invoice_number","发票编号"),("ship_date","寄件日期"),("sender_name","寄件人姓名"),("sender_address","寄件人地址"),("sender_phone","寄件人电话"),
                       ("recipient_name","收件人姓名"),("recipient_address","收件人地址"),("recipient_phone","收件人电话"),("currency","申报币种"),("country_of_origin","货品原产地")]:
         if not f.get(key): issue("missing_"+key,"缺少"+label,key)
+    # The US-side party is read by US staff and systems, so it has to be in English letters.
+    us_party = "sender" if f.get("direction") == "us_cn" else "recipient"
+    us_label = "寄件人" if us_party == "sender" else "收件人"
+    for key in [us_party+"_name", us_party+"_address"]:
+        if CJK.search(str(f.get(key) or "")):
+            issue("chinese_us_party",f"{us_label}在美国，姓名和地址请用英文或拼音填写，例如 Wang Xiaoming。",key)
     items=f.get("items") or []
     if not items: issue("missing_items","请添加货品明细。","items")
     total=Decimal(0); lines=[]
@@ -233,6 +250,11 @@ def document_check(fields):
         name=str(item.get("description") or "").strip()
         if not name: issue("missing_description",f"第 {index} 行缺少货品描述。","description",index-1)
         elif name.lower() in {"gift","gifts","parts","礼物","配件"}: issue("vague_description",f"第 {index} 行描述过于笼统，请补充材质与用途。","description",index-1)
+        elif CJK.search(name):
+            several = re.search(r"[，,、；;]|和|还有|以及", name)
+            issue("non_english_description",
+                  f"第 {index} 行写了好几样东西，请每种东西写一行，并用英文写，例如 Cotton T-shirt。" if several else
+                  f"第 {index} 行请用英文写货品描述（海关看英文），例如 Cotton T-shirt。","description",index-1)
         parsed={}
         for field,label in [("quantity","发票数量"),("packing_quantity","装箱数量"),("unit_price","单价")]:
             try:
@@ -272,7 +294,7 @@ def document_html(fields,kind="invoice"):
 body{{font:14px/1.6 Arial,sans-serif;color:#182b35;max-width:850px;margin:40px auto;padding:30px}}h1{{font-size:29px;letter-spacing:2px}}.draft{{color:#876027}}.parties{{display:grid;grid-template-columns:1fr 1fr;gap:40px}}table{{width:100%;border-collapse:collapse;margin:24px 0}}th,td{{border:1px solid #ccd4d7;padding:12px;text-align:left}}th{{background:#f0f4f4}}button{{padding:10px 20px}}@media print{{button{{display:none}}body{{margin:0;max-width:none}}}}</style>
 <button onclick="window.print()">打印 / 另存为 PDF</button><p class="draft">DRAFT · 待客户与承运人核对的文件草稿</p><h1>{title}</h1>
 <p>Reference: {esc(f.get('invoice_number'))}　Date: {esc(f.get('ship_date'))}</p><div class="parties"><section><h3>SHIPPER / EXPORTER</h3><p>{esc(f.get('sender_name'))}<br>{esc(f.get('sender_address'))}<br>{esc(f.get('sender_phone'))}</p></section><section><h3>CONSIGNEE</h3><p>{esc(f.get('recipient_name'))}<br>{esc(f.get('recipient_address'))}<br>{esc(f.get('recipient_phone'))}</p></section></div>
-<p>Country of origin: {esc(f.get('country_of_origin'))}　Currency: {esc(f.get('currency'))}</p><p>Packages: 1 · Gross weight: {esc(f.get('weight_kg'))} kg · Dimensions: {esc(f.get('length_cm'))} × {esc(f.get('width_cm'))} × {esc(f.get('height_cm'))} cm</p><table><thead><tr><th>Description</th><th>HS code (review)</th><th>Quantity</th>{'<th>Unit price</th><th>Amount</th>' if kind=='invoice' else ''}</tr></thead><tbody>{rows}</tbody></table>
+<p>Country of origin: {esc(f.get('country_of_origin'))}　Currency: {esc(f.get('currency'))}</p><p>Packages: 1 · Gross weight: {esc(measure(f.get('weight_kg')))} kg · Dimensions: {esc(measure(f.get('length_cm')))} × {esc(measure(f.get('width_cm')))} × {esc(measure(f.get('height_cm')))} cm</p><table><thead><tr><th>Description</th><th>HS code (review)</th><th>Quantity</th>{'<th>Unit price</th><th>Amount</th>' if kind=='invoice' else ''}</tr></thead><tbody>{rows}</tbody></table>
 {'<h3>Total: '+format(checked['calculated_total'],'.2f')+' '+esc(f.get('currency'))+'</h3>' if kind=='invoice' else ''}
 <p>Importer / HS codes / signature: review before use.</p>{'<h3>待补充与修正</h3><ul>'+issues+'</ul>' if issues else '<p>基础字段、金额和数量一致性检查已通过。</p>'}<p>Prepared by Parcel Desk · Document draft, subject to final review.</p></html>'''
 
@@ -339,8 +361,8 @@ def summary_html(task):
     us_side = esc(fields.get('destination_city') or fields.get('destination_state') or fields.get('destination_country') or 'US')
     route = (us_side + ' → ' + esc(fields.get('origin_province'))) if fields.get('direction') == 'us_cn' else (esc(fields.get('origin_province')) + ' → ' + us_side)
     facts = [('货品', fields.get('goods')), ('美国邮编', fields.get('destination_zip')),
-             ('实际重量（kg）', fields.get('weight_kg')),
-             ('尺寸（cm）', ' × '.join(str(fields.get(key) or '待填写') for key in ['length_cm','width_cm','height_cm'])),
+             ('实际重量（kg）', measure(fields.get('weight_kg'))),
+             ('尺寸（cm）', ' × '.join(str(measure(fields.get(key)) or '待填写') for key in ['length_cm','width_cm','height_cm'])),
              ('预算（CNY）', fields.get('budget_cny')), ('期望送达日期', fields.get('deadline'))]
     rows = ''.join('<tr><th>' + esc(label) + '</th><td>' + esc(value) + '</td></tr>' for label, value in facts)
     steps = ''.join('<li><strong>' + esc(step['title']) + '</strong>：' + esc(step['description']) + '</li>' for step in progress['steps'])

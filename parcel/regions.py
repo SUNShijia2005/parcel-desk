@@ -13,7 +13,8 @@ PROVINCES = DATA["cn_provinces"]
 STATES = {row["code"]: row for row in DATA["us_states"]}
 CITIES = DATA["us_cities"]
 WEST_STATES = {code for code, row in STATES.items() if row["zone"] == "1"}
-# Origins whose rates need a different regional table than the retained one.
+# Origins priced from FedEx's separate Guangdong/Fujian export table (data/parcel/rates_south.json).
+# The flag keeps its historical name "excluded" in API results.
 EXCLUDED_ORIGINS = {"广东", "福建"}
 ZIP_RE = re.compile(r"^\d{5}(?:-\d{4})?$")
 # FedEx 2026 zone 1: these 5-digit ranges (eight western states). Every other US ZIP is zone 2.
@@ -28,6 +29,16 @@ def _key(text):
     return re.sub(r"[\s,.\-·]+", " ", str(text or "").strip().lower()).strip()
 
 
+CITY_PINYIN = {
+    "深圳": "Shenzhen", "广州": "Guangzhou", "东莞": "Dongguan", "佛山": "Foshan", "珠海": "Zhuhai", "中山": "Zhongshan",
+    "汕头": "Shantou", "惠州": "Huizhou", "厦门": "Xiamen", "福州": "Fuzhou", "泉州": "Quanzhou", "杭州": "Hangzhou",
+    "宁波": "Ningbo", "温州": "Wenzhou", "金华": "Jinhua", "苏州": "Suzhou", "南京": "Nanjing", "无锡": "Wuxi",
+    "常州": "Changzhou", "青岛": "Qingdao", "济南": "Jinan", "成都": "Chengdu", "武汉": "Wuhan", "长沙": "Changsha",
+    "郑州": "Zhengzhou", "西安": "Xi'an", "合肥": "Hefei", "昆明": "Kunming", "沈阳": "Shenyang", "大连": "Dalian",
+    "哈尔滨": "Harbin", "南昌": "Nanchang", "南宁": "Nanning", "贵阳": "Guiyang", "石家庄": "Shijiazhuang", "太原": "Taiyuan",
+}
+
+
 def _province_terms():
     terms = []
     for row in PROVINCES:
@@ -36,6 +47,11 @@ def _province_terms():
         for city in row["cities"]:
             terms.append((city + "市", row, city))
             terms.append((city, row, city))
+    # Pinyin for common origin cities: people (and the chat assistant) write "Shenzhen" as often as 深圳.
+    by_city = {city: row for row in PROVINCES for city in row["cities"]}
+    for city, pinyin in CITY_PINYIN.items():
+        if city in by_city:
+            terms.append((pinyin, by_city[city], city))
     # Longest first so 内蒙古自治区 wins over 内蒙古, 苏州市 over 苏州.
     return sorted(terms, key=lambda t: -len(t[0]))
 
@@ -200,6 +216,7 @@ def public_data():
     """Compact lists for the browser's suggestions."""
     return {
         "provinces": [{"name": p["name"], "full": p["full"], "en": p["en"], "cities": p["cities"],
+                       "pinyin": {c: CITY_PINYIN[c] for c in p["cities"] if c in CITY_PINYIN},
                        "excluded": p["name"] in EXCLUDED_ORIGINS} for p in PROVINCES],
         "states": [{"code": s["code"], "name": s["name"], "zh": s["zh"][0], "zone": s["zone"],
                     "zip_prefixes": s["zip_prefixes"]} for s in STATES.values()],

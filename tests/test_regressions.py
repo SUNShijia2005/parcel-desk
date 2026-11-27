@@ -178,3 +178,120 @@ class StaleDestinationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class UserTestingFixTests(unittest.TestCase):
+    """Problems found by using the site as an ordinary customer (November 26, 2026)."""
+
+    def _run_model(self, replies):
+        payloads = []
+
+        class Response:
+            def __init__(self, body): self.body = body
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self, *args): return self.body
+
+        class Opener:
+            def open(self, request, timeout):
+                import json
+                payloads.append(json.loads(request.data))
+                return Response(json.dumps(replies[min(len(payloads), len(replies)) - 1]).encode())
+        env = {"LLM_API_KEY": "test-only", "LLM_MODEL": "test-model",
+               "LLM_BASE_URL": "https://example.invalid/v1", "LLM_API_STYLE": "chat_completions"}
+        with patch.dict("os.environ", env), patch("parcel.model.opener", return_value=Opener()):
+            text = model.respond("price?", empty_task(), lambda *args: {"status": "needs_review"})
+        return text, payloads
+
+    def test_a_model_that_keeps_calling_tools_still_answers(self):
+        call = {"choices": [{"finish_reason": "tool_calls", "message": {"content": None, "tool_calls": [
+            {"id": "c1", "type": "function", "function": {"name": "estimate_rates", "arguments": "{}"}}]}}]}
+        answer = {"choices": [{"finish_reason": "stop", "message": {"content": "广东出发暂时算不了。"}}]}
+        text, payloads = self._run_model([call] * model.TOOL_ROUNDS + [answer])
+        self.assertEqual(text, "广东出发暂时算不了。")
+        self.assertEqual(payloads[-1]["tool_choice"], "none")
+        self.assertTrue(all(p.get("tool_choice") != "none" for p in payloads[:-1]))
+
+    def test_each_question_carries_the_plain_text_reminder(self):
+        answer = {"choices": [{"finish_reason": "stop", "message": {"content": "ok"}}]}
+        _, payloads = self._run_model([answer])
+        contents = [m["content"] for m in payloads[0]["messages"]]
+        self.assertEqual(contents[-1], "price?")
+        self.assertEqual(contents[-2], model.STYLE_REMINDER)
+
+    def test_markdown_and_emoji_are_removed_from_replies(self):
+        raw = "### 1. 要求\n* **成分审查：** 看 `MSDS`\n---\n### 💡 关于您的寄件：\n可以寄。"
+        self.assertEqual(model.plain_reply(raw), "1. 要求\n- 成分审查： 看 MSDS\n关于您的寄件：\n可以寄。")
+
+    def test_comparison_runs_keep_the_original_loop(self):
+        call = {"choices": [{"finish_reason": "tool_calls", "message": {"content": None, "tool_calls": [
+            {"id": "c1", "type": "function", "function": {"name": "estimate_rates", "arguments": "{}"}}]}}]}
+        with patch.object(model, "FINAL_ANSWER_ROUND", False), patch.object(model, "REPLY_STYLE", ""):
+            with self.assertRaises(RuntimeError):
+                self._run_model([call] * 10)
+
+    def test_documents_show_rounded_measurements(self):
+        from parcel.domain import measure
+        self.assertEqual(measure("3.175"), "3.17")
+        self.assertEqual(measure("33.02"), "33.02")
+        self.assertEqual(measure("10"), "10")
+        self.assertEqual(measure(None), None)
+
+
+class DocumentLanguageTests(unittest.TestCase):
+    def _fields(self, **changes):
+        fields = {"invoice_number": "INV-1", "ship_date": "2026-11-26", "sender_name": "张三", "sender_address": "上海市浦东新区",
+                  "sender_phone": "13800000000", "recipient_name": "Wang Xiaoming", "recipient_address": "245 E 21st St, New York, NY 10010",
+                  "recipient_phone": "+1 917-555-0123", "currency": "USD", "country_of_origin": "CN",
+                  "items": [{"description": "Cotton T-shirt", "quantity": 2, "packing_quantity": 2, "unit_price": 10}]}
+        fields.update(changes)
+        return fields
+
+    def codes(self, **changes):
+        return [row["code"] for row in document_check(self._fields(**changes))["issues"]]
+
+    def test_english_invoice_passes(self):
+        self.assertEqual(self.codes(), [])
+
+    def test_us_recipient_needs_english_letters(self):
+        self.assertIn("chinese_us_party", self.codes(recipient_name="王小明"))
+
+    def test_china_side_names_may_be_chinese(self):
+        self.assertNotIn("chinese_us_party", self.codes(direction="us_cn", sender_name="John Smith",
+                                                         sender_address="1 Main St, Boston, MA", recipient_name="王小明"))
+
+    def test_chinese_descriptions_ask_for_english_and_one_kind_per_line(self):
+        issues = document_check(self._fields(items=[{"description": "几件衣服，还有点零食", "quantity": 1, "packing_quantity": 1, "unit_price": 10}]))["issues"]
+        message = next(row["message"] for row in issues if row["code"] == "non_english_description")
+        self.assertIn("每种东西写一行", message)
+
+
+class GuangdongFujianRateTests(unittest.TestCase):
+    """FedEx's separate 2026 Guangdong/Fujian export table (fedex-rates-exp-en-cns-2026.pdf)."""
+
+    def fields(self, origin, zip_code):
+        return {"origin_province": origin, "destination_country": "US", "destination_zip": zip_code,
+                "goods": "Cotton T-shirts", "weight_kg": 6, "length_cm": 30, "width_cm": 20, "height_cm": 10}
+
+    def test_shenzhen_uses_the_south_table_and_shanghai_does_not(self):
+        from parcel.domain import quote, RATES_SOUTH
+        self.assertEqual(sum(len(s["rates"]) * 10 for s in RATES_SOUTH["services"]), 1230)
+        shenzhen = {o["service"]: o["base_charge"] for o in quote(self.fields("深圳南山区", "10010"))["options"]}
+        shanghai = {o["service"]: o["base_charge"] for o in quote(self.fields("上海", "10010"))["options"]}
+        # IP, 6 kg, zone 2 (US outside the western states): CNY 2,413 on page 2 of the PDF.
+        self.assertEqual(shenzhen["IP"], 2413.0)
+        self.assertNotEqual(shenzhen, shanghai)
+
+    def test_xiamen_to_california_is_zone_1(self):
+        from parcel.domain import quote
+        result = quote(self.fields("厦门", "90012"))
+        self.assertEqual((result["zone"], result["rate_table"]), ("1", "guangdong_fujian"))
+        self.assertEqual({o["service"]: o["base_charge"] for o in result["options"]}["IP"], 2387.0)
+
+
+class PinyinOriginTests(unittest.TestCase):
+    def test_pinyin_city_names_are_recognised(self):
+        from parcel.regions import find_province
+        self.assertEqual(find_province("Shenzhen")["province"], "广东")
+        self.assertEqual(find_province("Xiamen")["province"], "福建")
+        self.assertFalse(find_province("Hangzhou")["excluded"])
