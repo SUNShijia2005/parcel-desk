@@ -242,7 +242,9 @@ def _quote_text(result, english, prefix=""):
         return prefix + (
             f"US to China: billable weight {result['billable_lb']} lb, FedEx zone N. Known reference costs: {options}. Fuel and remaining charges need confirmation."
             if english else f"美国寄中国：计费重量 {result['billable_lb']} 磅，FedEx 美国出口 N 区。已知参考费用：{options}。燃油及其他待确认项目见费用明细。")
-    options = "; ".join(option["service"] + " ¥" + format(option["known_subtotal"], ",.2f") + _transit_note(option, english) for option in result["options"])
+    # English readers get US dollars first; the FedEx table itself is in CNY.
+    options = "; ".join(option["service"] + (f" ${option['approx_usd']:,.2f} / ¥{option['known_subtotal']:,.2f}" if english and option.get("approx_usd") is not None
+                        else " ¥" + format(option["known_subtotal"], ",.2f")) + _transit_note(option, english) for option in result["options"])
     return prefix + (
         f"Billable weight {result['billable_kg']:g} kg, zone {result['zone']}. Known reference costs: {options}. Fuel and remaining charges need confirmation."
         if english else f"计费重量 {result['billable_kg']:g}kg，目的地区 {result['zone']}。已知参考费用：{options}。燃油及其他待确认项目见费用明细。"

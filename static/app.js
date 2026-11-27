@@ -31,6 +31,22 @@ let helpData = null, helpSources = {}, helpMatches = null, weightResult = null;
 const expandedHelpGroups = new Set(), HELP_PREVIEW = 3;
 let disabledByBusy = [], modelSettings = null, chatPending = false;
 let language = storageGet('parcel-language') === 'en' ? 'en' : 'zh';
+// Prices follow the reader: RMB in Chinese, US dollars in English, unless the person picks a currency.
+let currencyChoice = ['CNY', 'USD'].includes(storageGet('parcel-currency')) ? storageGet('parcel-currency') : null;
+const displayCurrency = () => currencyChoice || (language === 'en' ? 'USD' : 'CNY');
+const currencySign = code => code === 'USD' ? '$' : '¥';
+// An amount from a FedEx table in `native` currency, shown in the chosen one at the quote's own rate.
+function shownPrice(amount, native, rate) {
+  const want = displayCurrency(), original = currencySign(native) + money(amount);
+  if (native === want || !rate) return {text:original, original, converted:false};
+  const value = native === 'USD' ? amount * rate : amount / rate;
+  return {text:currencySign(want) + money(value), original, converted:true};
+}
+function currencyToggle() {
+  return '<span class="currency-toggle" role="group" aria-label="' + tr('显示币种', 'Currency') + '">' +
+    ['CNY', 'USD'].map(code => '<button type="button" data-currency="' + code + '" aria-pressed="' + (displayCurrency() === code) + '">' +
+      currencySign(code) + ' ' + (code === 'CNY' ? tr('人民币', 'CNY') : tr('美元', 'USD')) + '</button>').join('') + '</span>';
+}
 let historyRows = [], drawerTrigger, sampleTracking, inlineCollapsed = false;
 // Shipping form helpers (defined near the end of this file).
 let regions = null, destinationTimer = 0, destinationSeq = 0, lastDestination = null;
@@ -61,7 +77,7 @@ function applyLanguage() {
   updatePageHeading(currentView);
   if (task) {
     renderMessages(); renderDraftStatus(); renderQuote(); renderChecks(); renderTracking(); renderProgress(); renderSummary();
-    renderHistory();
+    renderHistory(); renderHandoff();
     renderAssistantShipment();
     renderRateHints();
   }
@@ -386,7 +402,7 @@ function renderAssistantShipment() {
     '<dt>' + label + '</dt><dd>' + esc(value || '—') + '</dd>').join('');
 }
 function refs(rows) {
-  return rows?.length ? '<details class="references"><summary>查看依据（' + rows.length + '）</summary><div class="source-chips">' + rows.map(d => '<a target="_blank" rel="noopener noreferrer" href="' + esc(d.source_url) + '">' + esc(d.title || d.id) + (d.page ? ' · p.' + esc(d.page) : '') + ' ↗</a>').join('') + '</div></details>' : '';
+  return rows?.length ? '<details class="references"><summary>' + tr('查看依据（' + rows.length + '）', 'Sources (' + rows.length + ')') + '</summary><div class="source-chips">' + rows.map(d => '<a target="_blank" rel="noopener noreferrer" href="' + esc(d.source_url) + '">' + esc(d.title || d.id) + (d.page ? ' · p.' + esc(d.page) : '') + ' ↗</a>').join('') + '</div></details>' : '';
 }
 // Models sometimes answer in Markdown; show it as plain, readable text instead of ### and ** marks.
 function replyHtml(text) {
@@ -409,7 +425,8 @@ function renderMessages() {
       esc(fieldName(c.field, c.label)) + ' ' + esc(c.before ?? '—') + ' → ' + esc(c.after ?? '—')
     ).join(' · ') + ' <button type="button" class="text-button" data-form-updates>' +
       tr('查看表单', 'View form') + ' →</button></div>' : '';
-    const scenario = m.scenario?.differences?.length ? '<div class="scenario-box"><b>情景比较</b>' + m.scenario.differences.map(d => '<div>' + esc(d.service) + '：¥' + money(d.after) + '（' + (d.delta < 0 ? '减少 ' : '增加 ') + '¥' + money(Math.abs(d.delta)) + '）</div>').join('') + '</div>' : '';
+    const sq = m.scenario?.quote || {}, sp = amount => shownPrice(amount, sq.currency === 'USD' ? 'USD' : 'CNY', sq.exchange?.usd_cny).text;
+    const scenario = m.scenario?.differences?.length ? '<div class="scenario-box"><b>' + tr('情景比较', 'What-if comparison') + '</b>' + m.scenario.differences.map(d => '<div>' + esc(d.service) + tr('：', ': ') + sp(d.after) + tr('（', ' (') + (d.delta < 0 ? tr('减少 ', 'down ') : tr('增加 ', 'up ')) + sp(Math.abs(d.delta)) + tr('）', ')') + '</div>').join('') + '</div>' : '';
     // A failed AI turn tells the customer what to do next; the technical reason stays in the tooltip for whoever runs the site.
     const connection = m.role === 'assistant' && m.model_error && !handoffOpen()
       ? '<div class="message-connection" title="' + esc(m.model_error) + '"><span>' + tr('AI 助手这次没答好，上面是系统的简要结果。可以换个说法再问，或者', 'The AI assistant could not answer fully; above is the basic result. Try asking another way, or') + ' </span><button class="text-button" type="button" data-human>' + tr('转人工', 'talk to a person') + '</button></div>'
@@ -455,6 +472,12 @@ async function pollHandoff() {
   } catch {}
 }
 document.addEventListener('click', event => {
+  const currency = event.target.closest('[data-currency]');
+  if (currency) {
+    currencyChoice = currency.dataset.currency; storageSet('parcel-currency', currencyChoice);
+    renderQuote(); renderMessages(); renderSummary();
+    return;
+  }
   if (event.target.closest('[data-human]')) {
     if (busy) return;
     chatPending = true;
@@ -594,9 +617,11 @@ function renderQuote() {
   if (!quote) { $('quote-output').replaceChildren(); return; }
   const unsaved = dirty('rates') ? '<p class="draft-status">' +
     tr('表单已修改。重新比较后可选择方案。', 'Shipment edited. Compare rates again to select a service.') + '</p>' : '';
-  const usd = quote.currency === 'USD', symbol = usd ? '$' : '¥';
+  const usd = quote.currency === 'USD';
   const heading = '<div class="result-heading"><h2>' + tr('参考运费', 'Reference rates') + (usd ? tr('（美国 → 中国）', ' (US → China)') : '') + '</h2>' +
-    (quote.status === 'estimated' ? '<p>' + (usd ? tr('美元 · 未含燃油附加费和税费', 'USD · Excludes fuel surcharge and taxes') : tr('人民币 · 未含燃油附加费和税费', 'CNY · Excludes fuel surcharge and taxes')) + '</p>' : '') + '</div>';
+    // Quotes saved before rates carried an exchange rate cannot be converted, so they show no currency switch.
+    (quote.status === 'estimated' ? '<p>' + (quote.exchange?.usd_cny ? '' : (usd ? tr('美元 · ', 'USD · ') : tr('人民币 · ', 'CNY · '))) +
+      tr('未含燃油附加费和税费', 'Excludes fuel surcharge and taxes') + '</p>' + (quote.exchange?.usd_cny ? currencyToggle() : '') : '') + '</div>';
   if (quote.status !== 'estimated') {
     const issue = language === 'zh' ? quote.message : quote.missing?.length
       ? 'Required: ' + quote.missing.map(key => fieldName(key)).join(', ')
@@ -610,13 +635,20 @@ function renderQuote() {
     [tr('体积重量', 'Dimensional weight'), usd ? quote.dimensional_lb : quote.volumetric_kg],
     [tr('计费重量', 'Billable weight'), usd ? quote.billable_lb : quote.billable_kg]
   ].map(([label, value]) => '<span>' + label + '<strong>' + esc(usd ? value : kgText(value)) + weightUnit + '</strong></span>').join('');
+  const native = usd ? 'USD' : 'CNY', rate = quote.exchange?.usd_cny;
+  const price = amount => shownPrice(amount, native, rate);
+  let converted = false;
   const options = quote.options.map(option => {
     const selected = task.selected_service?.service === option.service;
+    const total = price(option.known_subtotal); converted ||= total.converted;
+    // The small line shows the other currency: the FedEx original when converted, otherwise an approximate conversion.
+    const other = total.converted ? tr('FedEx 原价 ', 'FedEx price ') + total.original
+      : rate ? tr('约 ', '≈ ') + currencySign(native === 'USD' ? 'CNY' : 'USD') + money(native === 'USD' ? option.known_subtotal * rate : option.known_subtotal / rate) : '';
     const selectLabel = selected ? tr('已选 ✓', 'Selected ✓') : tr('选择方案', 'Select service');
     const costs = option.components.map(component => '<div class="cost-row"><span>' + esc(costName(component)) +
-      '</span><strong>' + symbol + money(component.amount) + '</strong></div>').join('');
+      '</span><strong>' + price(component.amount).text + '</strong></div>').join('');
     return '<article class="quote-row' + (selected ? ' selected' : '') + '"><div class="quote-main"><h3 class="service-name">' +
-      esc(serviceName(option.service, option.name)) + (transitText(option, usd) ? '<small class="transit">' + esc(transitText(option, usd)) + '</small>' : '') + '</h3><div class="price">' + symbol + money(option.known_subtotal) + (option.approx_cny ? '<small>' + tr('约 ¥', '≈ ¥') + money(option.approx_cny) + '</small>' : '') + '</div>' +
+      esc(serviceName(option.service, option.name)) + (transitText(option, usd) ? '<small class="transit">' + esc(transitText(option, usd)) + '</small>' : '') + '</h3><div class="price">' + total.text + (other ? '<small>' + esc(other) + '</small>' : '') + '</div>' +
       '<button type="button" class="button secondary" data-select="' + esc(option.service) + '" data-mutation' +
       (dirty('rates') ? ' disabled' : '') + '>' + selectLabel + '</button></div>' +
       '<details class="advanced"><summary>' + tr('费用明细与来源', 'Breakdown and source') + '</summary>' + costs +
@@ -625,7 +657,9 @@ function renderQuote() {
       tr('公开费率表 · 第 ', 'Published rate sheet · p. ') + esc(option.source_page) + tr(' 页', '') + ' ↗</a></details></article>';
   }).join('');
   $('quote-output').innerHTML = heading + unsaved + '<div class="weight-summary">' + weights + '</div>' +
-    '<div class="quote-list">' + options + '</div>' + (usd ? importTaxCard(quote.import_tax) : '') + '<details class="advanced pending-rates"><summary>' +
+    '<div class="quote-list">' + options + '</div>' + (rate ? '<p class="fx-note">' + tr('人民币和美元按 1 美元 ≈ ' + rate + ' 元换算（' + esc(quote.exchange.date) + ' 人民币汇率中间价），FedEx 价目表原价为' + (usd ? '美元' : '人民币') + '。',
+      'Converted at USD 1 ≈ CNY ' + rate + ' (official central parity, ' + esc(quote.exchange.date) + '); the FedEx table itself is in ' + native + '.') + '</p>' : '') +
+    (usd ? importTaxCard(quote.import_tax) : '') + '<details class="advanced pending-rates"><summary>' +
     tr('价格里还没算的费用', 'Charges not included yet') + '</summary><ul>' +
     quote.pending.map(item => '<li>' + esc(pendingCost(item)) + '</li>').join('') + '</ul><p>' +
     tr('价格来自 FedEx 公开价目表，' + esc(quote.effective_from) + ' 起生效。', 'From FedEx published rates effective ' + esc(quote.effective_from) + '.') + '</p></details>';
@@ -806,8 +840,12 @@ function renderSummary() {
     '<div class="summary-grid"><div><h3>' + tr('包裹与路线','Parcel and route') +
     '</h3><p>' + esc(route) + (f.destination_zip ? ' ' + esc(f.destination_zip) : '') +
     (facts ? '<br>' + facts : '') + '</p><h3>' + tr('参考方案','Selected service') + '</h3>' +
-    (selected ? '<p>' + esc(serviceName(selected.service, selected.name)) + ' · ' + (selected.currency === 'USD' ? '$' : '¥') +
-      money(selected.known_subtotal) + ' ' + (selected.currency || 'CNY') + '</p>' :
+    (selected ? '<p>' + esc(serviceName(selected.service, selected.name)) + ' · ' + (() => {
+      const native = selected.currency === 'USD' ? 'USD' : 'CNY';
+      const approx = native === 'USD' ? selected.approx_cny : selected.approx_usd;
+      const original = currencySign(native) + money(selected.known_subtotal) + ' ' + native;
+      return displayCurrency() !== native && approx != null ? currencySign(displayCurrency()) + money(approx) + ' ' + displayCurrency() + '（' + original + '）' : original;
+    })() + '</p>' :
       '<button class="text-button" data-go="rates">' + tr('比较并选择方案','Compare rates') + ' →</button>') +
     '</div><div><h3>' + tr('准备进度','Preparation') + '</h3><ul>' + progressItems +
     '</ul><h3>' + tr('向承运人核验','Confirm with the carrier') + '</h3><ul>' +

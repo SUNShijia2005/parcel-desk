@@ -320,3 +320,17 @@ class SameShipmentScenarioTests(unittest.TestCase):
         self.assertNotIn("¥0.00", result["text"])
         self.assertIn("通常 4–5 个工作日", result["text"])
         self.assertFalse((result.get("scenario") or {}).get("differences"))
+
+
+class CurrencyTests(unittest.TestCase):
+    def test_china_quotes_carry_usd_at_the_stated_rate(self):
+        from parcel.domain import quote
+        from parcel.assistant import _quote_text
+        result = quote({"origin_province": "杭州", "destination_country": "US", "destination_zip": "98101", "goods": "Cotton T-shirt",
+                        "weight_kg": 2, "length_cm": 30, "width_cm": 20, "height_cm": 10})
+        rate = result["exchange"]["usd_cny"]
+        for option in result["options"]:
+            self.assertAlmostEqual(option["approx_usd"], option["known_subtotal"] / rate, places=2)
+        english = _quote_text(result, True)
+        self.assertIn("$", english.split("costs:")[1].split("¥")[0])
+        self.assertNotIn("$", _quote_text(result, False))

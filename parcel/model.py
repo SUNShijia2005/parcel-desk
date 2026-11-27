@@ -56,7 +56,10 @@ no ** or __ emphasis, no tables, no horizontal rules. Answer first, in 1–3 sho
 at most 4 lines, each starting with "- " and one sentence long. Skip background, caveats the user did
 not ask about and closing offers; the user can ask for more.
 Delivery time: quote only the "transit" text the rate tool returned for each service, and say it is
-FedEx's typical range; never give your own estimate. Do not ask for fields the saved shipment already has."""
+FedEx's typical range; never give your own estimate. Do not ask for fields the saved shipment already has.
+Currency: answer in English with US dollars (approx_usd, then CNY in brackets) and in Chinese with RMB
+(known_subtotal for China tables, approx_cny for US tables); say amounts in the other currency are
+converted at the rate the tool gives."""
 # Repeated beside each question: models follow a nearby reminder far better than one in the system text.
 STYLE_REMINDER="Reply format: plain text for a small chat panel, no Markdown or emoji, 1-3 short sentences unless the user asks for steps."
 TOOL_ROUNDS=4

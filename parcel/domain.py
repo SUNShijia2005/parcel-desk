@@ -197,10 +197,12 @@ def quote(fields):
         options.append({"service":service["code"],"name":service["name"],"base_charge":money(base),"components":components,
                         "known_subtotal":money(subtotal),"budget_status":"unknown" if f.get("budget_cny") is None else "over" if subtotal>Decimal(str(f["budget_cny"])) else "within_known_cost",
                         "source_url":table["source_url"],"source_page":service["source_page"],"arrival_confirmed":False,
+                        "approx_usd":money(subtotal/reverse.USD_CNY["rate"]),
                         "transit":transit("cn_us",service["code"])})
     options.sort(key=lambda o:o["known_subtotal"])
     return {"status":"estimated","zone":zone,"actual_kg":float(actual),"volumetric_kg":round(float(volumetric),4),
             "rate_table":"guangdong_fujian" if table is RATES_SOUTH else "other_provinces",
+            "exchange":{"usd_cny":float(reverse.USD_CNY["rate"]),"date":reverse.USD_CNY["date"],"source":reverse.USD_CNY["source"]},
             "billable_kg":float(billable),"currency":"CNY","effective_from":table["effective_from"],"source_collected_on":table["collected_on"],
             "options":options,"pending":pending,"price_label":"公开参考费用估算 · 已知项目小计","fuel_verified":False,
             "destination":{"state":place["state"],"city":place["city"],"zip":zip_code or None,"zone_basis":place["basis"],"zip_suggestion":place["zip_suggestion"]},
