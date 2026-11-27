@@ -656,7 +656,10 @@ function renderQuote() {
       '<a target="_blank" rel="noopener" href="' + esc(option.source_url) + '">' +
       tr('公开费率表 · 第 ', 'Published rate sheet · p. ') + esc(option.source_page) + tr(' 页', '') + ' ↗</a></details></article>';
   }).join('');
-  $('quote-output').innerHTML = heading + unsaved + '<div class="weight-summary">' + weights + '</div>' +
+  // Without this, people can't tell whether "国际经济" is sea freight; all three are FedEx air express.
+  const kind = '<p class="service-kind">' + tr('三种都是 FedEx 国际快递：空运，上门取件、送到收件人门口。区别只是快慢和价格；这里不提供海运。',
+    'All three are FedEx international express: by air, door to door. They differ only in speed and price; sea freight is not offered here.') + '</p>';
+  $('quote-output').innerHTML = heading + unsaved + kind + '<div class="weight-summary">' + weights + '</div>' +
     '<div class="quote-list">' + options + '</div>' + (rate ? '<p class="fx-note">' + tr('人民币和美元按 1 美元 ≈ ' + rate + ' 元换算（' + esc(quote.exchange.date) + ' 人民币汇率中间价），FedEx 价目表原价为' + (usd ? '美元' : '人民币') + '。',
       'Converted at USD 1 ≈ CNY ' + rate + ' (official central parity, ' + esc(quote.exchange.date) + '); the FedEx table itself is in ' + native + '.') + '</p>' : '') +
     (usd ? importTaxCard(quote.import_tax) : '') + '<details class="advanced pending-rates"><summary>' +

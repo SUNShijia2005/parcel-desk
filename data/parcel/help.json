@@ -123,8 +123,8 @@
           "id": "services",
           "q_zh": "IPE、IP、IE 三种服务有什么区别？",
           "q_en": "What is the difference between IPE, IP and IE?",
-          "a_zh": "三种都是 FedEx 国际快递，区别在速度和价格。按 FedEx 的一般说法，从中国大陆寄美国：国际优先特快（IPE）通常 1–3 个工作日、中午前送到，最贵；国际优先（IP）通常 1–2 个工作日、当天下班前送到；国际经济（IE）通常 4–5 个工作日，最便宜。具体某个地址几天到，以 FedEx 为准。",
-          "a_en": "All three are FedEx international express services; they differ in speed and price. In FedEx's general terms, from mainland China to the US: International Priority Express (IPE) usually takes 1–3 business days with midday delivery and costs the most; International Priority (IP) usually takes 1–2 business days with end-of-day delivery; International Economy (IE) usually takes 4–5 business days and costs the least. FedEx confirms the time for a specific address.",
+          "a_zh": "三种都是 FedEx 国际快递，都走空运、门到门，区别只在速度和价格；这里不提供海运。按 FedEx 的一般说法，从中国大陆寄美国：国际优先特快（IPE）通常 1–3 个工作日、中午前送到，最贵；国际优先（IP）通常 1–2 个工作日、当天下班前送到；国际经济（IE）通常 4–5 个工作日，最便宜。具体某个地址几天到，以 FedEx 为准。",
+          "a_en": "All three are FedEx international express services, by air and door to door; they differ only in speed and price. Sea freight is not offered here. In FedEx's general terms, from mainland China to the US: International Priority Express (IPE) usually takes 1–3 business days with midday delivery and costs the most; International Priority (IP) usually takes 1–2 business days with end-of-day delivery; International Economy (IE) usually takes 4–5 business days and costs the least. FedEx confirms the time for a specific address.",
           "example_zh": "寄到区 1 的 10 kg 包裹，基础运费分别是：IPE 4,132 元，IP 3,931 元，IE 3,860 元。",
           "example_en": "Base charges for 10 kg to zone 1: IPE CNY 4,132, IP CNY 3,931, IE CNY 3,860.",
           "details_zh": [
@@ -135,8 +135,8 @@
             "IE does not carry dangerous goods.",
             "IPE coverage for the destination ZIP code needs confirmation."
           ],
-          "keywords_zh": "服务 区别 怎么选 优先 经济 特快 几天 多久 时效 快慢",
-          "keywords_en": "service difference priority economy express days how long transit",
+          "keywords_zh": "服务 区别 怎么选 优先 经济 特快 几天 多久 时效 快慢 空运 海运 飞机 船",
+          "keywords_en": "service difference priority economy express days how long transit air sea ocean",
           "sources": [
             "rate-scope",
             "transit",

@@ -969,3 +969,4 @@ body:has(.shipping-page.active) .nav.active::after { content: none; }
 .currency-toggle button { border: 0; background: transparent; padding: 3px 10px; border-radius: 999px; font: inherit; font-size: 12px; color: var(--muted); cursor: pointer; }
 .currency-toggle button[aria-pressed="true"] { background: var(--accent-soft, #f3e4e8); color: var(--ink, #2e2829); font-weight: 600; }
 .fx-note { margin: 8px 2px 0; font-size: 12px; color: var(--muted); }
+.service-kind { margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; background: #f6eef0; color: var(--ink, #2e2829); font-size: 14px; }
