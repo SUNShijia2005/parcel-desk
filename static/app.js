@@ -844,7 +844,7 @@ function renderTracking() {
     String(!assistant.hidden) + '"><svg class="line-icon" aria-hidden="true"><use href="#icon-send"/></svg>' + tr('询问 AI','Ask AI') +
     '</button></div>' + (preview ? '<p class="tracking-demo-note">' + tr('这是演示包裹，不是你的。在上面输入你的运单号，查看真实物流。', 'This is a demo parcel, not yours. Enter your tracking number above to see real scans.') + '</p>' : '') +
     (details ? '<p class="tracking-service">' + details + '</p>' : '') + scanIssue +
-    (timeline ? '<ol class="timeline">' + timeline + '</ol>' : '<p class="tracking-empty">' + tr('还没有查到这个单号的物流记录。可能是单号刚生成、快递还没揽收（通常一天内会有记录），也可能是单号填错了，请核对后再查。', 'No scans yet for this number. It may be new and not yet picked up (scans usually appear within a day), or it may be mistyped.') + '</p>') + source + '</div></div>';
+    (timeline ? '<ol class="timeline">' + timeline + '</ol>' : '<p class="tracking-empty">' + tr('还没有查到这个单号的物流记录。可能是单号刚生成、快递还没揽收（通常一天内会有记录），也可能是单号填错了。注意：网店的订单号（Order #）不是快递单号，请到发货邮件或订单详情里找 Tracking number（比如 UPS 是 1Z 开头的 18 位）。', 'No scans yet for this number. It may be new and not yet picked up (scans usually appear within a day), or it may be mistyped. Note: a shop\'s order number (Order #) is not a tracking number; look for the tracking number in the shipping email or order details (UPS numbers start with 1Z and have 18 characters).') + '</p>') + source + '</div></div>';
 }
 function renderProgress() {
   const progress = task.progress;
