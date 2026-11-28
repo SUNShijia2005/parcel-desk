@@ -118,3 +118,30 @@ class CompanyRuleReplyTests(unittest.TestCase):
             answer = chat(task, "你们仓库地址在哪？")
         respond.assert_not_called()
         self.assertIn("转人工", answer["text"])
+
+
+class KnownFieldTests(unittest.TestCase):
+    """The assistant must not ask for the weight or box size the saved parcel already has."""
+
+    def test_requests_for_known_details_are_removed(self):
+        from parcel.assistant import _drop_known_field_requests as drop
+        self.assertEqual(drop("具体费用受偏远地区附加费影响，建议提供详细尺寸以获取最终报价。", BOX), "具体费用受偏远地区附加费影响。")
+        self.assertEqual(drop("海运普船 ¥405。请告诉我包裹的重量和尺寸，我帮你算得更准。", BOX), "海运普船 ¥405。")
+        self.assertEqual(drop("Sea ¥405. Please share the box dimensions for a final quote. Duties are included.", BOX),
+                         "Sea ¥405. Duties are included.")
+
+    def test_kept_when_the_detail_is_really_missing(self):
+        from parcel.assistant import _drop_known_field_requests as drop
+        self.assertEqual(drop("请提供尺寸。", {"weight_kg": 3}), "请提供尺寸。")
+
+    def test_model_answers_are_cleaned(self):
+        from unittest.mock import patch
+        from parcel.assistant import chat
+        task = {"id": "t", "version": 0, "messages": [], "quote": None, "checks": None, "tracking": None, "selected_service": None,
+                "fields": {**BOX, "origin_province": "上海", "destination_country": "US"}}
+        def respond(message, model_task, execute, force_tool=None, **kwargs):
+            execute("estimate_rates", {})
+            return "海运普船 ¥405（开船后 22–26 天提取）。建议提供详细尺寸以获取最终报价。"
+        with patch("parcel.assistant.model.configured", return_value=True), patch("parcel.assistant.model.respond", side_effect=respond):
+            answer = chat(task, "这箱多少钱？")
+        self.assertEqual(answer["text"], "海运普船 ¥405（开船后 22–26 天提取）。")

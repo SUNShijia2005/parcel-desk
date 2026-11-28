@@ -251,13 +251,40 @@ def _company_rule_reply(message, english):
             f"一般可以，按普货寄，12 kg 以上每公斤 {first['STD-G']['west']}–{first['ZIM-G']['east']} 元（看寄到美国哪个区）。如果是食品、化妆品、液体这类，要按敏货寄。拿不准的可以点“转人工”问客服。")
 
 
+# Requests for details the saved parcel already has ("建议提供详细尺寸", "please share the weight").
+ASKS_KNOWN = re.compile(r"(?:提供|告诉我|告知|补充|发一下|给我).{0,12}(?:尺寸|长宽高|重量|体积)|(?:详细|具体|准确|实际)的?(?:尺寸|长宽高)"
+                        r"|(?:provide|share|tell me|send)\b.{0,30}\b(?:dimensions?|size|weight)", re.I)
+
+
+def _drop_known_field_requests(text, fields):
+    """Remove requests for the weight or box size when the saved parcel already has both.
+
+    A request and whatever follows it in the same sentence go ("…影响，建议提供详细尺寸以获取最终报价。" keeps
+    "…影响。"); a sentence that opens with the request goes entirely.
+    """
+    if not all(fields.get(key) for key in ("weight_kg", "length_cm", "width_cm", "height_cm")):
+        return text
+    out = []
+    for sentence in re.findall(r"[^。！？!?\n]*?(?:[。！？!?]|\.(?=\s|$))|[^。！？!?\n]+|\n", text):
+        clauses = re.split(r"(?<=[，,；;])", sentence)
+        hit = next((i for i, clause in enumerate(clauses) if ASKS_KNOWN.search(clause)), None)
+        if hit is None:
+            out.append(sentence); continue
+        if hit == 0: continue
+        kept = "".join(clauses[:hit]).rstrip("，,；; ")
+        end = sentence.rstrip()[-1:]
+        out.append(kept + (end if end in "。！？!?." else ""))
+    return re.sub(r"[ \t]{2,}", " ", re.sub(r"\n{3,}", "\n\n", "".join(out))).strip()
+
+
 def _for_model(name, result):
     """What the model reads from a tool: the company's sea freight first, FedEx clearly as the reference."""
     if name != "estimate_rates" or not isinstance(result, dict) or not result.get("sea"):
         return result
     return {"sea": result["sea"],
             "note": "Answer with the sea prices first. Sea prices include US duties and the price list shows no fuel surcharge. "
-                    "fedex_reference is FedEx express (by air) for comparison only; its prices exclude fuel surcharge and duties.",
+                    "fedex_reference is FedEx express (by air) for comparison only; its prices exclude fuel surcharge and duties. "
+                    "The parcel's weight and box size are already known and were used here: do not ask for them again.",
             "fedex_reference": {key: value for key, value in result.items() if key != "sea"}}
 
 
@@ -424,6 +451,7 @@ def chat(task, message):
                           "track_demo" if decision["allow_demo"] else
                           "estimate_rates" if (decision["can_update"] or quote_requested) and decision["intent"] != "scenario" else None)
             text = model.respond(message, model_task, lambda name, args: _for_model(name, execute(name, args)), force_tool=force_tool)
+            text = _drop_known_field_requests(text, working["fields"]) if text else text
             if violation:
                 raise RuntimeError("模型工具请求与本轮意图不一致。")
             if text and (decision["can_update"] or quote_requested) and not any(row["tool"] == "estimate_rates" for row in trace):
