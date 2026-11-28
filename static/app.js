@@ -472,6 +472,11 @@ async function pollHandoff() {
   } catch {}
 }
 document.addEventListener('click', event => {
+  if (event.target.closest('[data-retrack]')) {
+    const number = (sampleTracking || task.tracking)?.tracking_number;
+    if (number) { $('tracking-number').value = number; $('tracking-form').requestSubmit(); }
+    return;
+  }
   const currency = event.target.closest('[data-currency]');
   if (currency) {
     currencyChoice = currency.dataset.currency; storageSet('parcel-currency', currencyChoice);
@@ -799,52 +804,113 @@ function renderRouteMap(tracking) {
     label(x2 - (official ? 12 : 0),y2 + (official ? 18 : 17),labels[1],official ? 'end' : 'middle') +
     plane + '</svg></figure>';
 }
+// Carrier scans arrive in English; common FedEx/UPS/USPS phrases read better translated, with the original kept underneath.
+const SCAN_PHRASES = [
+  [/^on the way$/i, '运输途中'], [/^in transit$/i, '运输中'], [/^departed fedex location$/i, '已离开 FedEx 站点'],
+  [/^arrived at fedex location$/i, '已到达 FedEx 站点'], [/^left fedex origin facility$/i, '已离开 FedEx 始发站'],
+  [/^shipment information sent to fedex$/i, '商家已打单，等待 FedEx 揽收'], [/^at local fedex facility$/i, '已到达当地 FedEx 站点'],
+  [/^on fedex vehicle for delivery$/i, '派送员正在派送'], [/^out for delivery$/i, '正在派送'], [/^delivered$/i, '已签收'],
+  [/^picked up$/i, '已揽收'], [/^label created$/i, '已打单，等待揽收'], [/^departed (?:ups|usps) facility$/i, '已离开转运中心'],
+  [/^arrived at (?:ups|usps) facility$/i, '已到达转运中心'], [/^delivery attempted$/i, '派送未成功'], [/^in transit to next facility$/i, '运往下一站']
+];
+function scanText(status) {
+  if (language !== 'zh' || !status) return {main:status || '', original:''};
+  const hit = SCAN_PHRASES.find(([pattern]) => pattern.test(status.trim()));
+  return hit ? {main:hit[1], original:status} : {main:status, original:''};
+}
+// "WILLIAMSPORT, MD" → "Williamsport, MD"; two-letter state and country codes stay upper case.
+function placeName(location) {
+  const text = eventLocation(location);
+  return /[a-z]/.test(text) ? text : text.replace(/[A-Z][A-Z']+/g, word => word.length <= 2 ? word : word[0] + word.slice(1).toLowerCase());
+}
+// "11月27日 周五" / "Fri, November 27": the day and weekday read as two parts.
+function dayLabel(value, utc = false) {
+  const zone = utc ? {timeZone:'UTC'} : {};
+  const date = activityDate(value, {month:'long', day:'numeric', ...zone});
+  const weekday = activityDate(value, {weekday:'short', ...zone});
+  return date ? (language === 'en' ? weekday + ', ' + date : date + ' ' + weekday) : '';
+}
+// Ship24 gives a date, a date-time, or a {from, to} range; a midnight-UTC value is a calendar day.
+function etaText(value) {
+  if (!value) return '';
+  if (typeof value === 'object') {
+    const from = etaText(value.from), to = etaText(value.to);
+    return from && to && from !== to ? from + ' – ' + to : from || to;
+  }
+  const day = /^\d{4}-\d{2}-\d{2}(?:T00:00:00(?:\.000)?(?:Z|\+00:00))?$/.test(value);
+  return day ? dayLabel(value, true) : dayLabel(value) + ' ' + activityDate(value, {hour:'2-digit', minute:'2-digit'});
+}
+const TRACKING_STAGES = [['info_received', '已打单', 'Label created'], ['in_transit', '运输中', 'In transit'],
+  ['out_for_delivery', '派送中', 'Out for delivery'], ['delivered', '已签收', 'Delivered']];
+function stageIndex(status) {
+  if (status === 'delivered') return 3;
+  if (['out_for_delivery', 'available_for_pickup', 'failed_attempt'].includes(status)) return 2;
+  if (['in_transit', 'received', 'customs_clearance', 'delayed', 'exception'].includes(status)) return 1;
+  return 0;
+}
 function renderTracking() {
   const tracking = sampleTracking || task.tracking || previewTracking;
   showActiveResults();
   const preview = tracking.data_type === 'local_visual_demo';
   const official = tracking.data_type === 'official_synthetic_sample';
-  const events = tracking.events || [];
+  // Newest first whatever order the source used (the demo lists oldest first).
+  const when = event => Date.parse(event.occurrenceDatetime) || 0;
+  const events = (tracking.events || []).filter(event => !event.pending).sort((a, b) => when(b) - when(a));
   const latestStatus = tracking.status || events[0]?.statusMilestone;
-  const caption = trackingStatus(latestStatus);
-  const officialLabel = official ? tr('官方模拟示例', 'Official simulated sample') : 'Ship24';
   const issues = ['exception','failed_attempt','failed_delivery','return_to_sender','expired','delayed'];
-  const scanIssue = !preview && !official && latestStatus !== 'delivered' && issues.includes(events[0]?.statusMilestone)
-    ? '<p class="tracking-alert">' + esc(trackingStatus(events[0].statusMilestone)) + '</p>' : '';
-  const eta = formatDeliveryDate(tracking.estimated_delivery) || tr('待确认', 'Pending');
-  const route = preview ? tr('纽约 → 上海', 'New York → Shanghai') : [
-    countryName(tracking.origin_country),
-    [tracking.destination_city, countryName(tracking.destination_country)].filter(Boolean).join(', ')
-  ].filter(Boolean).join(' → ');
-  const service = preview ? tr('国际快递', 'International express') : tracking.service;
-  const details = [service, route].filter(Boolean).map(esc).join(' · ');
-  const timeline = events.map(event => {
-    const title = event.statusMilestone ? trackingStatus(event.statusMilestone) : event.status;
-    const date = activityDate(event.occurrenceDatetime, {dateStyle:'medium', timeStyle:'short'});
-    const location = eventLocation(event.location);
-    const description = event.description ? tr(...event.description) : event.status !== title ? event.status : '';
-    return '<li class="timeline-event' + (event.pending ? ' pending' : '') + '"><h3>' + esc(title || tr('物流更新','Tracking update')) +
-      '</h3><div class="event-meta">' + (date ? '<time datetime="' + esc(event.occurrenceDatetime) + '">' + esc(date) + '</time>' : '') +
-      (location ? '<p>' + esc(location) + '</p>' : '') +
-      (event.pending ? '<p>' + tr('待更新','Awaiting update') + '</p>' : '') + '</div>' +
-      (description ? '<p class="event-description">' + esc(description) + '</p>' : '') + '</li>';
-  }).join('');
-  const map = renderRouteMap(tracking) || '<p class="tracking-map-empty">' +
-    tr('有了物流记录后，这里会显示路线。', 'The route appears here once there are scans.') + '</p>';
-  const sourceURL = typeof tracking.source_url === 'string' && tracking.source_url.startsWith('https://') ? tracking.source_url : '';
-  const checked = activityDate(tracking.queried_at, {dateStyle:'medium', timeStyle:'short'});
-  const source = '<div class="tracking-source"><span class="pill">' +
-    (preview ? tr('演示数据', 'Demo data') : officialLabel) + '</span><span>' + esc(tracking.tracking_number) +
-    '</span>' + (checked ? '<span>' + tr('查询时间 ', 'Last checked ') + esc(checked) + '</span>' : '') +
-    (sourceURL ? '<a target="_blank" rel="noopener" href="' + esc(sourceURL) + '">' + tr('状态说明','Status guide') + ' ↗</a>' : '') + '</div>';
-  $('tracking-output').innerHTML = '<div class="tracking-workspace"><div class="tracking-map-column">' + map +
-    '<div class="tracking-strip"><strong>' + esc(caption) + '</strong><span>' + tr('预计送达：','Estimated delivery: ') + esc(eta) +
-    '</span></div></div><div class="tracking-detail"><div class="tracking-heading"><h2>' + tr('当前状态：','Current status: ') +
-    '<strong>' + esc(caption) + '</strong></h2><button type="button" data-ask class="text-button tracking-ask" aria-controls="assistant-drawer" aria-expanded="' +
-    String(!assistant.hidden) + '"><svg class="line-icon" aria-hidden="true"><use href="#icon-send"/></svg>' + tr('询问 AI','Ask AI') +
-    '</button></div>' + (preview ? '<p class="tracking-demo-note">' + tr('这是演示包裹，不是你的。在上面输入你的运单号，查看真实物流。', 'This is a demo parcel, not yours. Enter your tracking number above to see real scans.') + '</p>' : '') +
-    (details ? '<p class="tracking-service">' + details + '</p>' : '') + scanIssue +
-    (timeline ? '<ol class="timeline">' + timeline + '</ol>' : '<p class="tracking-empty">' + tr('还没有查到这个单号的物流记录。可能是单号刚生成、快递还没揽收（通常一天内会有记录），也可能是单号填错了。注意：网店的订单号（Order #）不是快递单号，请到发货邮件或订单详情里找 Tracking number（比如 UPS 是 1Z 开头的 18 位）。', 'No scans yet for this number. It may be new and not yet picked up (scans usually appear within a day), or it may be mistyped. Note: a shop\'s order number (Order #) is not a tracking number; look for the tracking number in the shipping email or order details (UPS numbers start with 1Z and have 18 characters).') + '</p>') + source + '</div></div>';
+  const issue = !preview && latestStatus !== 'delivered' && issues.includes(events[0]?.statusMilestone || latestStatus)
+    ? '<p class="tracking-alert">' + esc(trackingStatus(events[0]?.statusMilestone || latestStatus)) + tr('：建议点“询问 AI”或联系快递公司。', ': ask the AI assistant or contact the carrier.') + '</p>' : '';
+  const carrierNames = {fedex:'FedEx', 'us-post':'USPS', ups:'UPS', 'ups-mail-innovations':'UPS Mail Innovations', dhl:'DHL', 'china-post':tr('中国邮政', 'China Post'), 'china-ems':'EMS', sfb2c:tr('顺丰', 'SF Express'), sf:tr('顺丰', 'SF Express')};
+  const carriers = (tracking.couriers || []).filter(Boolean).map(code => carrierNames[code] || code).join(' / ');
+  const source = preview ? tr('演示数据', 'Demo data') : official ? tr('官方模拟示例', 'Official simulated sample') : (carriers ? carriers + ' · ' : '') + 'Ship24';
+  const service = preview ? tr('国际快递', 'International express') : tracking.service || carriers;
+  const describe = event => event.description ? {main:tr(...event.description), original:''} : scanText(event.status);
+  // Summary: status, the newest scan, the estimate and a four-step progress line.
+  const latest = events[0];
+  const latestLine = latest ? [activityDate(latest.occurrenceDatetime, {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'}),
+    placeName(latest.location), describe(latest).main].filter(Boolean).map(esc).join(' · ') : '';
+  const eta = etaText(tracking.estimated_delivery);
+  const stage = stageIndex(latestStatus);
+  const progress = '<ol class="trk-progress">' + TRACKING_STAGES.map(([, zh, en], index) =>
+    '<li class="' + (index < stage ? 'done' : index === stage ? 'current' : '') + '"><span></span>' + tr(zh, en) + '</li>').join('') + '</ol>';
+  const ask = '<button type="button" data-ask class="button secondary compact" aria-controls="assistant-drawer" aria-expanded="' + String(!assistant.hidden) + '">' + tr('询问 AI', 'Ask AI') + '</button>';
+  const retrack = !preview && !official ? '<button type="button" class="text-button" data-retrack>' + tr('重新查询', 'Check again') + '</button>' : '';
+  const checked = activityDate(tracking.queried_at, {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
+  const summary = '<section class="trk-summary"><div class="trk-top"><div class="trk-state"><p class="trk-label">' + tr('当前状态', 'Status') + '</p>' +
+    '<h2>' + esc(trackingStatus(latestStatus)) + '</h2>' + (latestLine ? '<p class="trk-latest">' + tr('最新：', 'Latest: ') + latestLine + '</p>' : '') + '</div>' +
+    '<div class="trk-eta"><p class="trk-label">' + tr('预计送达', 'Estimated delivery') + '</p><strong>' + esc(eta || tr('暂无', 'Not given')) + '</strong>' +
+    (eta && !preview ? '<small>' + esc(tr((carriers || '快递公司') + ' 预估', (carriers || 'Carrier') + ' estimate')) + '</small>' : '') + '</div></div>' +
+    (preview ? '<p class="tracking-demo-note">' + tr('这是演示包裹，不是你的。在上面输入你的运单号，查看真实物流。', 'This is a demo parcel, not yours. Enter your tracking number above to see real scans.') + '</p>' : '') +
+    issue + progress + '<div class="trk-meta"><span class="pill">' + esc(source) + '</span><span>' + esc(tracking.tracking_number) + '</span>' +
+    (service ? '<span>' + esc(service) + '</span>' : '') + (checked ? '<span>' + tr('查询于 ', 'Checked ') + esc(checked) + '</span>' : '') +
+    '<span class="trk-actions">' + retrack + ask + '</span></div></section>';
+  // History grouped by day, newest first.
+  const groups = [];
+  for (const event of events) {
+    const day = dayLabel(event.occurrenceDatetime) || tr('时间未知', 'Date unknown');
+    if (!groups.length || groups[groups.length - 1].day !== day) groups.push({day, rows:[]});
+    groups[groups.length - 1].rows.push(event);
+  }
+  const history = '<section class="trk-history"><h3>' + tr('物流记录', 'Tracking history') + (events.length ? '<span>' + events.length + tr(' 条', ' scans') + '</span>' : '') + '</h3>' +
+    (groups.length ? groups.map(group => '<div class="trk-day"><h4>' + esc(group.day) + '</h4><ol>' + group.rows.map((event, index) => {
+      const text = describe(event);
+      const time = activityDate(event.occurrenceDatetime, {hour:'2-digit', minute:'2-digit'});
+      return '<li class="' + (event === latest ? 'newest' : '') + '"><time>' + esc(time) + '</time><div><strong>' + esc(text.main || trackingStatus(event.statusMilestone)) + '</strong>' +
+        (placeName(event.location) ? '<span class="trk-place">' + esc(placeName(event.location)) + '</span>' : '') +
+        (text.original ? '<span class="trk-original">' + esc(text.original) + '</span>' : '') + '</div></li>';
+    }).join('') + '</ol></div>').join('')
+      : '<p class="tracking-empty">' + tr('还没有查到这个单号的物流记录。可能是单号刚生成、快递还没揽收（通常一天内会有记录），也可能是单号填错了。注意：网店的订单号（Order #）不是快递单号，请到发货邮件或订单详情里找 Tracking number（比如 UPS 是 1Z 开头的 18 位）。', 'No scans yet for this number. It may be new and not yet picked up (scans usually appear within a day), or it may be mistyped. Note: a shop\'s order number (Order #) is not a tracking number; look for the tracking number in the shipping email or order details (UPS numbers start with 1Z and have 18 characters).') + '</p>') +
+    '</section>';
+  // Side: the places the parcel has passed (oldest first), the map only for international routes, and help.
+  const places = [...new Set(events.slice().reverse().map(event => placeName(event.location)).filter(Boolean))];
+  const map = renderRouteMap(tracking);
+  const route = places.length ? '<section class="trk-card"><h3>' + tr('途经地点', 'Route so far') + '</h3><ol class="trk-route">' +
+    places.map((place, index) => '<li class="' + (index === places.length - 1 ? 'now' : '') + '">' + esc(place) + (index === places.length - 1 ? '<small>' + tr('最新位置', 'latest') + '</small>' : '') + '</li>').join('') + '</ol></section>' : '';
+  const help = '<section class="trk-card trk-help"><h3>' + tr('包裹有问题？', 'Something wrong?') + '</h3><p>' +
+    tr('延误、显示异常或一直没更新，可以问 AI，或者转人工客服。', 'Delayed, an exception or no updates? Ask the AI assistant or a person.') + '</p>' + ask +
+    ' <button type="button" class="text-button" data-human>' + tr('转人工', 'Talk to a person') + '</button></section>';
+  const side = '<aside class="trk-side">' + (map ? '<section class="trk-card trk-map">' + map + '</section>' : '') + route + help + '</aside>';
+  $('tracking-output').innerHTML = '<div class="trk">' + summary + '<div class="trk-body">' + history + side + '</div></div>';
 }
 function renderProgress() {
   const progress = task.progress;

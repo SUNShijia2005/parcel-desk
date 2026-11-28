@@ -334,3 +334,77 @@ class CurrencyTests(unittest.TestCase):
         english = _quote_text(result, True)
         self.assertIn("$", english.split("costs:")[1].split("¥")[0])
         self.assertNotIn("$", _quote_text(result, False))
+
+
+class CourierHintTests(unittest.TestCase):
+    """FedEx Ground Economy numbers look like USPS ones; Ship24 needs to be told where to look."""
+
+    def test_shared_format_numbers_carry_courier_hints(self):
+        import json
+        from parcel import tracking
+        sent = []
+
+        class Response:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self, *args):
+                return json.dumps({"data": {"trackings": [{"tracker": {"trackingNumber": "9261290359835176276221", "courierCode": ["fedex"]},
+                    "shipment": {"statusMilestone": "in_transit"},
+                    "events": [{"status": "On the way", "statusMilestone": "in_transit", "courierCode": "fedex",
+                                "occurrenceDatetime": "2026-11-27T16:28:53-05:00", "location": "WILLIAMSPORT, MD"}]}]}}).encode()
+
+        class Opener:
+            def open(self, request, timeout):
+                sent.append(json.loads(request.data)); return Response()
+        with patch.object(tracking, "read_key", return_value="test-key"), patch("parcel.tracking.opener", return_value=Opener()):
+            result = tracking.track("9261290359835176276221", allow_live=True)
+            tracking.track("1Z999AA10123456784", allow_live=True)
+        self.assertEqual(sent[0]["courierCode"], ["fedex", "us-post", "ups-mail-innovations"])
+        self.assertNotIn("courierCode", sent[1])
+        self.assertEqual((result["couriers"], len(result["events"])), (["fedex"], 1))
+
+
+class TrackerConflictTests(unittest.TestCase):
+    """A number Ship24 already tracks with other parameters is read back instead of failing with HTTP 400."""
+
+    def test_conflict_reads_existing_trackers_and_keeps_the_one_with_scans(self):
+        import io, json
+        from urllib.error import HTTPError
+        from parcel import tracking
+        calls = []
+        empty = {"tracker": {"trackingNumber": "9261290359835176276221"}, "shipment": {"statusMilestone": "pending"}, "events": []}
+        fedex = {"tracker": {"trackingNumber": "9261290359835176276221", "courierCode": ["fedex"]}, "shipment": {"statusMilestone": "in_transit"},
+                 "events": [{"status": "On the way", "statusMilestone": "in_transit", "courierCode": "fedex",
+                             "occurrenceDatetime": "2026-11-27T16:28:53-05:00", "location": "WILLIAMSPORT, MD"}]}
+
+        class Response:
+            def __init__(self, body): self.body = body
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self, *args): return json.dumps(self.body).encode()
+
+        class Opener:
+            def open(self, request, timeout):
+                calls.append((request.get_method(), request.full_url))
+                if request.get_method() == "POST":
+                    body = {"message": "A Tracker with similar conflicting parameters already exists.",
+                            "errors": [{"code": "tracker_conflict", "message": "A Tracker with similar conflicting parameters already exists."}]}
+                    raise HTTPError(request.full_url, 400, "Bad Request", {}, io.BytesIO(json.dumps(body).encode()))
+                return Response({"data": {"trackings": [empty, fedex]}})
+        with patch.object(tracking, "read_key", return_value="test-key"), patch("parcel.tracking.opener", return_value=Opener()):
+            result = tracking.track("9261290359835176276221", allow_live=True)
+        self.assertEqual(calls[1], ("GET", "https://api.ship24.com/public/v1/trackers/search/9261290359835176276221/results"))
+        self.assertEqual((result["status"], result["couriers"], len(result["events"])), ("in_transit", ["fedex"], 1))
+
+    def test_other_rejections_show_ship24_reason(self):
+        import io, json
+        from urllib.error import HTTPError
+        from parcel import tracking
+
+        class Opener:
+            def open(self, request, timeout):
+                raise HTTPError(request.full_url, 400, "Bad Request", {}, io.BytesIO(json.dumps({"errors": [{"code": "x", "message": "Invalid courier code"}]}).encode()))
+        with patch.object(tracking, "read_key", return_value="test-key"), patch("parcel.tracking.opener", return_value=Opener()):
+            with self.assertRaises(ValidationError) as caught:
+                tracking.track("1Z999AA10123456784", allow_live=True)
+        self.assertIn("Invalid courier code", str(caught.exception))
