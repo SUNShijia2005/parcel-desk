@@ -993,15 +993,18 @@ body:has(.shipping-page.active) .nav.active::after { content: none; }
 .trk-eta small { color: var(--muted); font-size: 12px; }
 .trk-progress { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); margin: 18px 0 14px; padding: 0; font-size: 13px; color: var(--muted); }
 .trk-progress li { position: relative; padding-top: 18px; text-align: center; }
-.trk-progress li::before { content: ""; position: absolute; top: 6px; left: 0; right: 0; height: 3px; background: var(--rose-soft); }
-.trk-progress li:first-child::before { left: 50%; } .trk-progress li:last-child::before { right: 50%; }
-.trk-progress li.done::before, .trk-progress li.current::before { background: var(--rose); }
-.trk-progress li.current::before { right: 50%; }
-.trk-progress li:last-child.current::before { right: 50%; }
-.trk-progress span { position: absolute; top: 1px; left: calc(50% - 7px); width: 14px; height: 14px; border-radius: 50%; background: var(--surface); border: 2px solid var(--rose-soft); }
+/* A light track runs the whole width; the dark fill on top covers the steps already passed. */
+.trk-progress li::before, .trk-progress li::after { content: ""; position: absolute; top: 6px; left: 0; right: 0; height: 3px; }
+.trk-progress li::before { background: var(--rose-soft); }
+.trk-progress li:first-child::before, .trk-progress li:first-child::after { left: 50%; }
+.trk-progress li:last-child::before, .trk-progress li:last-child::after { right: 50%; }
+.trk-progress li::after { background: var(--rose); display: none; }
+.trk-progress li.done::after { display: block; }
+.trk-progress li.current:not(:first-child)::after { display: block; right: 50%; }
+.trk-progress span { position: absolute; z-index: 1; top: 1px; left: calc(50% - 7px); width: 14px; height: 14px; border-radius: 50%; background: var(--surface); border: 2px solid var(--rose-soft); }
 .trk-progress li.done span { background: var(--rose); border-color: var(--rose); }
 .trk-progress li.current span { background: var(--surface); border-color: var(--rose); box-shadow: 0 0 0 4px var(--blush); }
-.trk-progress li.current { color: var(--rose-strong); font-weight: 650; }
+.trk-progress li.current, .trk-progress li.reached { color: var(--rose-strong); font-weight: 650; }
 .trk-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; }
 .trk-meta .pill { background: var(--blush); color: var(--rose-strong); }
 .trk-actions { margin-left: auto; display: inline-flex; gap: 12px; align-items: center; }

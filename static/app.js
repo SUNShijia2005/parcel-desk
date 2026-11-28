@@ -872,7 +872,7 @@ function renderTracking() {
   const eta = etaText(tracking.estimated_delivery);
   const stage = stageIndex(latestStatus);
   const progress = '<ol class="trk-progress">' + TRACKING_STAGES.map(([, zh, en], index) =>
-    '<li class="' + (index < stage ? 'done' : index === stage ? 'current' : '') + '"><span></span>' + tr(zh, en) + '</li>').join('') + '</ol>';
+    '<li class="' + (index < stage ? 'done' : index === stage ? (stage === TRACKING_STAGES.length - 1 ? 'done reached' : 'current') : '') + '"><span></span>' + tr(zh, en) + '</li>').join('') + '</ol>';
   const ask = '<button type="button" data-ask class="button secondary compact" aria-controls="assistant-drawer" aria-expanded="' + String(!assistant.hidden) + '">' + tr('询问 AI', 'Ask AI') + '</button>';
   const retrack = !preview && !official ? '<button type="button" class="text-button" data-retrack>' + tr('重新查询', 'Check again') + '</button>' : '';
   const checked = activityDate(tracking.queried_at, {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
