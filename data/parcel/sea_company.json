@@ -1,0 +1,240 @@
+{
+  "company": "蓝海集运",
+  "company_en": "BlueWave Shipping",
+  "service": "美国海运（包税）",
+  "service_en": "US sea freight (duties included)",
+  "source": "一家真实集运公司 2026 年 11 月的美国海运价目表（公司名已隐去，本项目用作模拟公司的价格）",
+  "source_en": "A real consolidation forwarder's US sea price list from November 2026 (company name withheld; used as this simulated company's prices)",
+  "received_on": "2026-11-27",
+  "currency": "CNY",
+  "duties_included": true,
+  "duties_source": "该公司客服 2026-11-27 确认海运包税",
+  "volume_divisor": 6000,
+  "zones": {
+    "east": {
+      "digits": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "zh": "美国东部（邮编 0、1、2、3 开头）",
+      "en": "US East (ZIP starting 0–3)"
+    },
+    "central": {
+      "digits": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "zh": "美国中部（邮编 4、5、6、7 开头）",
+      "en": "US Central (ZIP starting 4–7)"
+    },
+    "west": {
+      "digits": [
+        8,
+        9
+      ],
+      "zh": "美国西部（邮编 8、9 开头）",
+      "en": "US West (ZIP starting 8–9)"
+    }
+  },
+  "channels": [
+    {
+      "code": "ZIM-G",
+      "zh": "海运以星普货",
+      "en": "ZIM sea, general goods",
+      "goods": "general",
+      "transit_days": [
+        16,
+        20
+      ],
+      "transit_zh": "开船后 16–20 天提取",
+      "transit_en": "Picked up 16–20 days after sailing",
+      "tiers": [
+        {
+          "from_kg": 12,
+          "east": 28,
+          "central": 27,
+          "west": 25.5
+        },
+        {
+          "from_kg": 21,
+          "east": 27,
+          "central": 26,
+          "west": 24.5
+        },
+        {
+          "from_kg": 101,
+          "east": 26,
+          "central": 25,
+          "west": 23.5
+        }
+      ]
+    },
+    {
+      "code": "ZIM-S",
+      "zh": "海运以星敏货",
+      "en": "ZIM sea, sensitive goods",
+      "goods": "sensitive",
+      "transit_days": [
+        16,
+        20
+      ],
+      "transit_zh": "开船后 16–20 天提取",
+      "transit_en": "Picked up 16–20 days after sailing",
+      "tiers": [
+        {
+          "from_kg": 12,
+          "east": 37.5,
+          "central": 36.5,
+          "west": 35.5
+        },
+        {
+          "from_kg": 21,
+          "east": 34.5,
+          "central": 33.5,
+          "west": 32.5
+        },
+        {
+          "from_kg": 101,
+          "east": 30.5,
+          "central": 29.5,
+          "west": 28.5
+        }
+      ]
+    },
+    {
+      "code": "STD-G",
+      "zh": "海运普船普货",
+      "en": "Standard ship, general goods",
+      "goods": "general",
+      "transit_days": [
+        22,
+        26
+      ],
+      "transit_zh": "开船后 22–26 天提取",
+      "transit_en": "Picked up 22–26 days after sailing",
+      "tiers": [
+        {
+          "from_kg": 12,
+          "east": 27,
+          "central": 26,
+          "west": 24.5
+        },
+        {
+          "from_kg": 21,
+          "east": 26,
+          "central": 25,
+          "west": 23.5
+        },
+        {
+          "from_kg": 101,
+          "east": 25,
+          "central": 24,
+          "west": 22.5
+        }
+      ]
+    },
+    {
+      "code": "STD-S",
+      "zh": "海运普船敏货",
+      "en": "Standard ship, sensitive goods",
+      "goods": "sensitive",
+      "transit_days": [
+        22,
+        25
+      ],
+      "transit_zh": "四截一开，开船后 22–25 天提取",
+      "transit_en": "Cut-off Thursday, sails once a week; picked up 22–25 days after sailing",
+      "tiers": [
+        {
+          "from_kg": 12,
+          "east": 35.5,
+          "central": 34.5,
+          "west": 33.5
+        },
+        {
+          "from_kg": 21,
+          "east": 32.5,
+          "central": 31.5,
+          "west": 30.5
+        },
+        {
+          "from_kg": 101,
+          "east": 28.5,
+          "central": 27.5,
+          "west": 26.5
+        }
+      ]
+    }
+  ],
+  "goods": {
+    "general_zh": "集运普货、内电产品（自带电池的电子产品）",
+    "sensitive_zh": "各类食品、粉末、液体、膏体、保健品、化妆品、洗手液、湿纸巾、F 牌、白酒等内电产品、厨房刀具（刀刃 15 cm 以内）",
+    "refused_zh": "配套电池或纯电池产品、管制刀具、易燃易爆等违禁品"
+  },
+  "size_surcharges": [
+    {
+      "key": "longest",
+      "zh": "最长边超过 120 cm（小于 240 cm）",
+      "en": "Longest side over 120 cm (under 240 cm)",
+      "fee": 180
+    },
+    {
+      "key": "second",
+      "zh": "次长边超过 76 cm",
+      "en": "Second side over 76 cm",
+      "fee": 180
+    },
+    {
+      "key": "girth",
+      "zh": "围长（最长边 + 2×(宽+高)）达到 260 cm（小于 320 cm）",
+      "en": "Girth (longest + 2×(width+height)) 260 cm or more (under 320 cm)",
+      "fee": 180
+    }
+  ],
+  "size_surcharge_rule_zh": "满足任何一项都要加收，可叠加",
+  "remote": {
+    "general": {
+      "remote": "30 元/件",
+      "very_remote": "30 元/件",
+      "extreme": "75 元/件"
+    },
+    "sensitive": {
+      "remote": "+2 元/kg",
+      "very_remote": "+3 元/kg",
+      "extreme": "+5 元/kg"
+    }
+  },
+  "compensation_zh": "在美国提取前丢件或被扣关：退运费，另按 20 元/kg 赔偿",
+  "compensation_en": "Lost or seized before pickup in the US: freight refunded plus CNY 20/kg",
+  "assumptions": {
+    "min_12kg": {
+      "zh": "整票不到 12 kg 按 12 kg 收",
+      "en": "Shipments under 12 kg are charged as 12 kg"
+    },
+    "round_half_kg": {
+      "zh": "计费重量按 0.5 kg 向上进位",
+      "en": "Charged weight rounds up to the next 0.5 kg"
+    },
+    "mixed_sensitive": {
+      "zh": "一箱里有任何敏货（食品、化妆品、液体等），整箱按敏货收",
+      "en": "A box with any sensitive item is charged as sensitive goods"
+    },
+    "no_ak_hi_pr": {
+      "zh": "不送阿拉斯加、夏威夷、波多黎各",
+      "en": "No delivery to Alaska, Hawaii or Puerto Rico"
+    },
+    "oversize_ask": {
+      "zh": "最长边 240 cm 以上或围长 320 cm 以上要单独询价",
+      "en": "Longest side 240 cm+ or girth 320 cm+ needs a separate quote"
+    },
+    "remote_zip_ask": {
+      "zh": "哪些邮编算偏远，以客服查询为准",
+      "en": "Which ZIP codes count as remote is confirmed by customer service"
+    }
+  },
+  "simulated": true
+}

@@ -970,3 +970,13 @@ body:has(.shipping-page.active) .nav.active::after { content: none; }
 .currency-toggle button[aria-pressed="true"] { background: var(--accent-soft, #f3e4e8); color: var(--ink, #2e2829); font-weight: 600; }
 .fx-note { margin: 8px 2px 0; font-size: 12px; color: var(--muted); }
 .service-kind { margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; background: #f6eef0; color: var(--ink, #2e2829); font-size: 14px; }
+/* The company's sea freight leads the rates; FedEx follows as the reference price. */
+.sea-block { margin: 6px 0 22px; padding: 14px 16px; border: 1px solid #d6e4ee; border-radius: 12px; background: #f6fafc; }
+.sea-title { margin: 0 0 6px; font-size: 18px; }
+.sea-title .pill { vertical-align: middle; font-size: 12px; }
+.sea-summary { margin: 0 0 6px; color: var(--muted); font-size: 14px; }
+.sea-block .quote-main { grid-template-columns: minmax(0, 1fr) auto; }
+.sea-book { margin: 10px 0 0; font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.sea-notes ul { margin: 6px 0; padding-left: 18px; font-size: 13px; }
+.sea-notes p { font-size: 12px; color: var(--muted); }
+.fedex-heading { margin: 4px 0 8px; font-size: 16px; color: var(--muted); }

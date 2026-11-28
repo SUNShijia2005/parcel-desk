@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 from .regions import find_province, resolve_destination
 from . import reverse
+from . import sea
 from .transit import transit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -139,6 +140,19 @@ def billable_weight(weight_kg, length_cm, width_cm, height_cm):
 
 
 def quote(fields):
+    """Rates for a shipment: the company's sea freight (China → US) plus FedEx as the reference price."""
+    result = _fedex_quote(fields)
+    f = clean_fields(fields)
+    if f.get("direction") != "us_cn":
+        sea_result = sea.quote(f)
+        if sea_result["status"] != "needs_input" or result.get("status") == "estimated":
+            result = {**result, "sea": sea_result}
+            if "exchange" not in result:
+                result["exchange"] = {"usd_cny": float(reverse.USD_CNY["rate"]), "date": reverse.USD_CNY["date"], "source": reverse.USD_CNY["source"]}
+    return result
+
+
+def _fedex_quote(fields):
     f = clean_fields(fields)
     us_cn = f.get("direction") == "us_cn"
     missing = missing_shipment_fields(f)

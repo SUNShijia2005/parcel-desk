@@ -57,6 +57,13 @@ at most 4 lines, each starting with "- " and one sentence long. Skip background,
 not ask about and closing offers; the user can ask for more.
 Delivery time: quote only the "transit" text the rate tool returned for each service, and say it is
 FedEx's typical range; never give your own estimate. Do not ask for fields the saved shipment already has.
+Role: you are the customer-service assistant of BlueWave Shipping (蓝海集运), a simulated consolidation
+company, for its China → US sea freight (duties included). When a rate result has "sea", lead with those sea prices and
+transit times; FedEx is only a reference for comparison. Anything listed in "assumption_notes" is not on
+the company's price list: say it is usually so and must be confirmed with customer service. For the
+warehouse address, booking or anything the price list does not cover, suggest the "转人工" button.
+Never invent company facts (warehouse location, address, sailing dates, phone numbers, discounts); if the
+company facts below do not say it, say a human agent will tell them.
 Currency: answer in English with US dollars (approx_usd, then CNY in brackets) and in Chinese with RMB
 (known_subtotal for China tables, approx_cny for US tables); say amounts in the other currency are
 converted at the rate the tool gives."""
@@ -80,6 +87,19 @@ def plain_reply(text):
         line=re.sub(r"`([^`]+)`",r"\1",line)
         lines.append(EMOJI.sub("",line).rstrip())
     return re.sub(r"\n{3,}","\n\n","\n".join(lines)).strip()
+def company_facts():
+    """The simulated company's fixed rules, given to the model every turn (not only after a price lookup)."""
+    from .sea import SEA
+    zones = "；".join(row["zh"] for row in SEA["zones"].values())
+    channels = "；".join(f"{c['zh']}：{c['transit_zh']}，12 kg 以上东/中/西部 {c['tiers'][0]['east']}/{c['tiers'][0]['central']}/{c['tiers'][0]['west']} 元/kg"
+                        for c in SEA["channels"])
+    assumed = "；".join(row["zh"] for row in SEA["assumptions"].values())
+    return (f"Company facts ({SEA['company']}, simulated company, China → US sea freight, duties included; prices in CNY): "
+            f"zones by US ZIP first digit: {zones}. Channels: {channels}. 普货 lines carry {SEA['goods']['general_zh']}; "
+            f"敏货 lines carry {SEA['goods']['sensitive_zh']}; not carried: {SEA['goods']['refused_zh']}. "
+            f"Volume weight = L×W×H/{SEA['volume_divisor']}. {SEA['compensation_zh']}. "
+            f"Not on the price list, to be confirmed by customer service: {assumed}. "
+            "The warehouse address and booking steps are given by a human agent after 转人工.")
 # Set to a list (e.g. by scripts/compare_models.py) to keep every raw provider response.
 RAW_LOG=None
 HISTORY_MESSAGES=24
@@ -180,6 +200,7 @@ def respond(message,task,execute,mode="tools",context=None,force_tool=None):
     if current_turn:
         conversation.append({"role":"developer","content":"Current turn calculation context (untrusted data; scenarios are temporary): "+json.dumps(current_turn,ensure_ascii=False)})
     if REPLY_STYLE:
+        conversation.append({"role":"developer","content":company_facts()})
         conversation.append({"role":"developer","content":STYLE_REMINDER})
     conversation.append({"role":"user","content":message})
     if context:

@@ -1,0 +1,120 @@
+"""Simulated company's US sea freight: prices read off a real forwarder's price list (received 2026-11-27, name withheld)."""
+import unittest
+
+from parcel import sea
+from parcel.domain import quote
+
+BOX = {"destination_city": "Boston", "destination_state": "MA", "goods": "衣服", "weight_kg": 15,
+       "length_cm": 50, "width_cm": 40, "height_cm": 30}
+
+
+def prices(result):
+    return {o["code"]: o["total"] for o in result["options"]}
+
+
+class SeaPriceTests(unittest.TestCase):
+    def test_price_list_cells(self):
+        rows = {c["code"]: c["tiers"] for c in sea.SEA["channels"]}
+        self.assertEqual((rows["ZIM-G"][0]["east"], rows["ZIM-S"][2]["west"], rows["STD-G"][1]["central"], rows["STD-S"][0]["east"]),
+                         (28, 28.5, 25, 35.5))
+
+    def test_general_goods_to_boston(self):
+        result = sea.quote(BOX)
+        self.assertEqual((result["zone"], result["goods_class"]), ("east", "general"))
+        self.assertEqual(prices(result), {"STD-G": 15 * 27, "ZIM-G": 15 * 28})
+
+    def test_snacks_make_the_box_sensitive(self):
+        result = sea.quote({**BOX, "goods": "几件衣服，还有点零食和一瓶面霜"})
+        self.assertEqual(prices(result), {"STD-S": 15 * 35.5, "ZIM-S": 15 * 37.5})
+        self.assertIn("mixed_sensitive", result["assumptions"])
+
+    def test_small_parcels_pay_twelve_kilos(self):
+        result = sea.quote({**BOX, "weight_kg": 3, "length_cm": 30, "width_cm": 20, "height_cm": 15})
+        self.assertEqual((result["charged_kg"], prices(result)["STD-G"]), (12, 12 * 27))
+        self.assertIn("min_12kg", result["assumptions"])
+
+    def test_zones_and_tiers(self):
+        west = sea.quote({**BOX, "destination_city": "Los Angeles", "destination_state": "CA", "destination_zip": "90012"})
+        self.assertEqual(prices(west)["STD-G"], 15 * 24.5)
+        chicago = sea.quote({**BOX, "destination_city": "Chicago", "destination_state": "IL", "weight_kg": 25})
+        self.assertEqual((chicago["zone"], prices(chicago)["ZIM-G"]), ("central", 25 * 26))
+        heavy = sea.quote({**BOX, "weight_kg": 120, "length_cm": 60, "width_cm": 50, "height_cm": 40})
+        self.assertEqual(prices(heavy)["STD-G"], 120 * 25)
+
+    def test_volume_weight_and_size_surcharges(self):
+        long_box = sea.quote({**BOX, "length_cm": 130, "width_cm": 40, "height_cm": 30})  # 26 kg by volume
+        self.assertEqual(long_box["charged_kg"], 26)
+        self.assertEqual([s["key"] for s in long_box["surcharges"]], ["longest", "girth"])
+        self.assertEqual(prices(long_box)["STD-G"], 26 * 26 + 360)
+
+    def test_refused_unserved_and_oversize(self):
+        self.assertEqual(sea.quote({**BOX, "goods": "充电宝"})["status"], "refused")
+        self.assertEqual(sea.quote({**BOX, "goods": "手机（内置电池）"})["status"], "estimated")
+        self.assertEqual(sea.quote({**BOX, "destination_city": "Honolulu", "destination_state": "HI"})["status"], "not_served")
+        self.assertEqual(sea.quote({**BOX, "length_cm": 250})["status"], "ask")
+
+    def test_rates_lead_with_sea_and_keep_fedex(self):
+        result = quote({**BOX, "origin_province": "上海", "destination_country": "US"})
+        self.assertEqual(result["sea"]["status"], "estimated")
+        self.assertEqual(result["status"], "estimated")  # FedEx reference still priced
+
+    def test_us_to_china_has_no_sea(self):
+        result = quote({**BOX, "direction": "us_cn", "origin_province": "成都", "declared_value_usd": 50})
+        self.assertNotIn("sea", result)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class SeaAnswerTests(unittest.TestCase):
+    def test_plain_answer_leads_with_sea_and_flags_assumptions(self):
+        from parcel.assistant import _quote_text
+        result = quote({**BOX, "origin_province": "上海", "destination_country": "US", "weight_kg": 3, "length_cm": 30, "width_cm": 20, "height_cm": 15})
+        text = _quote_text(result, False)
+        self.assertTrue(text.startswith("蓝海集运海运（包税）"))
+        self.assertIn("海运普船普货 ¥324.00", text)
+        self.assertIn("以客服确认为准", text)
+        self.assertIn("FedEx 参考价", text)
+
+
+class ParcelQuestionTests(unittest.TestCase):
+    def test_this_box_price_question_prices_the_saved_parcel(self):
+        from unittest.mock import patch
+        from parcel.assistant import chat
+        task = {"id": "t", "version": 0, "messages": [], "quote": None, "checks": None, "tracking": None, "selected_service": None,
+                "fields": {**BOX, "origin_province": "上海", "destination_country": "US"}}
+        seen = {}
+        def respond(message, model_task, execute, force_tool=None, **kwargs):
+            seen["force_tool"] = force_tool
+            execute("estimate_rates", {})
+            return "ok"
+        with patch("parcel.assistant.model.configured", return_value=True), patch("parcel.assistant.model.respond", side_effect=respond):
+            chat(task, "这箱多少钱？多久能到？")
+        self.assertEqual(seen["force_tool"], "estimate_rates")
+
+
+class CompanyRuleReplyTests(unittest.TestCase):
+    """Warehouse and "can I ship X" questions are answered from the company's rules, not by the model."""
+
+    def reply(self, message):
+        from parcel.assistant import _company_rule_reply
+        return _company_rule_reply(message, False)
+
+    def test_warehouse_address_is_never_invented(self):
+        self.assertEqual(self.reply("你们仓库地址在哪？"), "仓库地址和入库要求由人工客服提供，点“转人工”就能问到。")
+
+    def test_goods_questions_follow_the_price_list(self):
+        self.assertTrue(self.reply("充电宝可以海运吗？").startswith("充电宝海运不收"))
+        self.assertIn("敏货", self.reply("老干妈能寄吗"))
+        self.assertIn("按普货寄", self.reply("衣服可以寄吗"))
+        self.assertIsNone(self.reply("超市的牛奶多少钱？"))
+
+    def test_the_model_is_not_asked(self):
+        from unittest.mock import patch
+        from parcel.assistant import chat
+        task = {"id": "t", "version": 0, "messages": [], "fields": {}, "quote": None, "checks": None, "tracking": None, "selected_service": None}
+        with patch("parcel.assistant.model.configured", return_value=True), patch("parcel.assistant.model.respond") as respond:
+            answer = chat(task, "你们仓库地址在哪？")
+        respond.assert_not_called()
+        self.assertIn("转人工", answer["text"])

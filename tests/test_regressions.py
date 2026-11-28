@@ -303,11 +303,11 @@ class TransitTests(unittest.TestCase):
         from parcel.assistant import _quote_text
         china = quote({"origin_province": "杭州", "destination_country": "US", "destination_zip": "98101", "goods": "Cotton T-shirt",
                        "weight_kg": 2, "length_cm": 30, "width_cm": 20, "height_cm": 10})
-        self.assertEqual({o["service"]: o["transit"]["zh"] for o in china["options"]}["IP"], "通常 1–2 个工作日，当天下班前送到")
+        self.assertEqual({o["service"]: o["transit"]["zh"] for o in china["options"]}["IP"], "FedEx 称通常 1–2 个工作日，当天下班前送到")
         self.assertIn("通常 4–5 个工作日", _quote_text(china, False))
         us = quote({"direction": "us_cn", "origin_province": "成都", "destination_country": "US", "destination_city": "Boston",
                     "goods": "Books", "weight_kg": 2, "length_cm": 30, "width_cm": 20, "height_cm": 10, "declared_value_usd": 50})
-        self.assertEqual({o["service"]: o["transit"]["en"] for o in us["options"]}["IE"], "Usually 4–6 business days")
+        self.assertEqual({o["service"]: o["transit"]["en"] for o in us["options"]}["IE"], "FedEx says usually 4–6 business days")
 
 
 class SameShipmentScenarioTests(unittest.TestCase):

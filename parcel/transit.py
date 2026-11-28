@@ -12,14 +12,14 @@ Sources (checked 2026-11-26):
 
 TRANSIT = {
     "cn_us": {
-        "IPE": {"zh": "通常 1–3 个工作日，中午前送到", "en": "Usually 1–3 business days, by midday"},
-        "IP": {"zh": "通常 1–2 个工作日，当天下班前送到", "en": "Usually 1–2 business days, by end of day"},
-        "IE": {"zh": "通常 4–5 个工作日", "en": "Usually 4–5 business days"},
+        "IPE": {"zh": "FedEx 称通常 1–3 个工作日，中午前送到", "en": "FedEx says usually 1–3 business days, by midday"},
+        "IP": {"zh": "FedEx 称通常 1–2 个工作日，当天下班前送到", "en": "FedEx says usually 1–2 business days, by end of day"},
+        "IE": {"zh": "FedEx 称通常 4–5 个工作日", "en": "FedEx says usually 4–5 business days"},
     },
     "us_cn": {
-        "IPE": {"zh": "通常 1–3 个工作日，中午前送到", "en": "Usually 1–3 business days, by midday"},
-        "IP": {"zh": "通常 1–3 个工作日", "en": "Usually 1–3 business days"},
-        "IE": {"zh": "通常 4–6 个工作日", "en": "Usually 4–6 business days"},
+        "IPE": {"zh": "FedEx 称通常 1–3 个工作日，中午前送到", "en": "FedEx says usually 1–3 business days, by midday"},
+        "IP": {"zh": "FedEx 称通常 1–3 个工作日", "en": "FedEx says usually 1–3 business days"},
+        "IE": {"zh": "FedEx 称通常 4–6 个工作日", "en": "FedEx says usually 4–6 business days"},
     },
 }
 

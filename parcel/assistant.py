@@ -7,6 +7,7 @@ from .knowledge import retrieve, references
 from .tracking import track, SAMPLE
 from . import model
 from . import handoff
+from . import sea
 
 FIELD_LABELS = {
     "origin_province": "起运地", "destination_country": "目的地国家", "destination_city": "目的地城市",
@@ -50,7 +51,7 @@ CHECK_INTENT = re.compile(r"检查|核对|\b(?:check|validate)\b", re.I)
 CHECK_REQUEST = re.compile(r"^(?:检查|核对)|(?:请|帮我|替我|现在|立即|重新|再).{0,10}(?:检查|核对)|\b(?:please|can you|could you|would you).{0,20}(?:check|validate)\b|^(?:check|validate)\b", re.I)
 # A request for a person opens a handoff to the staff console instead of asking the model.
 HUMAN_REQUEST = re.compile(r"转人工|人工客服|人工服务|找人工|真人客服|联系客服|找客服|客服在吗|投诉|\b(?:human agent|real person|talk to (?:a )?(?:human|person|agent)|live agent)\b", re.I)
-SHIPPING_TOPIC = re.compile(r"寄件|寄送|包裹|快递|起运|目的地|运费|运输|物流|体积重|计费重|重量|尺寸|预算|邮编|住宅|偏远|燃油|海关|清关|申报|税费|单证|发票|装箱|运单|HS\s*编码|\b(?:parcel|shipping|shipment|freight|dimensional|billable|budget|invoice|packing|customs|tracking|zip|fedex|ship24|IE|IP|IPE|fuel|surcharges?|residential|oda|remote area)\b", re.I)
+SHIPPING_TOPIC = re.compile(r"寄件|寄送|包裹|快递|海运|集运|这箱|一箱|这票|起运|目的地|运费|运输|物流|体积重|计费重|重量|尺寸|预算|邮编|住宅|偏远|燃油|海关|清关|申报|税费|单证|发票|装箱|运单|HS\s*编码|\b(?:parcel|shipping|shipment|freight|dimensional|billable|budget|invoice|packing|customs|tracking|zip|fedex|ship24|IE|IP|IPE|fuel|surcharges?|residential|oda|remote area)\b", re.I)
 
 
 def _safe_quote(fields):
@@ -226,7 +227,70 @@ def _transit_note(option, english):
     return (" (" + text + ")" if english else "（" + text + "）") if text else ""
 
 
+WAREHOUSE_QUESTION = re.compile(r"仓库|入库|收货地址|寄到你们|寄到哪|地址在哪|\bwarehouse\b", re.I)
+GOODS_QUESTION = re.compile(r"(?:能|可以|可不可以|能不能|收不收|让不让|允许).{0,4}(?:寄|海运|运|发|走)|(?:can|may)\s+(?:i|you|we)\s+(?:ship|send)|\ballowed\b", re.I)
+
+
+def _company_rule_reply(message, english):
+    """Questions the company's rules settle are answered by the program, never left to the model to guess."""
+    if WAREHOUSE_QUESTION.search(message) and not QUOTE_INTENT.search(message):
+        return ("Our customer service agents give out the warehouse address and drop-off steps. Tap \u201cTalk to a person\u201d to ask." if english else
+                "仓库地址和入库要求由人工客服提供，点“转人工”就能问到。")
+    if not GOODS_QUESTION.search(message):
+        return None
+    rules = sea.SEA["goods"]
+    kind, words = sea.goods_class(message)
+    if kind == "refused":
+        return (f"Sea freight does not carry {', '.join(words)}: loose or spare batteries, controlled knives, flammable or explosive goods are refused." if english else
+                f"{'、'.join(words)}海运不收。公司规定不收：{rules['refused_zh']}。")
+    first = {c["code"]: c["tiers"][0] for c in sea.SEA["channels"]}
+    if kind == "sensitive":
+        return (f"Yes. {', '.join(words)} counts as sensitive goods and goes on the sensitive lines (from CNY {first['STD-S']['west']}/kg for 12 kg+, by zone). Unsure items: ask an agent." if english else
+                f"可以寄。{'、'.join(words)}属于敏货，要走敏货渠道，12 kg 以上每公斤 {first['STD-S']['west']}–{first['ZIM-S']['east']} 元（看寄到美国哪个区）。拿不准的东西可以点“转人工”问客服。")
+    return ("Usually yes, as general goods (from CNY " + str(first['STD-G']['west']) + "/kg for 12 kg+). Food, cosmetics, liquids and similar items go as sensitive goods. Unsure: ask an agent." if english else
+            f"一般可以，按普货寄，12 kg 以上每公斤 {first['STD-G']['west']}–{first['ZIM-G']['east']} 元（看寄到美国哪个区）。如果是食品、化妆品、液体这类，要按敏货寄。拿不准的可以点“转人工”问客服。")
+
+
+def _for_model(name, result):
+    """What the model reads from a tool: the company's sea freight first, FedEx clearly as the reference."""
+    if name != "estimate_rates" or not isinstance(result, dict) or not result.get("sea"):
+        return result
+    return {"sea": result["sea"],
+            "note": "Answer with the sea prices first. Sea prices include US duties and the price list shows no fuel surcharge. "
+                    "fedex_reference is FedEx express (by air) for comparison only; its prices exclude fuel surcharge and duties.",
+            "fedex_reference": {key: value for key, value in result.items() if key != "sea"}}
+
+
+def _sea_text(sea, english):
+    """The company's sea price, said first; rules not on the price list are flagged as to be confirmed."""
+    if not sea or sea.get("status") == "needs_input": return ""
+    name = (sea["company_en"] + " sea freight" + (" (duties included)" if sea.get("duties_included") else "")) if english else \
+           (sea["company"] + "海运" + ("（包税）" if sea.get("duties_included") else ""))
+    if sea["status"] != "estimated":
+        messages = {"refused": "does not carry loose or spare batteries, controlled knives, or flammable or explosive goods.",
+                    "not_served": "does not deliver to Alaska, Hawaii or Puerto Rico (to be confirmed with customer service).",
+                    "ask": "needs a separate quote for boxes this large; please talk to an agent."}
+        return name + (": " + messages.get(sea["status"], "") if english else "：" + sea.get("message", ""))
+    kind = ("sensitive goods" if english else "敏货") if sea["goods_class"] == "sensitive" else ("general goods" if english else "普货")
+    if english:
+        rows = "; ".join(f"{o['en']} ¥{o['total']:,.2f} ({o['transit_en'].lower()})" for o in sea["options"])
+        text = f"{name}: to {sea['zone_en']}, {kind}, charged {sea['charged_kg']:g} kg. {rows}."
+        if "min_12kg" in sea.get("assumptions", []): text += " Parcels under 12 kg are usually charged as 12 kg (to be confirmed)."
+        return text + " To book, talk to an agent."
+    rows = "；".join(f"{o['zh']} ¥{o['total']:,.2f}（{o['transit_zh']}）" for o in sea["options"])
+    text = f"{name}：寄到{sea['zone_zh']}，{kind}，计费 {sea['charged_kg']:g} kg。{rows}。"
+    if "min_12kg" in sea.get("assumptions", []): text += "不足 12 kg 一般按 12 kg 收（以客服确认为准）。"
+    return text + "下单请点“转人工”。"
+
+
 def _quote_text(result, english, prefix=""):
+    sea = _sea_text(result.get("sea"), english)
+    fedex = _fedex_text(result, english)
+    if not sea: return prefix + fedex
+    return prefix + sea + "\n" + ("FedEx reference: " if english else "FedEx 参考价：") + fedex
+
+
+def _fedex_text(result, english, prefix=""):
     if result["status"] != "estimated":
         if english:
             missing = result.get("missing", [])
@@ -340,9 +404,14 @@ def chat(task, message):
         return result
 
     text, model_error = None, None
-    quote_requested = bool(QUOTE_INTENT.search(message)) and bool(SHIPPING_TOPIC.search(message) or decision["fields"] or re.fullmatch(r"(?:多少[钱费用]?|费用是多少|报价|贵吗|便宜点吗|how much|quote|cost)[?？。.!！ ]*", message, re.I))
+    # "这箱多少钱" names no shipping word, but with a parcel already filled in it can only mean that parcel.
+    saved_parcel = all(working["fields"].get(key) for key in ("weight_kg", "length_cm", "width_cm", "height_cm")) \
+        and bool(re.search(r"这箱|这个|这票|这件|这包|它|我的|寄|运|送到|多久", message))
+    quote_requested = bool(QUOTE_INTENT.search(message)) and bool(saved_parcel or SHIPPING_TOPIC.search(message) or decision["fields"] or re.fullmatch(r"(?:多少[钱费用]?|费用是多少|报价|贵吗|便宜点吗|how much|quote|cost)[?？。.!！ ]*", message, re.I))
+    # Warehouse and "can I ship X" questions follow the company's rules exactly, so the program answers them.
+    rule_text = None if decision["can_update"] or quote_requested else _company_rule_reply(message, english)
     # Every topic can reach a configured model; executable writes remain intent-gated.
-    use_model = model.configured()
+    use_model = model.configured() and not rule_text
     if use_model:
         try:
             apply_explicit_fields()
@@ -354,7 +423,7 @@ def chat(task, message):
             force_tool = ("check_documents" if decision["intent"] == "documents" else
                           "track_demo" if decision["allow_demo"] else
                           "estimate_rates" if (decision["can_update"] or quote_requested) and decision["intent"] != "scenario" else None)
-            text = model.respond(message, model_task, execute, force_tool=force_tool)
+            text = model.respond(message, model_task, lambda name, args: _for_model(name, execute(name, args)), force_tool=force_tool)
             if violation:
                 raise RuntimeError("模型工具请求与本轮意图不一致。")
             if text and (decision["can_update"] or quote_requested) and not any(row["tool"] == "estimate_rates" for row in trace):
@@ -376,7 +445,9 @@ def chat(task, message):
     connection_required = False
     if not text:
         apply_explicit_fields()
-        if decision["intent"] == "scenario":
+        if rule_text:
+            text = rule_text
+        elif decision["intent"] == "scenario":
             result = prepare_scenario()
             differences = scenario["differences"]
             text = _quote_text(result, english, ("Scenario estimate: " if english else "按这个条件试算：") if differences else "")

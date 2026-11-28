@@ -547,8 +547,8 @@ function fieldName(key, fallback) {
 }
 // FedEx's published typical transit times (business days; exact times come from FedEx).
 const TRANSIT = {
-  cn_us:{IPE:['通常 1–3 个工作日，中午前送到', 'Usually 1–3 business days, by midday'], IP:['通常 1–2 个工作日，当天下班前送到', 'Usually 1–2 business days, by end of day'], IE:['通常 4–5 个工作日', 'Usually 4–5 business days']},
-  us_cn:{IPE:['通常 1–3 个工作日，中午前送到', 'Usually 1–3 business days, by midday'], IP:['通常 1–3 个工作日', 'Usually 1–3 business days'], IE:['通常 4–6 个工作日', 'Usually 4–6 business days']}
+  cn_us:{IPE:['FedEx 称通常 1–3 个工作日，中午前送到', 'FedEx says usually 1–3 business days, by midday'], IP:['FedEx 称通常 1–2 个工作日，当天下班前送到', 'FedEx says usually 1–2 business days, by end of day'], IE:['FedEx 称通常 4–5 个工作日', 'FedEx says usually 4–5 business days']},
+  us_cn:{IPE:['FedEx 称通常 1–3 个工作日，中午前送到', 'FedEx says usually 1–3 business days, by midday'], IP:['FedEx 称通常 1–3 个工作日', 'FedEx says usually 1–3 business days'], IE:['FedEx 称通常 4–6 个工作日', 'FedEx says usually 4–6 business days']}
 };
 function transitText(option, usd) {
   if (option.transit) return tr(option.transit.zh, option.transit.en);
@@ -611,6 +611,48 @@ function importTaxCard(tax) {
     'Over the CNY 2,000 personal-item limit; may need to clear as goods or be returned.') + '</p>' : '';
   return head + value + body + limit + '</article>';
 }
+// The company's own sea freight comes first; FedEx below it is only a reference price.
+function seaBlock(quote) {
+  const s = quote.sea; if (!s) return '';
+  const rate = quote.exchange?.usd_cny;
+  const title = '<h3 class="sea-title">' + esc(tr(s.company, s.company_en)) + ' · ' + tr('美国海运', 'US sea freight') +
+    (s.duties_included ? ' <span class="pill green">' + tr('包税', 'Duties included') + '</span>' : '') +
+    (s.simulated ? ' <span class="pill amber" title="' + esc(tr(s.source, s.source_en)) + '">' + tr('模拟公司', 'Simulated company') + '</span>' : '') + '</h3>';
+  const ask = '<p class="sea-book">' + tr('选好渠道后，点“转人工下单”，客服会告诉你仓库地址和寄件步骤。', 'Pick a line, then talk to an agent for the warehouse address and next steps.') +
+    ' <button type="button" class="button secondary compact" data-human>' + tr('转人工下单', 'Book with an agent') + '</button></p>';
+  const wrap = body => '<section class="sea-block">' + title + body + '</section>';
+  if (s.status === 'needs_input') return wrap('<p class="sea-summary">' + tr('填好重量、箱子尺寸和收件城市或邮编后，这里显示海运价格。', 'Enter the weight, box size and US city or ZIP to see sea prices.') + '</p>');
+  if (s.status !== 'estimated') {
+    const en = {refused:'Sea freight does not carry loose or spare batteries, controlled knives, or flammable or explosive goods.',
+      not_served:'Sea freight does not deliver to Alaska, Hawaii or Puerto Rico (to be confirmed with customer service).',
+      ask:'Boxes with a longest side of 240 cm or more, or a girth of 320 cm or more, need a separate quote.'}[s.status] || s.message;
+    return wrap('<p class="form-error">' + esc(tr(s.message, en)) + '</p>' + ask);
+  }
+  const sensitive = s.goods_class === 'sensitive';
+  const why = sensitive && s.goods_words?.length ? tr('（品名里有“' + s.goods_words.join('、') + '”）', ' (contents mention ' + s.goods_words.join(', ') + ')') : '';
+  const weightNote = s.charged_kg > s.billable_kg ? tr('（不足 12 kg 按 12 kg 收）', ' (under 12 kg is charged as 12 kg)')
+    : s.volume_kg > s.actual_kg ? tr('（箱子较大，按体积重）', ' (charged by box size)') : '';
+  const summary = '<p class="sea-summary">' + tr('寄到 ', 'To ') + esc(tr(s.zone_zh, s.zone_en)) + ' · ' + (sensitive ? tr('敏货', 'sensitive goods') : tr('普货', 'general goods')) + esc(why) +
+    ' · ' + tr('计费 ', 'charged ') + kgText(s.charged_kg) + ' kg' + weightNote + '</p>';
+  const extra = s.surcharges.reduce((sum, row) => sum + row.amount, 0);
+  const rows = s.options.map(option => {
+    const price = shownPrice(option.total, 'CNY', rate);
+    const basis = option.per_kg + tr(' 元/kg × ', ' CNY/kg × ') + kgText(s.charged_kg) + ' kg' + (extra ? tr(' + 尺寸附加费 ', ' + size surcharge ') + extra + tr(' 元', ' CNY') : '');
+    return '<article class="quote-row sea-row"><div class="quote-main"><h3 class="service-name">' + esc(tr(option.zh, option.en)) +
+      '<small class="transit">' + esc(tr(option.transit_zh, option.transit_en)) + '</small></h3><div class="price">' + price.text +
+      '<small>' + esc(price.converted ? tr('原价 ', 'Quoted ') + price.original : basis) + '</small></div></div></article>';
+  }).join('');
+  const surcharges = s.surcharges.length ? '<p class="hint-warn">' + tr('尺寸附加费：', 'Size surcharges: ') + s.surcharges.map(row => esc(tr(row.zh, row.en)) + ' +¥' + row.amount).join(tr('；', '; ')) + '</p>' : '';
+  const remote = s.remote ? Object.entries(s.remote).map(([key, value]) => tr({remote:'偏远', very_remote:'超偏远', extreme:'超级超级偏远'}[key], {remote:'remote', very_remote:'very remote', extreme:'extremely remote'}[key]) + ' ' + value).join(tr('、', ', ')) : '';
+  const notes = '<details class="advanced sea-notes"><summary>' + tr('还要注意', 'Good to know') + '</summary><ul>' +
+    '<li>' + tr('这类渠道收：', 'This line carries: ') + esc(sensitive ? s.goods_rules.sensitive_zh : s.goods_rules.general_zh) + '</li>' +
+    '<li>' + tr('不收：', 'Not carried: ') + esc(s.goods_rules.refused_zh) + '</li>' +
+    (remote ? '<li>' + tr('收件邮编偏远要加钱：', 'Remote ZIP codes cost more: ') + esc(remote) + '</li>' : '') +
+    '<li>' + esc(tr(s.compensation_zh, s.compensation_en)) + '</li>' +
+    (s.assumption_notes || []).map(note => '<li>' + esc(tr(note.zh, note.en)) + tr('（待客服确认）', ' (to be confirmed by customer service)') + '</li>').join('') +
+    '</ul><p>' + esc(tr('价格来自' + s.source + '。', 'Prices from ' + s.source_en + '.')) + '</p></details>';
+  return wrap(summary + '<div class="quote-list">' + rows + '</div>' + surcharges + notes + ask);
+}
 function renderQuote() {
   const quote = task.quote;
   showActiveResults();
@@ -618,15 +660,18 @@ function renderQuote() {
   const unsaved = dirty('rates') ? '<p class="draft-status">' +
     tr('表单已修改。重新比较后可选择方案。', 'Shipment edited. Compare rates again to select a service.') + '</p>' : '';
   const usd = quote.currency === 'USD';
-  const heading = '<div class="result-heading"><h2>' + tr('参考运费', 'Reference rates') + (usd ? tr('（美国 → 中国）', ' (US → China)') : '') + '</h2>' +
+  const sea = seaBlock(quote);
+  // With sea freight on the page, FedEx gets its own sub-heading as the reference price.
+  const fedexHeading = sea ? '<h3 class="fedex-heading">' + tr('FedEx 国际快递（参考价）', 'FedEx international express (reference)') + '</h3>' : '';
+  const heading = '<div class="result-heading"><h2>' + (sea ? tr('运费', 'Shipping rates') : tr('参考运费', 'Reference rates')) + (usd ? tr('（美国 → 中国）', ' (US → China)') : '') + '</h2>' +
     // Quotes saved before rates carried an exchange rate cannot be converted, so they show no currency switch.
-    (quote.status === 'estimated' ? '<p>' + (quote.exchange?.usd_cny ? '' : (usd ? tr('美元 · ', 'USD · ') : tr('人民币 · ', 'CNY · '))) +
-      tr('未含燃油附加费和税费', 'Excludes fuel surcharge and taxes') + '</p>' + (quote.exchange?.usd_cny ? currencyToggle() : '') : '') + '</div>';
+    (quote.status === 'estimated' || sea ? (sea ? '' : '<p>' + (quote.exchange?.usd_cny ? '' : (usd ? tr('美元 · ', 'USD · ') : tr('人民币 · ', 'CNY · '))) +
+      tr('未含燃油附加费和税费', 'Excludes fuel surcharge and taxes') + '</p>') + (quote.exchange?.usd_cny ? currencyToggle() : '') : '') + '</div>';
   if (quote.status !== 'estimated') {
     const issue = language === 'zh' ? quote.message : quote.missing?.length
       ? 'Required: ' + quote.missing.map(key => fieldName(key)).join(', ')
       : quote.status === 'outside_scope' ? 'This shipment falls outside the published rate coverage.' : 'Confirm eligibility with the carrier before quoting.';
-    $('quote-output').innerHTML = heading + unsaved + '<p class="form-error">' + esc(issue) + '</p>';
+    $('quote-output').innerHTML = heading + unsaved + sea + fedexHeading + '<p class="form-error">' + esc(issue) + '</p>';
     return;
   }
   const weightUnit = usd ? ' lb' : ' kg';
@@ -657,9 +702,9 @@ function renderQuote() {
       tr('公开费率表 · 第 ', 'Published rate sheet · p. ') + esc(option.source_page) + tr(' 页', '') + ' ↗</a></details></article>';
   }).join('');
   // Without this, people can't tell whether "国际经济" is sea freight; all three are FedEx air express.
-  const kind = '<p class="service-kind">' + tr('三种都是 FedEx 国际快递：空运，上门取件、送到收件人门口。区别只是快慢和价格；这里不提供海运。',
-    'All three are FedEx international express: by air, door to door. They differ only in speed and price; sea freight is not offered here.') + '</p>';
-  $('quote-output').innerHTML = heading + unsaved + kind + '<div class="weight-summary">' + weights + '</div>' +
+  const kind = '<p class="service-kind">' + tr('三种都是 FedEx 国际快递：空运，上门取件、送到收件人门口，区别只是快慢和价格。时效按工作日算，不含取件当天和周末，清关可能更久。' + (sea ? '价格未含燃油附加费和关税。' : ''),
+    'All three are FedEx international express: by air, door to door, differing only in speed and price. Times are business days, not counting pickup day or weekends; customs can add time.' + (sea ? ' Prices exclude fuel surcharge and duties.' : '')) + '</p>';
+  $('quote-output').innerHTML = heading + unsaved + sea + fedexHeading + kind + '<div class="weight-summary">' + weights + '</div>' +
     '<div class="quote-list">' + options + '</div>' + (rate ? '<p class="fx-note">' + tr('人民币和美元按 1 美元 ≈ ' + rate + ' 元换算（' + esc(quote.exchange.date) + ' 人民币汇率中间价），FedEx 价目表原价为' + (usd ? '美元' : '人民币') + '。',
       'Converted at USD 1 ≈ CNY ' + rate + ' (official central parity, ' + esc(quote.exchange.date) + '); the FedEx table itself is in ' + native + '.') + '</p>' : '') +
     (usd ? importTaxCard(quote.import_tax) : '') + '<details class="advanced pending-rates"><summary>' +
