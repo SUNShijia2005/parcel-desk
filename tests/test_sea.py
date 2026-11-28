@@ -213,3 +213,23 @@ class SeaShippingFlowTests(unittest.TestCase):
         task = {"fields": {"direction": "us_cn"}, "quote": None, "checks": None, "selected_service": None}
         self.assertNotIn("mode", task_progress(task))
         self.assertNotEqual(shipment_check(task).get("kind"), "sea")
+
+
+class DocumentsPageTests(unittest.TestCase):
+    def test_prefilled_place_still_needs_a_street(self):
+        from parcel.domain import sea_document_check
+        fields = {"recipient_name": "John Smith", "recipient_phone": "617-555-0100", "recipient_address": "Boston, MA 02110",
+                  "destination_zip": "02110", "items": [{"description": "Clothing", "quantity": 2, "unit_price": 10}]}
+        self.assertEqual([row["code"] for row in sea_document_check(fields)["issues"]], ["missing_street"])
+        fields["recipient_address"] = "1 Main St, Boston, MA 02110"
+        self.assertEqual(sea_document_check(fields)["issues"], [])
+
+    def test_model_knows_the_page_but_it_is_not_stored(self):
+        from parcel.model import shipment_context
+        task = {"fields": {"goods": "衣服"}, "_page": "documents",
+                "checks": {"status": "needs_correction", "issues": [{"code": "non_english_description", "message": "第 1 行 T恤", "field": "description", "item_index": 0}]}}
+        context = shipment_context(task)
+        self.assertIn("收件人与货品页（海运）", context["customer_is_on_page"])
+        self.assertEqual(context["document_check"]["issues"], [{"code": "non_english_description", "field": "description", "item_index": 0}])
+        self.assertNotIn("customer_is_on_page", shipment_context({"fields": {}}))
+        self.assertIn("FedEx", shipment_context({"fields": {"direction": "us_cn"}, "_page": "documents"})["customer_is_on_page"])

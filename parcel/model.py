@@ -145,8 +145,25 @@ def shipment_context(task):
         ]
     checks=task.get("checks")
     if isinstance(checks,dict):
-        data["document_check"]={"status":checks.get("status"),"issue_count":len(checks.get("issues",[]))}
+        data["document_check"]={"status":checks.get("status"),"issue_count":len(checks.get("issues",[])),
+                                # Codes and field names only: messages can quote addresses and item names.
+                                "issues":[{key:row[key] for key in ("code","field","item_index") if key in row} for row in checks.get("issues",[])[:10] if isinstance(row,dict)]}
+    page=PAGES.get(task.get("_page"))
+    if page:
+        sea=(task.get("selected_service") or {}).get("kind")=="sea" or (not task.get("selected_service") and task.get("fields",{}).get("direction")!="us_cn")
+        data["customer_is_on_page"]=page["sea" if sea and "sea" in page else "default"]
     return data
+
+
+# What the customer sees on the page they are asking from, so answers can refer to it.
+PAGES={
+    "rates":{"default":"寄件信息与运费比较页：填起运地、美国城市/邮编、货品、重量和箱子尺寸，然后比较运费、选渠道。"},
+    "documents":{"sea":"收件人与货品页（海运）：只填美国收件人英文姓名、电话、地址（门牌号+街道+城市+州+邮编），"
+                       "货品清单（每种东西一行：英文品名、数量、每件价值美元），以及寄到仓库后的国内快递单号。"
+                       "页面会从寄件信息自动带入城市州邮编和货品；不认识的品名需要客户改成英文，可以帮他把品名翻成简单准确的英文。",
+                 "default":"寄件文件页（FedEx）：填寄件人、收件人（美国一方用英文）、发票编号、日期、币种、原产地和货品明细，然后检查。"},
+    "summary":{"default":"准备清单页：汇总已选渠道、收件人、货品和接下来的寄件步骤，可以打印。"},
+}
 
 
 def turn_context(task):

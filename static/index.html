@@ -324,7 +324,7 @@
     <button type="button" class="text-button back-link" id="back-to-shipping" data-go="rates" data-en="← Back to shipping details" hidden>← 返回寄件信息</button>
     <h1 id="page-title" tabindex="-1" hidden></h1>
     <div id="task-progress" aria-label="寄件准备进度" data-aria-en="Shipping preparation progress" hidden></div>
-    <section class="view" id="view-documents"><article class="card"><div class="card-head"><div><h2 class="fedex-only" data-en="Commercial invoice and packing list">商业发票与装箱单</h2><h2 class="sea-only" data-en="US recipient and item list">美国收件人与货品清单</h2><p class="sea-only card-note" data-en="The sea line needs only these: who receives it in the US, and what is in the box for US customs (in English).">海运只要这些：美国谁收件，箱子里有什么（美国清关看英文）。</p></div></div>
+    <section class="view" id="view-documents"><div class="shipping-workspace documents-workspace"><div class="documents-main"><article class="card"><div class="card-head"><div><h2 class="fedex-only" data-en="Commercial invoice and packing list">商业发票与装箱单</h2><h2 class="sea-only" data-en="US recipient and item list">美国收件人与货品清单</h2><p class="sea-only card-note" data-en="The sea line needs only these: who receives it in the US, and what is in the box for US customs (in English).">海运只要这些：美国谁收件，箱子里有什么（美国清关看英文）。</p></div></div>
       <div class="draft-status" id="document-draft-status" role="status"></div><div class="form-error" id="document-error" role="alert" hidden></div><p class="shipment-reference" id="document-shipment"></p>
       <form id="document-form" novalidate><div class="party-cards">
         <section class="party-card fedex-only">
@@ -351,6 +351,7 @@
             <label><span data-en="Name">姓名</span><b class="req" aria-hidden="true">*</b><input name="recipient_name" autocomplete="off"></label>
             <label><span data-en="Phone">电话</span><b class="req" aria-hidden="true">*</b><input name="recipient_phone" autocomplete="off" inputmode="tel"></label>
             <label class="party-address"><span data-en="Address">地址</span><b class="req" aria-hidden="true">*</b><textarea name="recipient_address" rows="2"></textarea></label>
+            <p class="items-note sea-only party-address" data-en="City, state and ZIP come from your shipment details; add the house number and street in front.">城市、州和邮编已从寄件信息带入，请在前面补上门牌号和街道。</p>
           </div>
         </section>
       </div><div class="inbound-box sea-only">
@@ -365,7 +366,11 @@
       <div class="table-scroll"><table class="items-table"><thead><tr><th class="fedex-only" data-en="Description">具体描述</th><th class="sea-only" data-en="Description (English)">品名（英文）</th><th class="fedex-only" data-en="Invoice quantity">发票数量</th><th class="sea-only" data-en="Quantity">数量</th><th class="fedex-only" data-en="Packing quantity">装箱数量</th><th class="fedex-only" data-en="Unit price">单价</th><th class="sea-only" data-en="Unit price (USD)">单价（美元）</th><th class="fedex-only" data-en="HS code (optional)">HS 编码（选填）</th><th></th></tr></thead><tbody id="item-rows"></tbody></table></div>
       <div class="document-actions"><button class="button primary" type="submit" data-mutation data-en="Save and check">保存并检查</button><button class="button secondary fedex-only" type="button" id="export-invoice" data-mutation data-en="Preview invoice">预览商业发票</button><button class="button secondary fedex-only" type="button" id="export-packing" data-mutation data-en="Preview packing list">预览装箱单</button><button class="text-button" type="button" id="discard-documents" data-en="Discard edits">放弃本页未保存修改</button></div></form>
       <details class="advanced fedex-only"><summary data-en="Import items from CSV">导入已有的 CSV 明细</summary><div class="csv-row"><label class="file-button"><span data-en="Choose invoice CSV">选择发票 CSV</span><input type="file" accept=".csv,text/csv" id="import-invoice"></label><label class="file-button"><span data-en="Choose packing list CSV">选择装箱单 CSV</span><input type="file" accept=".csv,text/csv" id="import-packing"></label><a href="/api/csv-template?kind=invoice" data-en="Invoice template">发票示例</a><a href="/api/csv-template?kind=packing" data-en="Packing list template">装箱单示例</a></div></details>
-    </article><div id="document-output"></div></section>
+    </article><div id="document-output"></div></div>
+      <div class="shipping-side">
+        <div class="shipping-assistant-slot" id="documents-assistant"></div>
+        <button class="button secondary" id="documents-ask" type="button" data-ask aria-controls="assistant-drawer" aria-expanded="false"><svg class="line-icon" aria-hidden="true"><use href="#icon-assistant"/></svg><span data-en="Ask AI">询问 AI</span></button>
+      </div></div></section>
     <section class="view" id="view-summary"><div id="summary-output"></div></section>
     <section class="view" id="view-knowledge">
       <article class="card help-intro">
@@ -422,14 +427,16 @@
   <div class="messages" id="messages" role="log" aria-live="polite"></div>
   <div class="drawer-compose">
     <div class="quick-questions" id="quick-questions" hidden>
-      <button type="button" data-message="我想从上海寄 2kg 衣物到纽约。" data-message-en="I want to ship 2 kg of clothes from Shanghai to New York." data-mutation data-en="Try a shipment">试填寄件信息</button>
-      <button type="button" data-message="体积重怎么计算？" data-message-en="How is dimensional weight calculated?" data-mutation data-en="Dimensional weight">体积重怎么算？</button>
+      <button type="button" data-ship-question data-message="我想从上海寄 2kg 衣物到纽约。" data-message-en="I want to ship 2 kg of clothes from Shanghai to New York." data-mutation data-en="Try a shipment">试填寄件信息</button>
+      <button type="button" data-ship-question data-message="体积重怎么计算？" data-message-en="How is dimensional weight calculated?" data-mutation data-en="Dimensional weight">体积重怎么算？</button>
+      <button type="button" data-doc-question data-message="保温杯英文品名怎么写？" data-message-en="What is the English name for 保温杯?" data-mutation data-en="English item names">品名英文怎么写？</button>
+      <button type="button" data-doc-question data-message="货品单价应该填多少？" data-message-en="What unit value should I enter for my items?" data-mutation data-en="Item values">单价怎么填？</button>
     </div>
     <div class="handoff-bar" id="handoff-bar" role="status"></div>
     <p id="chat-pending" role="status" hidden data-en="Replying…">正在回复…</p>
     <form id="chat-form" class="chat-input">
       <label class="sr-only" for="chat-message" data-en="Message the shipping assistant">向寄件助手提问</label>
-      <textarea id="chat-message" placeholder="你想寄什么？" data-placeholder-en="What are you shipping?" rows="2" required maxlength="6000"></textarea>
+      <textarea id="chat-message" placeholder="你想寄什么？" rows="2" required maxlength="6000"></textarea>
       <button class="button primary" type="submit" data-mutation data-en="Send">发送</button>
     </form>
   </div>

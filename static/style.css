@@ -1051,3 +1051,4 @@ body:has(.shipping-page.active) .nav.active::after { content: none; }
 .sea-steps li > span { grid-row: span 2; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid currentColor; display: grid; place-items: center; font-size: 12px; }
 .sea-steps li.done > span { background: #2f7d5b; border-color: #2f7d5b; color: #fff; }
 .sea-steps small { color: var(--muted, #5b6b70); }
+#view-documents.sea .party-cards { grid-template-columns: 1fr; }

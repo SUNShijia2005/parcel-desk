@@ -370,6 +370,10 @@ def sea_document_check(fields):
     for key in ["recipient_name", "recipient_address"]:
         if CJK.search(str(f.get(key) or "")):
             issue("chinese_us_party", "收件人在美国，姓名和地址请用英文或拼音填写，例如 Wang Xiaoming。", key)
+    # The address starts out as "City, ST ZIP" from the shipment; the street still has to go in front.
+    address = str(f.get("recipient_address") or "")
+    if address and not re.search(r"\d", ZIP_IN_ADDRESS.sub("", address)):
+        issue("missing_street", "收件地址还缺门牌号和街道，请写在最前面，例如 1 Main St, Boston, MA 02110。", "recipient_address")
     # The price depends on the ZIP, so an address in another ZIP would change the price.
     typed = ZIP_IN_ADDRESS.findall(str(f.get("recipient_address") or ""))
     quoted = str(f.get("destination_zip") or "")[:5]

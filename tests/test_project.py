@@ -26,7 +26,7 @@ def shipment(**changes):
 
 def documents(**changes):
     return {**shipment(), 'sender_name':'Demo Sender','sender_address':'Example only','sender_phone':'000000',
-            'recipient_name':'Demo Recipient','recipient_address':'Example only','recipient_phone':'000000',
+            'recipient_name':'Demo Recipient','recipient_address':'1 Example St','recipient_phone':'000000',
             'currency':'USD','country_of_origin':'CN','invoice_total':50,'invoice_number':'TEST-001','ship_date':'2026-11-17',
             'items':[{'description':'Cotton T-shirt','quantity':2,'packing_quantity':2,'unit_price':25}],**changes}
 

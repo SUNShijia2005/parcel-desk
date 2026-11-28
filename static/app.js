@@ -176,12 +176,17 @@ function savedValues(kind) {
     if (value == null || value === '') value = {destination_country:'US', oda_tier:'unknown', direction:'cn_us'}[element.name] ?? documentDefault(element.name);
     values[element.name] = value;
   }
-  if (kind === 'documents') values.items = (task.fields.items || []).map(normalizeItem);
+  if (kind === 'documents') values.items = (task.fields.items?.length ? task.fields.items : goodsItems(task.fields.goods)).map(normalizeItem);
   return values;
 }
 // Sensible starting values so people don't have to invent an invoice number or look up a country code.
 function documentDefault(name) {
-  const today = new Date().toLocaleDateString('sv-SE');
+  const today = new Date().toLocaleDateString('sv-SE'), f = task?.fields || {}, reverse = f.direction === 'us_cn';
+  // What the shipment already says about the two places, so nobody types the city, state or ZIP twice.
+  const usPlace = [/[\u4e00-\u9fff]/.test(f.destination_city || '') ? '' : f.destination_city, [f.destination_state, f.destination_zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  const places = {[reverse ? 'sender_address' : 'recipient_address']:usPlace || null, [reverse ? 'recipient_address' : 'sender_address']:f.origin_province || null};
+  if (name in places) return places[name];
+  if (seaMode()) return null;
   return {invoice_number:'INV-' + today.replaceAll('-', '') + '-' + String(task?.id || '').slice(-4).toUpperCase(),
     ship_date:today, currency:'USD', country_of_origin:task?.fields?.direction === 'us_cn' ? null : 'CN'}[name] ?? null;
 }
@@ -237,10 +242,13 @@ function fieldsForSave(kind) {
     if (merge.conflicts.length) throw new Error('任务中的这些字段也已改变：' + merge.conflicts.map(k => fieldLabels[k] || k).join('、') + '。草稿已保留，请核对或放弃本页修改后重填。');
     patch = merge.patch;
   }
-  // Pre-filled document defaults count as unchanged in the draft, so send them the first time they are saved.
-  if (kind === 'documents' && !seaMode()) for (const name of ['invoice_number', 'ship_date', 'currency', 'country_of_origin']) {
-    const saved = task.fields[name], shown = forms.documents.elements[name]?.value.trim();
-    if ((saved == null || saved === '') && shown && !(name in patch)) patch[name] = shown;
+  // Pre-filled values count as unchanged in the draft, so send them the first time they are saved.
+  if (kind === 'documents') {
+    for (const element of forms.documents.elements) {
+      const name = element.name, saved = task.fields[name], shown = element.value?.trim();
+      if (name && documentDefault(name) != null && (saved == null || saved === '') && shown && !(name in patch)) patch[name] = shown;
+    }
+    if (!task.fields.items?.length && !('items' in patch)) { const items = readItems(); if (items.length) patch.items = items; }
   }
   return patch;
 }
@@ -287,6 +295,8 @@ function go(view, focus = false, updateHistory = true) {
   }
   syncFlight();
   syncAssistantPlacement();
+  // The empty-chat greeting, starter questions and input hint depend on the page.
+  if (task) { if (!task.messages?.length) renderMessages(); renderHandoff(); }
   if (view === 'summary' && task) renderSummary();
   if (view === 'knowledge' && !knowledgeLoaded) loadHelp().catch(error => toast(error.message, true));
   if (view === 'evaluation' && !evaluationLoaded) loadEvaluation().catch(error => toast(error.message, true));
@@ -358,18 +368,21 @@ function syncDrawer() {
   else assistant.removeAttribute('aria-modal');
   for (const button of all('[data-ask]')) button.setAttribute('aria-expanded', String(!assistant.hidden));
 }
+// On the shipping and documents pages the assistant sits beside the form on wide screens.
+const ASSISTANT_SLOTS = {rates:['shipping-assistant', 'shipping-ask'], documents:['documents-assistant', 'documents-ask']};
 function syncAssistantPlacement() {
-  const inline = currentView === 'rates' && wideShipping.matches;
+  const slot = ASSISTANT_SLOTS[currentView];
+  const inline = !!slot && wideShipping.matches;
   const wasInline = assistant.classList.contains('assistant-inline');
-  if (inline && !wasInline) {
-    $('shipping-assistant').append(assistant);
+  if (inline && assistant.parentElement !== $(slot[0])) {
+    $(slot[0]).append(assistant);
     document.body.classList.remove('drawer-open');
   } else if (!inline && wasInline) {
     document.body.append(assistant);
   }
   assistant.classList.toggle('assistant-inline', inline);
   assistant.hidden = inline ? inlineCollapsed : !document.body.classList.contains('drawer-open');
-  $('shipping-ask').hidden = inline && !inlineCollapsed;
+  for (const [, ask] of Object.values(ASSISTANT_SLOTS)) $(ask).hidden = inline && ask === slot[1] && !inlineCollapsed;
   renderAssistantShipment();
   syncDrawer();
 }
@@ -388,7 +401,7 @@ function closeAssistant() {
   else document.body.classList.remove('drawer-open');
   syncAssistantPlacement();
   if (drawerTrigger?.offsetParent) drawerTrigger.focus({preventScroll:true});
-  else if (inline) $('shipping-ask').focus({preventScroll:true});
+  else if (inline) $(ASSISTANT_SLOTS[currentView][1]).focus({preventScroll:true});
   else $('main').focus({preventScroll:true});
   drawerTrigger = null;
 }
@@ -428,6 +441,10 @@ function renderMessages() {
   const messages = task.messages || [], previousScroll = $('messages').scrollTop;
   const key = task.id + ':' + messages.length;
   $('quick-questions').hidden = messages.length > 0;
+  // Starter questions and the input hint follow the page the customer is on.
+  const onDocuments = currentView === 'documents';
+  all('[data-ship-question]').forEach(button => { button.hidden = onDocuments; });
+  all('[data-doc-question]').forEach(button => { button.hidden = !onDocuments; });
   $('messages').innerHTML = messages.length ? messages.map(m => {
     if (m.role === 'system') return '<div class="message system"><span>' + esc(tr(m.text, m.text_en || m.text)) + '</span></div>';
     if (m.role === 'agent') return '<div class="message agent"><div class="message-body"><div class="agent-label">' +
@@ -444,7 +461,9 @@ function renderMessages() {
       ? '<div class="message-connection" title="' + esc(m.model_error) + '"><span>' + tr('AI 助手这次没答好，上面是系统的简要结果。可以换个说法再问，或者', 'The AI assistant could not answer fully; above is the basic result. Try asking another way, or') + ' </span><button class="text-button" type="button" data-human>' + tr('转人工', 'talk to a person') + '</button></div>'
       : m.role === 'assistant' && m.connection_required ? '<div class="message-connection"><button class="text-button" type="button" data-model-settings>' + tr('启用 AI 对话', 'Turn on AI chat') + '</button></div>' : '';
     return '<div class="message ' + (m.role === 'user' ? 'user' : '') + '"><div class="message-body"><div class="message-text">' + (m.role === 'user' ? esc(m.text) : replyHtml(m.text)) + '</div>' + connection + changes + scenario + refs(m.citations) + '</div></div>';
-  }).join('') : '<div class="message"><div class="message-body"><div class="message-text">' + tr('你打算从哪儿寄到哪儿？', 'Where are you shipping from and to?') + '</div></div></div>';
+  }).join('') : '<div class="message"><div class="message-body"><div class="message-text">' + (currentView === 'documents'
+    ? tr('收件人或货品有不会填的可以问我，比如某样东西的英文品名怎么写。', 'Ask me about the recipient or items, for example how to name something in English.')
+    : tr('你打算从哪儿寄到哪儿？', 'Where are you shipping from and to?')) + '</div></div></div>';
   const container = $('messages'), latest = container.lastElementChild;
   // Start a new answer where its text begins, including on short screens.
   container.scrollTop = key !== lastMessageKey && latest
@@ -464,7 +483,8 @@ function renderHandoff() {
     ? '<span>' + tr('客服 ' + esc(h.agent || '') + ' 正在为你服务', esc(h.agent || 'An agent') + ' is helping you') + '</span><button type="button" class="text-button" data-end-handoff>' + tr('结束人工', 'End chat') + '</button>'
     : '<button type="button" class="text-button" data-human>' + tr('转人工', 'Talk to a person') + '</button>';
   bar.classList.toggle('live', handoffOpen());
-  $('chat-message').placeholder = handoffOpen() ? tr('发消息给客服…', 'Message the agent…') : tr('你想寄什么？', 'What are you shipping?');
+  $('chat-message').placeholder = handoffOpen() ? tr('发消息给客服…', 'Message the agent…')
+    : currentView === 'documents' ? tr('问问收件人或货品怎么填', 'Ask about the recipient or items') : tr('你想寄什么？', 'What are you shipping?');
   clearInterval(handoffTimer);
   if (handoffOpen()) handoffTimer = setInterval(pollHandoff, 3000);
 }
@@ -1366,7 +1386,7 @@ $('chat-form').onsubmit = event => {
   chatPending = true;
   $('chat-pending').textContent = handoffOpen() ? tr('正在发送…', 'Sending…') : tr('正在回复…', 'Replying…');
   run(handoffOpen() ? tr('正在发送…', 'Sending…') : tr('正在回复…', 'Replying…'), async () => {
-    await action('/api/chat', {message}); $('chat-message').value = ''; storageRemove('parcel-chat-draft:' + task.id);
+    await action('/api/chat', {message, page:currentView}); $('chat-message').value = ''; storageRemove('parcel-chat-draft:' + task.id);
   }).finally(() => { chatPending = false; $('chat-pending').hidden = true; });
 };
 $('chat-message').onkeydown = event => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); $('chat-form').requestSubmit(); } };
@@ -1391,6 +1411,24 @@ $('discard-rates').onclick = () => { if (!busy) discardDraft('rates'); };
 $('discard-documents').onclick = () => { if (!busy) discardDraft('documents'); };
 $('add-item').onclick = () => { itemRow(); rememberDraft('documents'); };
 // "几件衣服，还有点零食和一瓶面霜" → three invoice lines, since customs wants one kind of item per line.
+// Common goods in plain English, so the item list starts in English; anything else stays as typed.
+const GOODS_EN = [
+  [/T恤|t恤|短袖/i, 'T-shirt'], [/毛衣|针织/, 'Sweater'], [/外套|夹克|羽绒服/, 'Jacket'], [/裙/, 'Dress'], [/裤/, 'Pants'], [/袜/, 'Socks'],
+  [/帽/, 'Hat'], [/围巾/, 'Scarf'], [/内衣/, 'Underwear'], [/衣服|衣物|服装|衣/, 'Clothing'], [/鞋/, 'Shoes'],
+  [/面霜/, 'Face cream'], [/口红/, 'Lipstick'], [/面膜/, 'Face masks'], [/护肤/, 'Skincare products'], [/化妆/, 'Cosmetics'],
+  [/老干妈|辣椒酱/, 'Chili sauce'], [/辣条/, 'Spicy snacks'], [/月饼/, 'Mooncakes'], [/饼干/, 'Biscuits'], [/糖果|糖/, 'Candy'],
+  [/零食/, 'Snacks'], [/茶/, 'Tea'], [/咖啡/, 'Coffee'], [/调料|调味/, 'Seasoning'], [/奶粉/, 'Milk powder'],
+  [/书包|背包/, 'Backpack'], [/书|绘本/, 'Books'], [/文具|笔记本子|本子/, 'Stationery'], [/玩具|乐高/, 'Toys'], [/手机壳/, 'Phone case'], [/手机/, 'Mobile phone'], [/数据线/, 'USB cable'],
+  [/充电器/, 'Charger'], [/耳机/, 'Headphones'], [/保温杯/, 'Vacuum flask'], [/杯/, 'Cup'], [/餐具|碗|筷/, 'Tableware'],
+  [/厨具|锅/, 'Kitchenware'], [/毛巾/, 'Towels'], [/床单|被套|枕/, 'Bedding'], [/首饰|项链|耳环/, 'Jewelry'], [/包包|背包|手提包|钱包/, 'Bag']
+];
+const CN_DIGITS = {一:1, 两:2, 二:2, 三:3, 四:4, 五:5, 六:6, 七:7, 八:8, 九:9, 十:10};
+function goodsItem(part) {
+  const count = part.match(/^(\d+|[一两二三四五六七八九十])\s*(?:件|个|瓶|双|本|包|盒|条|套|支|罐|袋|顶|副|只)/);
+  const english = GOODS_EN.find(([pattern]) => pattern.test(part))?.[1];
+  return {description:english || part, quantity:count ? Number(count[1]) || CN_DIGITS[count[1]] : null};
+}
+function goodsItems(goods) { return splitGoods(goods).map(goodsItem); }
 function splitGoods(text) {
   return String(text || '').split(/[，,、；;\/\n]+|还有|以及|(?<!和)和(?!服)|\band\b/i)
     .map(part => part.trim().replace(/^(?:还|也|再|另外)?(?:有)?(?:一点|一些|点|些)/, '').trim())
@@ -1400,16 +1438,16 @@ $('use-goods').onclick = () => {
   if (!task.fields.goods) { toast('请先在需求中填写货品描述。', true); return; }
   const rows = () => [...$('item-rows').rows];
   const existing = new Set(rows().map(row => row.querySelector('[data-field="description"]').value.trim()).filter(Boolean));
-  const parts = splitGoods(task.fields.goods).filter(part => !existing.has(part));
+  const parts = goodsItems(task.fields.goods).filter(item => !existing.has(item.description));
   if (!parts.length) { toast(tr('这些货品已经在明细里了。', 'These items are already listed.')); return; }
   for (const part of parts) {
     const blank = rows().find(row => !row.querySelector('[data-field="description"]').value.trim());
-    if (blank) blank.querySelector('[data-field="description"]').value = part;
-    else itemRow({description:part});
+    if (blank) { blank.querySelector('[data-field="description"]').value = part.description; if (part.quantity) blank.querySelector('[data-field="quantity"]').value = part.quantity; }
+    else itemRow(part);
   }
   rememberDraft('documents');
-  toast(parts.length > 1 ? tr('已按物品分成 ' + parts.length + ' 行，请改成英文，并填写数量和单价。', 'Split into ' + parts.length + ' lines; write them in English and add quantities and prices.')
-    : tr('已带入描述，请改成英文，并填写数量和单价。', 'Description added; write it in English and add quantity and price.'));
+  toast(parts.length > 1 ? tr('已按物品分成 ' + parts.length + ' 行，请核对英文品名，并填写数量和单价。', 'Split into ' + parts.length + ' lines; check the English names and add quantities and prices.')
+    : tr('已带入描述，请核对英文品名，并填写数量和单价。', 'Description added; write it in English and add quantity and price.'));
 };
 for (const kind of ['invoice','packing']) {
   $('export-' + kind).onclick = () => run('正在保存并准备文件预览…', async () => {

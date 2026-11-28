@@ -206,7 +206,11 @@ class Handler(BaseHTTPRequestHandler):
                 if body.get("version")!=task["version"]: return self.send({"error":"任务已在其他请求中更新，请刷新后重试。","task":public_task(task)},409)
                 if "fields" in body: update(task,body["fields"])
                 output={}
-                if path=="/api/chat": output=chat(task,body.get("message",""))
+                if path=="/api/chat":
+                    # The page the customer asks from is context for this turn only; it is never stored.
+                    task["_page"]=body.get("page") if body.get("page") in {"rates","documents","summary","tracking"} else None
+                    try: output=chat(task,body.get("message",""))
+                    finally: task.pop("_page",None)
                 elif path=="/api/quote": task["quote"]=quote(task["fields"])
                 elif path=="/api/documents/check": task["checks"]=shipment_check(task)
                 elif path=="/api/track": task["tracking"]=track(body.get("number",""),body.get("allow_live") is True)
