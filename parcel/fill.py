@@ -96,4 +96,7 @@ def document_fill(message, task, sea_mode):
         patch["items"] = _merge_items(base, lines)
     patch = {key: value for key, value in patch.items() if fields.get(key) != value}
     if not patch: return None
+    # The page shows an item list made from the contents; save it too, so the check sees what the customer sees.
+    if "items" not in patch and not fields.get("items") and fields.get("goods"):
+        patch["items"] = [{key: row[key] for key in ("description", "quantity", "unit_price")} for row in suggested_items(fields.get("goods"))]
     return {"patch": patch, "item_lines": lines}

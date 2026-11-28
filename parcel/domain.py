@@ -390,6 +390,9 @@ def sea_document_check(fields):
             issue("vague_description", f"第 {index} 行品名太笼统，请写清是什么，例如 T恤、零食。", "description", index - 1)
         parsed = {}
         for field, label in [("quantity", "数量"), ("unit_price", "单价")]:
+            if item.get(field) is None or item.get(field) == "":
+                issue("missing_" + field, f"第 {index} 行" + (f"（{name}）" if name else "") + f"还没填{label}。", field, index - 1)
+                continue
             try:
                 value = number(item.get(field), f"第 {index} 行{label}")
                 if field == "quantity" and value != value.to_integral_value():

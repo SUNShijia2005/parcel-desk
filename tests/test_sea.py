@@ -287,3 +287,14 @@ class ChatFillsDocumentsTests(unittest.TestCase):
                          [{"description": "衣服", "description_en": "Clothing", "quantity": None, "unit_price": None},
                           {"description": "零食", "description_en": "Snacks", "quantity": None, "unit_price": None},
                           {"description": "面霜", "description_en": "Face cream", "quantity": 1, "unit_price": None}])
+
+
+class FillThenCheckTests(unittest.TestCase):
+    def test_recipient_fill_saves_the_starting_item_list(self):
+        from parcel.assistant import chat
+        task = ChatFillsDocumentsTests.task(None)
+        out = chat(task, "收件人是 John Smith，电话 617-555-0100，地址 1 Main St, Boston, MA 02110")
+        self.assertEqual([row["description"] for row in task["fields"]["items"]], ["衣服", "零食", "面霜"])
+        self.assertNotIn("请添加货品清单", out["text"])
+        self.assertIn("第 1 行（衣服）还没填数量。", [row["message"] for row in task["checks"]["issues"]])
+        self.assertEqual([c["field"] for c in out["changes"]], ["recipient_address", "recipient_name", "recipient_phone"])

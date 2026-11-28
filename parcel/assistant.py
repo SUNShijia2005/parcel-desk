@@ -377,13 +377,15 @@ def _documents_turn(task, message):
         task["checks"] = shipment_check(task)
         changes = []
         for key, value in result["patch"].items():
+            if key == "items" and not any(line for line in result["item_lines"]):
+                continue  # the starting list from the contents, saved quietly
             if key == "items":
                 after = "; ".join(f"{row['description']}" + (f" ×{row['quantity']:g}" if row.get("quantity") else "") +
                                   (f" ${row['unit_price']:g}" if row.get("unit_price") else "") for row in value)
                 changes.append({"field": key, "label": FIELD_LABELS[key], "before": None, "after": after})
             else:
                 changes.append({"field": key, "label": FIELD_LABELS.get(key, key), "before": before.get(key), "after": value})
-        names = "、".join(FIELD_LABELS.get(key, key) for key in result["patch"])
+        names = "、".join(c["label"] for c in changes)
         issues = task["checks"].get("issues", [])
         if english:
             text = "Filled in on the form: " + ", ".join(c["field"].replace("_", " ") for c in changes) + "."

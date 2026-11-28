@@ -455,7 +455,7 @@ function renderMessages() {
       esc(!m.agent || m.agent === '客服' ? tr('客服', 'Agent') : tr('客服 ', 'Agent ') + m.agent) + '</div><div class="message-text">' + esc(m.text) + '</div></div></div>';
 
     const changes = m.changes?.length ? '<div class="change-box">' + tr('已更新：', 'Updated: ') + m.changes.map(c =>
-      esc(fieldName(c.field, c.label)) + ' ' + esc(c.before ?? '—') + ' → ' + esc(c.after ?? '—')
+      esc(fieldName(c.field, c.label)) + ' ' + (c.before == null || c.before === '' ? '' : esc(c.before) + ' → ') + esc(c.after ?? '—')
     ).join(' · ') + ' <button type="button" class="text-button" data-form-updates>' +
       tr('查看表单', 'View form') + ' →</button></div>' : '';
     const sq = m.scenario?.quote || {}, sp = amount => shownPrice(amount, sq.currency === 'USD' ? 'USD' : 'CNY', sq.exchange?.usd_cny).text;
