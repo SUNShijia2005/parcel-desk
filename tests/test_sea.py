@@ -233,3 +233,47 @@ class DocumentsPageTests(unittest.TestCase):
         self.assertEqual(context["document_check"]["issues"], [{"code": "non_english_description", "field": "description", "item_index": 0}])
         self.assertNotIn("customer_is_on_page", shipment_context({"fields": {}}))
         self.assertIn("FedEx", shipment_context({"fields": {"direction": "us_cn"}, "_page": "documents"})["customer_is_on_page"])
+
+
+class ChatFillsDocumentsTests(unittest.TestCase):
+    """On the recipient and items page, what the customer types in chat goes into the form."""
+    def task(self, **fields):
+        return {"id": "fill", "version": 0, "messages": [], "quote": None, "checks": None, "selected_service": None,
+                "fields": {"direction": "cn_us", "goods": "几件衣服，还有点零食和一瓶面霜", "destination_zip": "02110", **fields}, "_page": "documents"}
+
+    def test_recipient_from_chat(self):
+        from parcel.assistant import chat
+        task = self.task()
+        out = chat(task, "收件人是 John Smith，电话 617-555-0100，地址 1 Main St, Boston, MA 02110")
+        self.assertEqual((task["fields"]["recipient_name"], task["fields"]["recipient_address"]), ("John Smith", "1 Main St, Boston, MA 02110"))
+        self.assertEqual(out["mode"], "local"); self.assertIn("收件人姓名", out["text"])
+        self.assertEqual(task["checks"]["kind"], "sea")
+
+    def test_items_from_chat_start_from_the_contents(self):
+        from parcel.assistant import chat
+        task = self.task()
+        chat(task, "衣服2件每件12美元，零食3包每包5美元，面霜20美元")
+        self.assertEqual([(row["description"], row["quantity"], row["unit_price"]) for row in task["fields"]["items"]],
+                         [("Clothing", 2, 12), ("Snacks", 3, 5), ("Face cream", 1, 20)])
+        chat(task, "再加保温杯2个，每个15刀")
+        self.assertEqual(task["fields"]["items"][-1], {"description": "Vacuum flask", "quantity": 2, "unit_price": 15})
+
+    def test_unknown_names_are_kept_and_flagged(self):
+        from parcel.assistant import chat
+        out = chat(self.task(), "螺蛳粉 3 包，每包 4 美元")
+        self.assertIn("螺蛳粉", out["text"]); self.assertIn("英文", out["text"])
+
+    def test_courier_number_and_english_name(self):
+        from parcel.assistant import chat
+        task = self.task()
+        chat(task, "国内快递单号 SF1234567890123")
+        self.assertEqual(task["fields"]["inbound_tracking"], "SF1234567890123")
+        self.assertIn("Vacuum flask", chat(task, "保温杯英文怎么写")["text"])
+
+    def test_only_on_the_documents_page(self):
+        from parcel.fill import document_fill
+        self.assertIsNone(document_fill("体积重怎么算？", self.task(), True))
+        from parcel.goods_en import suggested_items
+        self.assertEqual(suggested_items("几件衣服，还有点零食和一瓶面霜"),
+                         [{"description": "Clothing", "quantity": None, "unit_price": None}, {"description": "Snacks", "quantity": None, "unit_price": None},
+                          {"description": "Face cream", "quantity": 1, "unit_price": None}])

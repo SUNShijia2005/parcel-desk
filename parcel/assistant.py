@@ -8,6 +8,9 @@ from .tracking import track, SAMPLE
 from . import model
 from . import handoff
 from . import sea
+from . import fill
+from .domain import sea_mode
+from .goods_en import english_name
 
 FIELD_LABELS = {
     "origin_province": "起运地", "destination_country": "目的地国家", "destination_city": "目的地城市",
@@ -15,6 +18,9 @@ FIELD_LABELS = {
     "weight_kg": "实际重量", "length_cm": "长度", "width_cm": "宽度", "height_cm": "高度",
     "budget_cny": "预算", "deadline": "期望送达日", "direction": "寄件方向",
     "declared_value_usd": "申报价值（美元）", "tax_category": "进口税类别",
+    "recipient_name": "收件人姓名", "recipient_phone": "收件人电话", "recipient_address": "收件人地址",
+    "sender_name": "寄件人姓名", "sender_phone": "寄件人电话", "sender_address": "寄件人地址",
+    "inbound_tracking": "寄往仓库的快递单号", "items": "货品清单",
 }
 RATE_FIELD_NAMES_EN = {
     "origin_province": "origin province", "destination_country": "destination country",
@@ -358,12 +364,57 @@ def _human_turn(task, message):
             "citations": [], "model_error": None, "handoff": task.get("handoff")}
 
 
+ASKS_ENGLISH = re.compile(r"英文|英语|怎么写|怎么填|English|translate", re.I)
+
+
+def _documents_turn(task, message):
+    """On the recipient and items page: fill what the customer typed, or name a common item in English."""
+    english = not bool(re.search(r"[\u4e00-\u9fff]", message))
+    result = fill.document_fill(message, task, sea_mode(task))
+    if result:
+        before = deepcopy(task["fields"])
+        update(task, result["patch"])
+        task["checks"] = shipment_check(task)
+        changes = []
+        for key, value in result["patch"].items():
+            if key == "items":
+                after = "; ".join(f"{row['description']}" + (f" ×{row['quantity']:g}" if row.get("quantity") else "") +
+                                  (f" ${row['unit_price']:g}" if row.get("unit_price") else "") for row in value)
+                changes.append({"field": key, "label": FIELD_LABELS[key], "before": None, "after": after})
+            else:
+                changes.append({"field": key, "label": FIELD_LABELS.get(key, key), "before": before.get(key), "after": value})
+        names = "、".join(FIELD_LABELS.get(key, key) for key in result["patch"])
+        issues = task["checks"].get("issues", [])
+        if english:
+            text = "Filled in on the form: " + ", ".join(c["field"].replace("_", " ") for c in changes) + "."
+            text += (" Still to fix: " + str(len(issues)) + " item(s), marked on the form." if issues else " Everything needed is there; check it on the left.")
+        else:
+            text = "已帮你填到表格里：" + names + "。"
+            if result["unknown_names"]:
+                text += "“" + "”“".join(result["unknown_names"]) + "”我不确定英文怎么写，先照原样填了，请改成英文品名。"
+            text += ("还差 " + str(len(issues)) + " 处，表格里已经标出来了：" + "；".join(i["message"] for i in issues[:4]) + "。") if issues else "需要的都齐了，核对一下就行。"
+    elif ASKS_ENGLISH.search(message) and english_name(message):
+        word = english_name(message)
+        text = (f"You can write it as {word}." if english else f"英文品名可以写 {word}。直接告诉我数量和每件价值（美元），我帮你填进货品清单，例如“{word} 2 件，每件 10 美元”。")
+        changes = []
+    else:
+        return None
+    answer = {"role": "assistant", "text": text, "mode": "local", "intent": "documents", "changes": changes, "scenario": None,
+              "trace": [], "citations": [], "connection_required": False}
+    task.setdefault("messages", []).extend([{"role": "user", "text": message}, answer])
+    task["messages"] = task["messages"][-80:]
+    return {key: answer[key] for key in ["text", "mode", "intent", "changes", "scenario", "trace", "citations"]} | {"model_error": None}
+
+
 def chat(task, message):
     if not isinstance(message, str) or not message.strip() or len(message) > 6000:
         raise ValidationError("请输入 1–6000 字的问题。")
     message = message.strip()
     if handoff.is_open(task) or HUMAN_REQUEST.search(message):
         return _human_turn(task, message)
+    if task.get("_page") == "documents":
+        filled = _documents_turn(task, message)
+        if filled: return filled
     original = deepcopy(task)
     working = deepcopy(task)
     decision = _classify(message, original)

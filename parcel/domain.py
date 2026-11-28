@@ -9,6 +9,7 @@ from .regions import find_province, resolve_destination
 from . import reverse
 from . import sea
 from .transit import transit
+from .goods_en import suggested_items
 
 ROOT = Path(__file__).resolve().parents[1]
 RATES = json.loads((ROOT / "data/parcel/rates.json").read_text())

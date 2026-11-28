@@ -1,0 +1,101 @@
+"""Fill the recipient and items page from what the customer types in chat (no model needed).
+
+Only values that are in the customer's own message are written: an address the address parser
+recognises, item lines with a count or a price, and courier numbers next to the word 单号."""
+import re
+
+from . import address
+from .goods_en import COUNT, english_name, suggested_items
+
+PRICE = re.compile(r"(?:US\s*\$|\$)\s*(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*(?:美元|美金|刀|usd\b|dollars?\b)", re.I)
+FILLER = re.compile(r"再加|加上|另外|还要|每[件个瓶双本包盒条套支罐袋顶副只张台片]?|单价|价值|一共|总共|大概|左右|差不多|我有|我要寄|要寄|寄|有|是|的|各|each|@|[:：=（）()]", re.I)
+TRACKING_WORDS = re.compile(r"单号|快递号|运单|tracking", re.I)
+TRACKING = re.compile(r"(?<![A-Za-z0-9])([A-Za-z]{1,4}\d{8,20}|\d{12,20})(?![A-Za-z0-9])")
+NAME_LABEL = re.compile(r"(?:收件人|收货人|寄件人|名字|姓名|name)\s*(?:是|叫|为|:|：)?\s*([A-Za-z][A-Za-z .'-]{1,58}[A-Za-z.])", re.I)
+SEGMENTS = re.compile(r"[，,；;。\n]+|还有|以及|(?<!和)和(?!服)")
+
+
+def _us_party(task, message):
+    """A US name, phone and street address in the message."""
+    if not (address.STREET.search(message) and address.US_ZIP.search(message)): return {}
+    parsed = address.parse(message, "us")
+    if not parsed.get("address") or not parsed.get("street"): return {}
+    out = {"address": parsed["address"]}
+    labelled = NAME_LABEL.search(message)
+    name = labelled.group(1).strip() if labelled else re.sub(r"^[^A-Za-z]+", "", parsed.get("name") or "").strip()
+    if name and re.fullmatch(r"[A-Za-z][A-Za-z .'-]{1,59}", name) and not address.STREET.search(name): out["name"] = name
+    if parsed.get("phone"): out["phone"] = parsed["phone"]
+    return out
+
+
+def _cn_party(message):
+    """A Chinese name, phone and address (the China-side party of a FedEx shipment)."""
+    if not address.CN_PHONE.search(message): return {}
+    parsed = address.parse(message, "cn")
+    if not parsed.get("address"): return {}
+    return {key: parsed[key] for key in ("name", "phone", "address") if parsed.get(key)}
+
+
+def _item_lines(message):
+    rows = []
+    for segment in SEGMENTS.split(message):
+        count, price = COUNT.search(segment), PRICE.search(segment)
+        if not (count or price) or address.US_ZIP.search(segment) and not price: continue
+        name = segment
+        for match in (count, price):
+            if match: name = name.replace(match.group(0), " ")
+        name = re.sub(r"\s+", " ", FILLER.sub(" ", name)).strip(" ,.-")
+        if TRACKING_WORDS.search(segment) or len(name) > 40: continue
+        if not name:
+            # "保温杯2个，每个15刀": a price (or count) on its own belongs to the item just before it.
+            if rows and price and rows[-1]["unit_price"] is None: rows[-1]["unit_price"] = float(price.group(1) or price.group(2))
+            elif rows and count and rows[-1]["quantity"] is None: rows[-1]["quantity"] = int(count.group(1)) if count.group(1).isdigit() else COUNT_DIGITS[count.group(1)]
+            continue
+        english = english_name(name) or (name if not re.search(r"[一-鿿]", name) else None)
+        rows.append({"description": english or name, "typed": name, "english": bool(english),
+                     "quantity": (int(count.group(1)) if count.group(1).isdigit() else COUNT_DIGITS[count.group(1)]) if count else None,
+                     "unit_price": float(price.group(1) or price.group(2)) if price else None})
+    return rows
+
+
+COUNT_DIGITS = {"一": 1, "两": 2, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
+
+
+def _merge_items(existing, lines):
+    items = [dict(row) for row in existing]
+    for line in lines:
+        same = next((row for row in items if str(row.get("description") or "").lower() in {line["description"].lower(), line["typed"].lower()}), None)
+        if not same:
+            same = next((row for row in items if not row.get("description")), None)
+            if same is None: same = {}; items.append(same)
+            same["description"] = line["description"]
+        for key in ("quantity", "unit_price"):
+            if line[key] is not None: same[key] = line[key]
+    return [row for row in items if row.get("description")]
+
+
+def document_fill(message, task, sea_mode):
+    """A field patch for the documents page, plus what was filled, or None when nothing applies."""
+    fields = task.get("fields") or {}
+    us_cn = fields.get("direction") == "us_cn"
+    patch, filled, unknown = {}, [], []
+    us_party = "sender" if us_cn else "recipient"
+    for key, value in _us_party(task, message).items():
+        patch[us_party + "_" + key] = value
+    if not sea_mode and not patch:
+        cn_party = "recipient" if us_cn else "sender"
+        for key, value in _cn_party(message).items():
+            patch[cn_party + "_" + key] = value
+    if sea_mode and TRACKING_WORDS.search(message):
+        numbers = [n for n in TRACKING.findall(message) if not address.US_ZIP.fullmatch(n)]
+        if numbers:
+            known = [n for n in re.split(r"[\s,，、;；/]+", str(fields.get("inbound_tracking") or "")) if n]
+            patch["inbound_tracking"] = ", ".join(dict.fromkeys(known + numbers))
+    lines = _item_lines(message)
+    if lines:
+        base = fields.get("items") or suggested_items(fields.get("goods"))
+        patch["items"] = _merge_items(base, lines)
+        unknown = [line["typed"] for line in lines if not line["english"]]
+    patch = {key: value for key, value in patch.items() if fields.get(key) != value}
+    if not patch: return None
+    return {"patch": patch, "item_lines": lines, "unknown_names": unknown}

@@ -14,6 +14,7 @@ from parcel.config import load_local_config,model_settings,save_model_settings
 CONFIG_PATH=ROOT/".env.local"
 load_local_config(CONFIG_PATH)
 
+from parcel.goods_en import suggested_items
 from parcel.domain import quote,document_check,shipment_check,sea_steps,sea_mode,document_html,summary_html,select_service,task_progress,billable_weight,ValidationError,RATES
 from parcel.assistant import chat,update
 from parcel.address import parse as parse_address
@@ -42,6 +43,8 @@ def public_task(task):
     result.setdefault("is_demo",False)
     result["progress"]=task_progress(task)
     if sea_mode(task): result["sea_steps"]=sea_steps(task)
+    # Item lines made from the contents: the starting item list, and the "use shipment contents" button.
+    result["suggested_items"]=suggested_items((task.get("fields") or {}).get("goods"))
     return result
 
 

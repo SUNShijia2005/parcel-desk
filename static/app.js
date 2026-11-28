@@ -176,7 +176,7 @@ function savedValues(kind) {
     if (value == null || value === '') value = {destination_country:'US', oda_tier:'unknown', direction:'cn_us'}[element.name] ?? documentDefault(element.name);
     values[element.name] = value;
   }
-  if (kind === 'documents') values.items = (task.fields.items?.length ? task.fields.items : goodsItems(task.fields.goods)).map(normalizeItem);
+  if (kind === 'documents') values.items = (task.fields.items?.length ? task.fields.items : task.suggested_items || []).map(normalizeItem);
   return values;
 }
 // Sensible starting values so people don't have to invent an invoice number or look up a country code.
@@ -462,7 +462,7 @@ function renderMessages() {
       : m.role === 'assistant' && m.connection_required ? '<div class="message-connection"><button class="text-button" type="button" data-model-settings>' + tr('启用 AI 对话', 'Turn on AI chat') + '</button></div>' : '';
     return '<div class="message ' + (m.role === 'user' ? 'user' : '') + '"><div class="message-body"><div class="message-text">' + (m.role === 'user' ? esc(m.text) : replyHtml(m.text)) + '</div>' + connection + changes + scenario + refs(m.citations) + '</div></div>';
   }).join('') : '<div class="message"><div class="message-body"><div class="message-text">' + (currentView === 'documents'
-    ? tr('收件人或货品有不会填的可以问我，比如某样东西的英文品名怎么写。', 'Ask me about the recipient or items, for example how to name something in English.')
+    ? tr('把收件人的姓名、电话、地址，或者货品的数量和价格直接发给我，我帮你填进表格。不会写的英文品名也可以问我。', 'Send me the recipient’s name, phone and address, or your items with quantities and prices, and I will fill in the form. You can also ask how to name an item in English.')
     : tr('你打算从哪儿寄到哪儿？', 'Where are you shipping from and to?')) + '</div></div></div>';
   const container = $('messages'), latest = container.lastElementChild;
   // Start a new answer where its text begins, including on short screens.
@@ -484,7 +484,7 @@ function renderHandoff() {
     : '<button type="button" class="text-button" data-human>' + tr('转人工', 'Talk to a person') + '</button>';
   bar.classList.toggle('live', handoffOpen());
   $('chat-message').placeholder = handoffOpen() ? tr('发消息给客服…', 'Message the agent…')
-    : currentView === 'documents' ? tr('问问收件人或货品怎么填', 'Ask about the recipient or items') : tr('你想寄什么？', 'What are you shipping?');
+    : currentView === 'documents' ? tr('发收件人地址或货品，我帮你填', 'Send the recipient or items to fill in') : tr('你想寄什么？', 'What are you shipping?');
   clearInterval(handoffTimer);
   if (handoffOpen()) handoffTimer = setInterval(pollHandoff, 3000);
 }
@@ -586,7 +586,7 @@ const englishFields = {
   residential:'Address type', oda_tier:'Remote area tier', fuel_percent:'Fuel surcharge', items:'Items',
   sender_name:'Sender name', sender_address:'Sender address', sender_phone:'Sender phone',
   recipient_name:'Recipient name', recipient_address:'Recipient address', recipient_phone:'Recipient phone',
-  currency:'Currency', country_of_origin:'Country of origin', invoice_total:'Invoice total', destination:'Destination', direction:'Direction', declared_value_usd:'Declared value', tax_category:'Import tax category'
+  currency:'Currency', country_of_origin:'Country of origin', inbound_tracking:'Courier numbers to the warehouse', invoice_total:'Invoice total', destination:'Destination', direction:'Direction', declared_value_usd:'Declared value', tax_category:'Import tax category'
 };
 function fieldName(key, fallback) {
   return tr(fallback || fieldLabels[key], englishFields[key]) || fallback || fieldLabels[key] || key;
@@ -1342,7 +1342,7 @@ document.addEventListener('click', event => {
   if (event.target.closest('[data-model-settings]')) { openModelSettings(); return; }
   if (event.target.closest('[data-form-updates]')) {
     if (smallScreen.matches) closeAssistant();
-    go('rates', true);
+    go(currentView === 'documents' ? 'documents' : 'rates', true);
     return;
   }
   const entry = event.target.closest('[data-history-id]');
@@ -1411,34 +1411,11 @@ $('discard-rates').onclick = () => { if (!busy) discardDraft('rates'); };
 $('discard-documents').onclick = () => { if (!busy) discardDraft('documents'); };
 $('add-item').onclick = () => { itemRow(); rememberDraft('documents'); };
 // "几件衣服，还有点零食和一瓶面霜" → three invoice lines, since customs wants one kind of item per line.
-// Common goods in plain English, so the item list starts in English; anything else stays as typed.
-const GOODS_EN = [
-  [/T恤|t恤|短袖/i, 'T-shirt'], [/毛衣|针织/, 'Sweater'], [/外套|夹克|羽绒服/, 'Jacket'], [/裙/, 'Dress'], [/裤/, 'Pants'], [/袜/, 'Socks'],
-  [/帽/, 'Hat'], [/围巾/, 'Scarf'], [/内衣/, 'Underwear'], [/衣服|衣物|服装|衣/, 'Clothing'], [/鞋/, 'Shoes'],
-  [/面霜/, 'Face cream'], [/口红/, 'Lipstick'], [/面膜/, 'Face masks'], [/护肤/, 'Skincare products'], [/化妆/, 'Cosmetics'],
-  [/老干妈|辣椒酱/, 'Chili sauce'], [/辣条/, 'Spicy snacks'], [/月饼/, 'Mooncakes'], [/饼干/, 'Biscuits'], [/糖果|糖/, 'Candy'],
-  [/零食/, 'Snacks'], [/茶/, 'Tea'], [/咖啡/, 'Coffee'], [/调料|调味/, 'Seasoning'], [/奶粉/, 'Milk powder'],
-  [/书包|背包/, 'Backpack'], [/书|绘本/, 'Books'], [/文具|笔记本子|本子/, 'Stationery'], [/玩具|乐高/, 'Toys'], [/手机壳/, 'Phone case'], [/手机/, 'Mobile phone'], [/数据线/, 'USB cable'],
-  [/充电器/, 'Charger'], [/耳机/, 'Headphones'], [/保温杯/, 'Vacuum flask'], [/杯/, 'Cup'], [/餐具|碗|筷/, 'Tableware'],
-  [/厨具|锅/, 'Kitchenware'], [/毛巾/, 'Towels'], [/床单|被套|枕/, 'Bedding'], [/首饰|项链|耳环/, 'Jewelry'], [/包包|背包|手提包|钱包/, 'Bag']
-];
-const CN_DIGITS = {一:1, 两:2, 二:2, 三:3, 四:4, 五:5, 六:6, 七:7, 八:8, 九:9, 十:10};
-function goodsItem(part) {
-  const count = part.match(/^(\d+|[一两二三四五六七八九十])\s*(?:件|个|瓶|双|本|包|盒|条|套|支|罐|袋|顶|副|只)/);
-  const english = GOODS_EN.find(([pattern]) => pattern.test(part))?.[1];
-  return {description:english || part, quantity:count ? Number(count[1]) || CN_DIGITS[count[1]] : null};
-}
-function goodsItems(goods) { return splitGoods(goods).map(goodsItem); }
-function splitGoods(text) {
-  return String(text || '').split(/[，,、；;\/\n]+|还有|以及|(?<!和)和(?!服)|\band\b/i)
-    .map(part => part.trim().replace(/^(?:还|也|再|另外)?(?:有)?(?:一点|一些|点|些)/, '').trim())
-    .filter(part => part.length > 0);
-}
 $('use-goods').onclick = () => {
   if (!task.fields.goods) { toast('请先在需求中填写货品描述。', true); return; }
   const rows = () => [...$('item-rows').rows];
   const existing = new Set(rows().map(row => row.querySelector('[data-field="description"]').value.trim()).filter(Boolean));
-  const parts = goodsItems(task.fields.goods).filter(item => !existing.has(item.description));
+  const parts = (task.suggested_items || []).filter(item => !existing.has(item.description));
   if (!parts.length) { toast(tr('这些货品已经在明细里了。', 'These items are already listed.')); return; }
   for (const part of parts) {
     const blank = rows().find(row => !row.querySelector('[data-field="description"]').value.trim());
