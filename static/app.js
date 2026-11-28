@@ -262,14 +262,17 @@ function go(view, focus = false, updateHistory = true) {
   for (const section of all('main > .view, .secondary-pages > .view')) {
     section.classList.toggle('active', section.id === 'view-' + view);
   }
+  // Documents and the checklist are later steps of shipping, so "寄件" stays highlighted there.
+  const navView = ['documents', 'summary'].includes(view) ? 'rates' : view;
   for (const nav of all('.nav')) {
-    const active = nav.dataset.view === view;
+    const active = nav.dataset.view === navView;
     nav.classList.toggle('active', active);
     if (active) nav.setAttribute('aria-current', 'page');
     else nav.removeAttribute('aria-current');
   }
   $('page-title').hidden = !titles[view];
   $('task-progress').hidden = !['documents', 'summary'].includes(view);
+  $('back-to-shipping').hidden = !['documents', 'summary'].includes(view);
   updatePageHeading(view);
   if (view === 'workspace' && !hasEnteredHome) {
     $('view-workspace').classList.add('landing-enter');
@@ -925,10 +928,11 @@ function renderProgress() {
   });
   $('step-quotes').disabled = !task.quote;
   if (!progress) { $('task-progress').replaceChildren(); return; }
-  $('task-progress').innerHTML = progress.steps.map(step =>
-    '<button class="step ' + esc(step.status) + '" data-go="' + progressSteps[step.id][2] + '"' +
-    (step.status === 'current' ? ' aria-current="step"' : '') + '>' +
-    (step.status === 'complete' ? '✓ ' : '') + tr(...progressSteps[step.id]) + '</button>').join('');
+  // Same numbered steps as the shipping page, each one a button back to its page.
+  $('task-progress').innerHTML = '<ol class="shipping-steps">' + progress.steps.map((step, index) =>
+    '<li class="' + esc(step.status) + '"' + (step.status === 'current' ? ' aria-current="step"' : '') + '><span aria-hidden="true">' +
+    (step.status === 'complete' ? '✓' : index + 1) + '</span><button type="button" class="text-button" data-go="' + progressSteps[step.id][2] + '">' +
+    tr(...progressSteps[step.id]) + '</button></li>').join('') + '</ol>';
 }
 function renderSummary() {
   const {selected_service:selected, progress, fields:f} = task;

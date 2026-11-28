@@ -194,7 +194,9 @@ th, td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: sta
 .remove-item, .icon-button { width: 34px; height: 34px; font-size: 23px; border: 0; border-radius: 7px; background: var(--blush); }
 .csv-row a, .file-button { font-size: 13px; }
 .file-button input { width: min(100%, 210px); min-height: 0; padding: 5px; }
-#task-progress { display: flex; gap: 16px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 17px; }
+#task-progress { border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 18px; }
+#task-progress .shipping-steps { margin: 0; }
+.back-link { display: inline-block; margin: 0 0 4px; font-size: 14px; }
 .step { padding: 4px 0; border: 0; background: transparent; font-size: 13px; text-align: start; }
 .step.current { color: var(--rose-strong); font-weight: 700; }
 .step.complete { color: var(--good); }
