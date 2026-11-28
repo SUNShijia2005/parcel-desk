@@ -31,9 +31,11 @@ let helpData = null, helpSources = {}, helpMatches = null, weightResult = null;
 const expandedHelpGroups = new Set(), HELP_PREVIEW = 3;
 let disabledByBusy = [], modelSettings = null, chatPending = false;
 let language = storageGet('parcel-language') === 'en' ? 'en' : 'zh';
-// Prices follow the reader: RMB in Chinese, US dollars in English, unless the person picks a currency.
-let currencyChoice = ['CNY', 'USD'].includes(storageGet('parcel-currency')) ? storageGet('parcel-currency') : null;
-const displayCurrency = () => currencyChoice || (language === 'en' ? 'USD' : 'CNY');
+// Prices follow the reader: RMB in Chinese, US dollars in English. A pick is remembered per language,
+// so choosing ¥ on the Chinese page never makes the English page open in RMB (the old shared key is ignored).
+const currencyKey = () => 'parcel-currency-' + language;
+const currencyChoice = () => ['CNY', 'USD'].includes(storageGet(currencyKey())) ? storageGet(currencyKey()) : null;
+const displayCurrency = () => currencyChoice() || (language === 'en' ? 'USD' : 'CNY');
 const currencySign = code => code === 'USD' ? '$' : '¥';
 // An amount from a FedEx table in `native` currency, shown in the chosen one at the quote's own rate.
 function shownPrice(amount, native, rate) {
@@ -479,7 +481,7 @@ document.addEventListener('click', event => {
   }
   const currency = event.target.closest('[data-currency]');
   if (currency) {
-    currencyChoice = currency.dataset.currency; storageSet('parcel-currency', currencyChoice);
+    storageSet(currencyKey(), currency.dataset.currency);
     renderQuote(); renderMessages(); renderSummary();
     return;
   }
