@@ -26,12 +26,12 @@ class SeaPriceTests(unittest.TestCase):
     def test_snacks_make_the_box_sensitive(self):
         result = sea.quote({**BOX, "goods": "几件衣服，还有点零食和一瓶面霜"})
         self.assertEqual(prices(result), {"STD-S": 15 * 35.5, "ZIM-S": 15 * 37.5})
-        self.assertIn("mixed_sensitive", result["assumptions"])
+        self.assertIn("mixed_sensitive", result["rules_applied"])
 
     def test_small_parcels_pay_twelve_kilos(self):
         result = sea.quote({**BOX, "weight_kg": 3, "length_cm": 30, "width_cm": 20, "height_cm": 15})
         self.assertEqual((result["charged_kg"], prices(result)["STD-G"]), (12, 12 * 27))
-        self.assertIn("min_12kg", result["assumptions"])
+        self.assertIn("min_12kg", result["rules_applied"])
 
     def test_zones_and_tiers(self):
         west = sea.quote({**BOX, "destination_city": "Los Angeles", "destination_state": "CA", "destination_zip": "90012"})
@@ -68,13 +68,13 @@ if __name__ == "__main__":
 
 
 class SeaAnswerTests(unittest.TestCase):
-    def test_plain_answer_leads_with_sea_and_flags_assumptions(self):
+    def test_plain_answer_leads_with_sea(self):
         from parcel.assistant import _quote_text
         result = quote({**BOX, "origin_province": "上海", "destination_country": "US", "weight_kg": 3, "length_cm": 30, "width_cm": 20, "height_cm": 15})
         text = _quote_text(result, False)
         self.assertTrue(text.startswith("蓝海集运海运（包税）"))
         self.assertIn("海运普船普货 ¥324.00", text)
-        self.assertIn("以客服确认为准", text)
+        self.assertIn("不足 12 kg 按 12 kg 收", text)
         self.assertIn("FedEx 参考价", text)
 
 

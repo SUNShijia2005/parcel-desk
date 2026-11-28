@@ -210,7 +210,8 @@
   },
   "compensation_zh": "在美国提取前丢件或被扣关：退运费，另按 20 元/kg 赔偿",
   "compensation_en": "Lost or seized before pickup in the US: freight refunded plus CNY 20/kg",
-  "assumptions": {
+  "simulated": true,
+  "rules": {
     "min_12kg": {
       "zh": "整票不到 12 kg 按 12 kg 收",
       "en": "Shipments under 12 kg are charged as 12 kg"
@@ -227,14 +228,13 @@
       "zh": "不送阿拉斯加、夏威夷、波多黎各",
       "en": "No delivery to Alaska, Hawaii or Puerto Rico"
     },
-    "oversize_ask": {
-      "zh": "最长边 240 cm 以上或围长 320 cm 以上要单独询价",
-      "en": "Longest side 240 cm+ or girth 320 cm+ needs a separate quote"
+    "oversize": {
+      "zh": "最长边 240 cm 以上或围长 320 cm 以上的箱子不收",
+      "en": "Boxes with a longest side of 240 cm+ or girth of 320 cm+ are not carried"
     },
-    "remote_zip_ask": {
-      "zh": "哪些邮编算偏远，以客服查询为准",
-      "en": "Which ZIP codes count as remote is confirmed by customer service"
+    "remote_zip": {
+      "zh": "偏远邮编以 UPS 公布的偏远地区邮编清单为准",
+      "en": "Remote ZIP codes follow UPS's published remote-area ZIP list"
     }
-  },
-  "simulated": true
+  }
 }

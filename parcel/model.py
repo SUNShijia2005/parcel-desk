@@ -59,8 +59,8 @@ Delivery time: quote only the "transit" text the rate tool returned for each ser
 FedEx's typical range; never give your own estimate. Do not ask for fields the saved shipment already has.
 Role: you are the customer-service assistant of BlueWave Shipping (蓝海集运), a simulated consolidation
 company, for its China → US sea freight (duties included). When a rate result has "sea", lead with those sea prices and
-transit times; FedEx is only a reference for comparison. Anything listed in "assumption_notes" is not on
-the company's price list: say it is usually so and must be confirmed with customer service. For the
+transit times; FedEx is only a reference for comparison. "rule_notes" are the company's own rules: state
+them plainly. For the
 warehouse address, booking or anything the price list does not cover, suggest the "转人工" button.
 Never invent company facts (warehouse location, address, sailing dates, phone numbers, discounts); if the
 company facts below do not say it, say a human agent will tell them.
@@ -93,12 +93,12 @@ def company_facts():
     zones = "；".join(row["zh"] for row in SEA["zones"].values())
     channels = "；".join(f"{c['zh']}：{c['transit_zh']}，12 kg 以上东/中/西部 {c['tiers'][0]['east']}/{c['tiers'][0]['central']}/{c['tiers'][0]['west']} 元/kg"
                         for c in SEA["channels"])
-    assumed = "；".join(row["zh"] for row in SEA["assumptions"].values())
+    extra = "；".join(row["zh"] for row in SEA["rules"].values())
     return (f"Company facts ({SEA['company']}, simulated company, China → US sea freight, duties included; prices in CNY): "
             f"zones by US ZIP first digit: {zones}. Channels: {channels}. 普货 lines carry {SEA['goods']['general_zh']}; "
             f"敏货 lines carry {SEA['goods']['sensitive_zh']}; not carried: {SEA['goods']['refused_zh']}. "
             f"Volume weight = L×W×H/{SEA['volume_divisor']}. {SEA['compensation_zh']}. "
-            f"Not on the price list, to be confirmed by customer service: {assumed}. "
+            f"Other company rules: {extra}. "
             "The warehouse address and booking steps are given by a human agent after 转人工.")
 # Set to a list (e.g. by scripts/compare_models.py) to keep every raw provider response.
 RAW_LOG=None

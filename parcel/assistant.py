@@ -262,24 +262,24 @@ def _for_model(name, result):
 
 
 def _sea_text(sea, english):
-    """The company's sea price, said first; rules not on the price list are flagged as to be confirmed."""
+    """The company's sea price, said first, with the company rules that shaped it."""
     if not sea or sea.get("status") == "needs_input": return ""
     name = (sea["company_en"] + " sea freight" + (" (duties included)" if sea.get("duties_included") else "")) if english else \
            (sea["company"] + "海运" + ("（包税）" if sea.get("duties_included") else ""))
     if sea["status"] != "estimated":
         messages = {"refused": "does not carry loose or spare batteries, controlled knives, or flammable or explosive goods.",
-                    "not_served": "does not deliver to Alaska, Hawaii or Puerto Rico (to be confirmed with customer service).",
-                    "ask": "needs a separate quote for boxes this large; please talk to an agent."}
+                    "not_served": "does not deliver to Alaska, Hawaii or Puerto Rico.",
+                    "ask": "does not carry boxes with a longest side of 240 cm+ or a girth of 320 cm+."}
         return name + (": " + messages.get(sea["status"], "") if english else "：" + sea.get("message", ""))
     kind = ("sensitive goods" if english else "敏货") if sea["goods_class"] == "sensitive" else ("general goods" if english else "普货")
     if english:
         rows = "; ".join(f"{o['en']} ¥{o['total']:,.2f} ({o['transit_en'].lower()})" for o in sea["options"])
         text = f"{name}: to {sea['zone_en']}, {kind}, charged {sea['charged_kg']:g} kg. {rows}."
-        if "min_12kg" in sea.get("assumptions", []): text += " Parcels under 12 kg are usually charged as 12 kg (to be confirmed)."
+        if "min_12kg" in sea.get("rules_applied", []): text += " Parcels under 12 kg are charged as 12 kg."
         return text + " To book, talk to an agent."
     rows = "；".join(f"{o['zh']} ¥{o['total']:,.2f}（{o['transit_zh']}）" for o in sea["options"])
     text = f"{name}：寄到{sea['zone_zh']}，{kind}，计费 {sea['charged_kg']:g} kg。{rows}。"
-    if "min_12kg" in sea.get("assumptions", []): text += "不足 12 kg 一般按 12 kg 收（以客服确认为准）。"
+    if "min_12kg" in sea.get("rules_applied", []): text += "不足 12 kg 按 12 kg 收。"
     return text + "下单请点“转人工”。"
 
 

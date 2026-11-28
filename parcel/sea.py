@@ -1,7 +1,7 @@
 """BlueWave Shipping's US sea freight: the simulated consolidation company this assistant answers for.
 
-Prices are the company's own price list (data/parcel/sea_company.json). Details the list does not
-state are kept as named assumptions, shown to customers as "to be confirmed with customer service".
+Prices follow a real forwarder's price list (data/parcel/sea_company.json); the simulated company's own
+extra rules (12 kg minimum, rounding, mixed boxes, coverage, size limit, remote ZIPs) are listed under "rules".
 """
 from decimal import Decimal, ROUND_CEILING, ROUND_HALF_UP
 import json
@@ -76,29 +76,29 @@ def _quote(fields):
             "currency": "CNY", "duties_included": SEA["duties_included"],
             "source": SEA["source"], "source_en": SEA["source_en"], "received_on": SEA["received_on"]}
     if needed: return {**base, "status": "needs_input", "missing": needed, "options": []}
-    assumptions = []
+    applied = []
     if state in NOT_SERVED:
-        assumptions.append("no_ak_hi_pr")
-        return {**base, "status": "not_served", "options": [], "state": state, "assumptions": assumptions,
-                "message": "海运不送阿拉斯加、夏威夷、波多黎各（以客服确认为准）。"}
+        applied.append("no_ak_hi_pr")
+        return {**base, "status": "not_served", "options": [], "state": state, "rules_applied": applied,
+                "message": "海运不送阿拉斯加、夏威夷、波多黎各。"}
     kind, words = goods_class(fields.get("goods"))
     if kind == "refused":
         return {**base, "status": "refused", "options": [], "goods_words": words,
                 "message": "这类东西海运不收：" + SEA["goods"]["refused_zh"] + "。"}
     if kind == "sensitive" and re.search(r"[，,、和及与+]|还有|以及", str(fields.get("goods") or "")):
-        assumptions.append("mixed_sensitive")
+        applied.append("mixed_sensitive")
     dims = sorted((float(fields[k]) for k in ("length_cm", "width_cm", "height_cm")), reverse=True)
     actual = float(fields["weight_kg"])
     volume = dims[0] * dims[1] * dims[2] / SEA["volume_divisor"]
-    billable = _round_up(max(actual, volume)); assumptions.append("round_half_kg")
+    billable = _round_up(max(actual, volume)); applied.append("round_half_kg")
     charged = billable
     if charged < MIN_KG:
-        charged = Decimal(MIN_KG); assumptions.append("min_12kg")
+        charged = Decimal(MIN_KG); applied.append("min_12kg")
     girth = dims[0] + 2 * (dims[1] + dims[2])
     if dims[0] >= 240 or girth >= 320:
-        assumptions.append("oversize_ask")
-        return {**base, "status": "ask", "options": [], "assumptions": assumptions,
-                "message": "箱子超过最长边 240 cm 或围长 320 cm，要单独询价，请转人工。"}
+        applied.append("oversize")
+        return {**base, "status": "ask", "options": [], "rules_applied": applied,
+                "message": "箱子最长边 240 cm 以上或围长 320 cm 以上，海运不收。"}
     surcharges = [{"key": row["key"], "zh": row["zh"], "en": row["en"], "amount": row["fee"]} for row in SEA["size_surcharges"]
                   if (row["key"] == "longest" and dims[0] > 120) or (row["key"] == "second" and dims[1] > 76) or (row["key"] == "girth" and girth >= 260)]
     options = []
@@ -113,21 +113,21 @@ def _quote(fields):
                         "total": float(total.quantize(Decimal("0.01"), ROUND_HALF_UP)), "transit_days": channel["transit_days"],
                         "transit_zh": channel["transit_zh"], "transit_en": channel["transit_en"]})
     options.sort(key=lambda o: o["total"])
-    assumptions.append("remote_zip_ask")
+    applied.append("remote_zip")
     return {**base, "status": "estimated", "zone": zone, "zone_zh": SEA["zones"][zone]["zh"], "zone_en": SEA["zones"][zone]["en"],
             "zone_basis": basis, "state": state, "goods_class": kind, "goods_words": words,
             "actual_kg": actual, "volume_kg": round(volume, 2), "billable_kg": float(billable), "charged_kg": float(charged),
             "surcharges": surcharges, "options": options, "remote": SEA["remote"][kind], "compensation_zh": SEA["compensation_zh"],
-            "compensation_en": SEA["compensation_en"], "assumptions": list(dict.fromkeys(assumptions))}
+            "compensation_en": SEA["compensation_en"], "rules_applied": list(dict.fromkeys(applied))}
 
 
 def _with_notes(result):
-    """Spell out each assumption so the page and the assistant can say it is to be confirmed."""
-    keys = result.get("assumptions") or []
-    return {**result, "assumption_notes": [{"key": k, **SEA["assumptions"][k]} for k in keys if k in SEA["assumptions"]],
+    """Spell out each company rule that shaped this price, for the page and the assistant."""
+    keys = result.get("rules_applied") or []
+    return {**result, "rule_notes": [{"key": k, **SEA["rules"][k]} for k in keys if k in SEA["rules"]],
             "goods_rules": SEA["goods"]}
 
 
-def assumption_text(key, english=False):
-    row = SEA["assumptions"].get(key) or {}
+def rule_text(key, english=False):
+    row = SEA["rules"].get(key) or {}
     return row.get("en" if english else "zh", key)

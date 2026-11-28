@@ -624,8 +624,8 @@ function seaBlock(quote) {
   if (s.status === 'needs_input') return wrap('<p class="sea-summary">' + tr('填好重量、箱子尺寸和收件城市或邮编后，这里显示海运价格。', 'Enter the weight, box size and US city or ZIP to see sea prices.') + '</p>');
   if (s.status !== 'estimated') {
     const en = {refused:'Sea freight does not carry loose or spare batteries, controlled knives, or flammable or explosive goods.',
-      not_served:'Sea freight does not deliver to Alaska, Hawaii or Puerto Rico (to be confirmed with customer service).',
-      ask:'Boxes with a longest side of 240 cm or more, or a girth of 320 cm or more, need a separate quote.'}[s.status] || s.message;
+      not_served:'Sea freight does not deliver to Alaska, Hawaii or Puerto Rico.',
+      ask:'Boxes with a longest side of 240 cm or more, or a girth of 320 cm or more, are not carried.'}[s.status] || s.message;
     return wrap('<p class="form-error">' + esc(tr(s.message, en)) + '</p>' + ask);
   }
   const sensitive = s.goods_class === 'sensitive';
@@ -649,7 +649,7 @@ function seaBlock(quote) {
     '<li>' + tr('不收：', 'Not carried: ') + esc(s.goods_rules.refused_zh) + '</li>' +
     (remote ? '<li>' + tr('收件邮编偏远要加钱：', 'Remote ZIP codes cost more: ') + esc(remote) + '</li>' : '') +
     '<li>' + esc(tr(s.compensation_zh, s.compensation_en)) + '</li>' +
-    (s.assumption_notes || []).map(note => '<li>' + esc(tr(note.zh, note.en)) + tr('（待客服确认）', ' (to be confirmed by customer service)') + '</li>').join('') +
+    (s.rule_notes || []).map(note => '<li>' + esc(tr(note.zh, note.en)) + '</li>').join('') +
     '</ul><p>' + esc(tr('价格来自' + s.source + '。', 'Prices from ' + s.source_en + '.')) + '</p></details>';
   return wrap(summary + '<div class="quote-list">' + rows + '</div>' + surcharges + notes + ask);
 }
