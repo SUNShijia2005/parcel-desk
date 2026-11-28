@@ -390,12 +390,11 @@ def _documents_turn(task, message):
             text += (" Still to fix: " + str(len(issues)) + " item(s), marked on the form." if issues else " Everything needed is there; check it on the left.")
         else:
             text = "已帮你填到表格里：" + names + "。"
-            if result["unknown_names"]:
-                text += "“" + "”“".join(result["unknown_names"]) + "”我不确定英文怎么写，先照原样填了，请改成英文品名。"
             text += ("还差 " + str(len(issues)) + " 处，表格里已经标出来了：" + "；".join(i["message"] for i in issues[:4]) + "。") if issues else "需要的都齐了，核对一下就行。"
     elif ASKS_ENGLISH.search(message) and english_name(message):
         word = english_name(message)
-        text = (f"You can write it as {word}." if english else f"英文品名可以写 {word}。直接告诉我数量和每件价值（美元），我帮你填进货品清单，例如“{word} 2 件，每件 10 美元”。")
+        text = (f"In English it is {word}. You can list items in your own words; the English customs name is handled for you." if english
+                else f"英文是 {word}。货品清单直接写中文就行，报关用的英文品名系统会处理。告诉我数量和每件价值（美元），我帮你填进去，例如“保温杯 2 个，每个 10 美元”。")
         changes = []
     else:
         return None

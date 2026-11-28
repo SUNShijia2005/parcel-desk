@@ -178,8 +178,16 @@ class SeaShippingFlowTests(unittest.TestCase):
         result = sea_document_check(self.documents())
         self.assertEqual((result["status"], result["calculated_total"], result["currency"]), ("checked", 40, "USD"))
         self.assertIn("寄出后填上国内快递单号", result["review_items"])
-        codes = [row["code"] for row in sea_document_check(self.documents(recipient_name="约翰", items=[{"description": "T恤", "quantity": 1.5, "unit_price": 8}]))["issues"]]
-        self.assertEqual(codes, ["chinese_us_party", "non_english_description", "invalid_item"])
+        result = sea_document_check(self.documents(recipient_name="约翰", items=[{"description": "T恤", "quantity": 1.5, "unit_price": 8}]))
+        self.assertEqual([row["code"] for row in result["issues"]], ["chinese_us_party", "invalid_item"])  # items can be in Chinese
+
+    def test_customs_names_are_the_companys_job(self):
+        from parcel.domain import sea_document_check
+        result = sea_document_check(self.documents(items=[{"description": "T恤", "quantity": 2, "unit_price": 8},
+                                                          {"description": "螺蛳粉", "quantity": 3, "unit_price": 4}]))
+        self.assertEqual(result["status"], "checked")
+        self.assertEqual([row["description_en"] for row in result["lines"]], ["T-shirt", None])
+        self.assertIn("客服会确认这些东西的英文报关品名：螺蛳粉", result["review_items"])
 
     def test_address_zip_must_match_the_priced_zip(self):
         from parcel.domain import sea_document_check
@@ -254,14 +262,15 @@ class ChatFillsDocumentsTests(unittest.TestCase):
         task = self.task()
         chat(task, "衣服2件每件12美元，零食3包每包5美元，面霜20美元")
         self.assertEqual([(row["description"], row["quantity"], row["unit_price"]) for row in task["fields"]["items"]],
-                         [("Clothing", 2, 12), ("Snacks", 3, 5), ("Face cream", 1, 20)])
+                         [("衣服", 2, 12), ("零食", 3, 5), ("面霜", 1, 20)])
         chat(task, "再加保温杯2个，每个15刀")
-        self.assertEqual(task["fields"]["items"][-1], {"description": "Vacuum flask", "quantity": 2, "unit_price": 15})
+        self.assertEqual(task["fields"]["items"][-1], {"description": "保温杯", "quantity": 2, "unit_price": 15})
 
-    def test_unknown_names_are_kept_and_flagged(self):
+    def test_any_item_name_is_fine(self):
         from parcel.assistant import chat
-        out = chat(self.task(), "螺蛳粉 3 包，每包 4 美元")
-        self.assertIn("螺蛳粉", out["text"]); self.assertIn("英文", out["text"])
+        task = self.task()
+        chat(task, "螺蛳粉 3 包，每包 4 美元")
+        self.assertIn({"description": "螺蛳粉", "quantity": 3, "unit_price": 4}, task["fields"]["items"])
 
     def test_courier_number_and_english_name(self):
         from parcel.assistant import chat
@@ -275,5 +284,6 @@ class ChatFillsDocumentsTests(unittest.TestCase):
         self.assertIsNone(document_fill("体积重怎么算？", self.task(), True))
         from parcel.goods_en import suggested_items
         self.assertEqual(suggested_items("几件衣服，还有点零食和一瓶面霜"),
-                         [{"description": "Clothing", "quantity": None, "unit_price": None}, {"description": "Snacks", "quantity": None, "unit_price": None},
-                          {"description": "Face cream", "quantity": 1, "unit_price": None}])
+                         [{"description": "衣服", "description_en": "Clothing", "quantity": None, "unit_price": None},
+                          {"description": "零食", "description_en": "Snacks", "quantity": None, "unit_price": None},
+                          {"description": "面霜", "description_en": "Face cream", "quantity": 1, "unit_price": None}])

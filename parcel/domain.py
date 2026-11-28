@@ -9,7 +9,7 @@ from .regions import find_province, resolve_destination
 from . import reverse
 from . import sea
 from .transit import transit
-from .goods_en import suggested_items
+from .goods_en import suggested_items, customs_name
 
 ROOT = Path(__file__).resolve().parents[1]
 RATES = json.loads((ROOT / "data/parcel/rates.json").read_text())
@@ -359,7 +359,7 @@ def inbound_numbers(value):
 
 
 def sea_document_check(fields):
-    """What the sea consolidation needs from the customer: a US recipient in English and an item list."""
+    """What the sea consolidation needs from the customer: a US recipient in English and an item list in their own words."""
     f = clean_fields(fields); issues = []
     def issue(code, message, field=None, item_index=None):
         row = {"code": code, "message": message}
@@ -386,13 +386,8 @@ def sea_document_check(fields):
     for index, item in enumerate(items, 1):
         name = str(item.get("description") or "").strip()
         if not name: issue("missing_description", f"第 {index} 行缺少品名。", "description", index - 1)
-        elif name.lower() in {"gift", "gifts", "parts", "礼物", "配件"}:
-            issue("vague_description", f"第 {index} 行品名太笼统，请写清是什么，例如 Cotton T-shirt。", "description", index - 1)
-        elif CJK.search(name):
-            several = re.search(r"[，,、；;]|和|还有|以及", name)
-            issue("non_english_description",
-                  f"第 {index} 行写了好几样东西，请每种东西写一行，并用英文写，例如 Cotton T-shirt。" if several else
-                  f"第 {index} 行请用英文写品名（美国清关看英文），例如 Cotton T-shirt。", "description", index - 1)
+        elif name.lower() in {"gift", "gifts", "parts", "stuff", "礼物", "配件", "东西", "物品", "杂物", "日用品"}:
+            issue("vague_description", f"第 {index} 行品名太笼统，请写清是什么，例如 T恤、零食。", "description", index - 1)
         parsed = {}
         for field, label in [("quantity", "数量"), ("unit_price", "单价")]:
             try:
@@ -406,9 +401,13 @@ def sea_document_check(fields):
                 issue("invalid_item", str(error), field, index - 1)
         if len(parsed) != 2: continue
         line = Decimal(str(money(parsed["quantity"] * parsed["unit_price"]))); total += line
-        lines.append({"description": name, "quantity": int(parsed["quantity"]), "unit_price": money(parsed["unit_price"]), "line_total": money(line)})
+        # Customers list items in their own words; the English customs name is the company's job.
+        lines.append({"description": name, "description_en": customs_name(name), "quantity": int(parsed["quantity"]),
+                      "unit_price": money(parsed["unit_price"]), "line_total": money(line)})
     inbound = inbound_numbers(f.get("inbound_tracking"))
     review = [item for item in SEA_REVIEW if not (inbound and item.startswith("寄出后"))]
+    untranslated = [row["description"] for row in lines if not row["description_en"]]
+    if untranslated: review.append("客服会确认这些东西的英文报关品名：" + "、".join(untranslated))
     return {"status": "needs_correction" if issues else "checked", "kind": "sea", "issues": issues, "calculated_total": money(total),
             "currency": "USD", "lines": lines, "inbound_tracking": inbound, "review_items": review, "source_ids": ["description"]}
 

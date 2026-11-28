@@ -34,6 +34,18 @@ def count_of(text):
     return int(match.group(1)) if match.group(1).isdigit() else CN_DIGITS[match.group(1)]
 
 
+def item_name(text):
+    """The item as the customer would list it: 一瓶面霜 → 面霜, 几件衣服 → 衣服."""
+    return re.sub(r"^(?:几|若干|一些|好几)\s*(?:" + COUNTERS + r")?", "", COUNT.sub("", str(text or ""), count=1)).strip() or str(text or "").strip()
+
+
+def customs_name(text):
+    """The English name used for customs: the customer's own words if already English."""
+    text = str(text or "").strip()
+    return text if text and not re.search(r"[\u4e00-\u9fff]", text) else english_name(text)
+
+
 def suggested_items(goods):
-    """Item lines made from the shipment's contents, e.g. 一瓶面霜 → Face cream × 1."""
-    return [{"description": english_name(part) or part, "quantity": count_of(part), "unit_price": None} for part in split_goods(goods)]
+    """Item lines made from the shipment's contents, e.g. 一瓶面霜 → 面霜 × 1."""
+    return [{"description": item_name(part), "description_en": customs_name(item_name(part)), "quantity": count_of(part), "unit_price": None}
+            for part in split_goods(goods)]

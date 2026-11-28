@@ -176,10 +176,14 @@ function savedValues(kind) {
     if (value == null || value === '') value = {destination_country:'US', oda_tier:'unknown', direction:'cn_us'}[element.name] ?? documentDefault(element.name);
     values[element.name] = value;
   }
-  if (kind === 'documents') values.items = (task.fields.items?.length ? task.fields.items : task.suggested_items || []).map(normalizeItem);
+  if (kind === 'documents') values.items = (task.fields.items?.length ? task.fields.items : suggestedItems()).map(normalizeItem);
   return values;
 }
 // Sensible starting values so people don't have to invent an invoice number or look up a country code.
+// Item lines from the shipment's contents: in the customer's words for sea freight, in English on a FedEx invoice.
+function suggestedItems() {
+  return (task?.suggested_items || []).map(item => ({...item, description:seaMode() ? item.description : item.description_en || item.description}));
+}
 function documentDefault(name) {
   const today = new Date().toLocaleDateString('sv-SE'), f = task?.fields || {}, reverse = f.direction === 'us_cn';
   // What the shipment already says about the two places, so nobody types the city, state or ZIP twice.
@@ -462,7 +466,7 @@ function renderMessages() {
       : m.role === 'assistant' && m.connection_required ? '<div class="message-connection"><button class="text-button" type="button" data-model-settings>' + tr('启用 AI 对话', 'Turn on AI chat') + '</button></div>' : '';
     return '<div class="message ' + (m.role === 'user' ? 'user' : '') + '"><div class="message-body"><div class="message-text">' + (m.role === 'user' ? esc(m.text) : replyHtml(m.text)) + '</div>' + connection + changes + scenario + refs(m.citations) + '</div></div>';
   }).join('') : '<div class="message"><div class="message-body"><div class="message-text">' + (currentView === 'documents'
-    ? tr('把收件人的姓名、电话、地址，或者货品的数量和价格直接发给我，我帮你填进表格。不会写的英文品名也可以问我。', 'Send me the recipient’s name, phone and address, or your items with quantities and prices, and I will fill in the form. You can also ask how to name an item in English.')
+    ? tr('把收件人的姓名、电话、地址，或者货品的数量和价格直接发给我，我帮你填进表格。货品用中文说就行。', 'Send me the recipient’s name, phone and address, or your items with quantities and prices, and I will fill in the form.')
     : tr('你打算从哪儿寄到哪儿？', 'Where are you shipping from and to?')) + '</div></div></div>';
   const container = $('messages'), latest = container.lastElementChild;
   // Start a new answer where its text begins, including on short screens.
@@ -541,11 +545,11 @@ function renderDraftStatus() {
 function itemRow(item = {}) {
   const row = document.createElement('tr');
   const columns = seaMode()
-    ? [['description', tr('品名（英文）', 'Description (English)')], ['quantity', tr('数量', 'Quantity')], ['unit_price', tr('单价（美元）', 'Unit price (USD)')]]
+    ? [['description', tr('品名', 'Item')], ['quantity', tr('数量', 'Quantity')], ['unit_price', tr('单价（美元）', 'Unit price (USD)')]]
     : [['description', '货品描述'], ['quantity', '发票数量'], ['packing_quantity', '装箱数量'], ['unit_price', '单价'], ['hs_code', 'HS 编码']];
   row.innerHTML = columns.map(([key, label]) => '<td><input aria-label="' + esc(label) + '" data-field="' + key + '" ' +
     (key === 'unit_price' ? 'type="number" min="0.01" step=".01"' : ['quantity', 'packing_quantity'].includes(key) ? 'type="number" min="1" step="1"' : 'type="text"') +
-    (key === 'description' && seaMode() ? ' placeholder="Cotton T-shirt"' : '') + ' value="' + esc(item[key] ?? '') + '"></td>').join('') +
+    (key === 'description' && seaMode() ? ' placeholder="' + tr('例如 T恤', 'e.g. T-shirt') + '"' : '') + ' value="' + esc(item[key] ?? '') + '"></td>').join('') +
     '<td><button type="button" class="remove-item" aria-label="' + tr('删除货品行', 'Remove item') + '">×</button></td>';
   row.querySelector('button').onclick = () => { row.remove(); rememberDraft('documents'); };
   $('item-rows').append(row);
@@ -1415,7 +1419,7 @@ $('use-goods').onclick = () => {
   if (!task.fields.goods) { toast('请先在需求中填写货品描述。', true); return; }
   const rows = () => [...$('item-rows').rows];
   const existing = new Set(rows().map(row => row.querySelector('[data-field="description"]').value.trim()).filter(Boolean));
-  const parts = (task.suggested_items || []).filter(item => !existing.has(item.description));
+  const parts = suggestedItems().filter(item => !existing.has(item.description));
   if (!parts.length) { toast(tr('这些货品已经在明细里了。', 'These items are already listed.')); return; }
   for (const part of parts) {
     const blank = rows().find(row => !row.querySelector('[data-field="description"]').value.trim());
@@ -1423,8 +1427,8 @@ $('use-goods').onclick = () => {
     else itemRow(part);
   }
   rememberDraft('documents');
-  toast(parts.length > 1 ? tr('已按物品分成 ' + parts.length + ' 行，请核对英文品名，并填写数量和单价。', 'Split into ' + parts.length + ' lines; check the English names and add quantities and prices.')
-    : tr('已带入描述，请核对英文品名，并填写数量和单价。', 'Description added; write it in English and add quantity and price.'));
+  toast(parts.length > 1 ? tr('已按物品分成 ' + parts.length + ' 行，请填写数量和单价。', 'Split into ' + parts.length + ' lines; add quantities and prices.')
+    : tr('已带入货品，请填写数量和单价。', 'Item added; add the quantity and price.'));
 };
 for (const kind of ['invoice','packing']) {
   $('export-' + kind).onclick = () => run('正在保存并准备文件预览…', async () => {
