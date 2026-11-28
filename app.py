@@ -14,7 +14,7 @@ from parcel.config import load_local_config,model_settings,save_model_settings
 CONFIG_PATH=ROOT/".env.local"
 load_local_config(CONFIG_PATH)
 
-from parcel.domain import quote,document_check,document_html,summary_html,select_service,task_progress,billable_weight,ValidationError,RATES
+from parcel.domain import quote,document_check,shipment_check,sea_steps,sea_mode,document_html,summary_html,select_service,task_progress,billable_weight,ValidationError,RATES
 from parcel.assistant import chat,update
 from parcel.address import parse as parse_address
 from parcel.regions import public_data as region_data,resolve_destination
@@ -41,6 +41,7 @@ def public_task(task):
     result.setdefault("selected_service",None)
     result.setdefault("is_demo",False)
     result["progress"]=task_progress(task)
+    if sea_mode(task): result["sea_steps"]=sea_steps(task)
     return result
 
 
@@ -207,7 +208,7 @@ class Handler(BaseHTTPRequestHandler):
                 output={}
                 if path=="/api/chat": output=chat(task,body.get("message",""))
                 elif path=="/api/quote": task["quote"]=quote(task["fields"])
-                elif path=="/api/documents/check": task["checks"]=document_check(task["fields"])
+                elif path=="/api/documents/check": task["checks"]=shipment_check(task)
                 elif path=="/api/track": task["tracking"]=track(body.get("number",""),body.get("allow_live") is True)
                 elif path=="/api/import": update(task,{"items":import_csv(task["fields"],body.get("text",""),body.get("kind"))})
                 elif path=="/api/select": output=select_service(task,body.get("service"))

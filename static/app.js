@@ -22,6 +22,13 @@ const progressSteps = {
   documents:['寄件文件','Documents','documents'], summary:['准备清单','Checklist','summary']
 };
 const tr = (zh, en) => language === 'en' ? en : zh;
+// China → US goes by the company's sea freight; a FedEx service chosen earlier keeps the invoice flow.
+function seaMode() {
+  const selected = task?.selected_service;
+  return selected ? selected.kind === 'sea' : task?.fields?.direction !== 'us_cn';
+}
+const SEA_TITLES = {documents:['收件人与货品', 'Recipient and items']};
+const SEA_STEPS = {service:['海运渠道', 'Sea line', 'rates'], documents:['收件人与货品', 'Recipient and items', 'documents']};
 const fieldLabels = {origin_province:'起运省市', destination_country:'目的地国家', destination_city:'目的地城市', destination_state:'州代码', destination_zip:'邮编', goods:'货品', weight_kg:'实际重量', length_cm:'长度', width_cm:'宽度', height_cm:'高度', budget_cny:'预算', deadline:'期望送达', residential:'住宅属性', oda_tier:'偏远地区档位', fuel_percent:'燃油比例', items:'货品明细', sender_name:'寄件人姓名', sender_address:'寄件人地址', sender_phone:'寄件人电话', recipient_name:'收件人姓名', recipient_address:'收件人地址', recipient_phone:'收件人电话', currency:'币种', country_of_origin:'原产地', invoice_total:'发票合计', destination:'目的地', direction:'寄件方向', declared_value_usd:'申报价值', tax_category:'进口税类别'};
 const serviceNames = {IE:'国际经济', IP:'国际优先', IPE:'国际优先特快'};
 const forms = {rates: $('rate-form'), documents: $('document-form')};
@@ -155,7 +162,7 @@ async function run(label, operation, errorKind) {
 }
 function normalizeItem(item) {
   const out = {};
-  for (const key of ['description','quantity','packing_quantity','unit_price','hs_code']) {
+  for (const key of seaMode() ? ['description','quantity','unit_price'] : ['description','quantity','packing_quantity','unit_price','hs_code']) {
     const value = item[key];
     out[key] = ['quantity','packing_quantity','unit_price'].includes(key) ? (value === '' || value == null ? null : Number(value)) : String(value ?? '');
   }
@@ -231,7 +238,7 @@ function fieldsForSave(kind) {
     patch = merge.patch;
   }
   // Pre-filled document defaults count as unchanged in the draft, so send them the first time they are saved.
-  if (kind === 'documents') for (const name of ['invoice_number', 'ship_date', 'currency', 'country_of_origin']) {
+  if (kind === 'documents' && !seaMode()) for (const name of ['invoice_number', 'ship_date', 'currency', 'country_of_origin']) {
     const saved = task.fields[name], shown = forms.documents.elements[name]?.value.trim();
     if ((saved == null || saved === '') && shown && !(name in patch)) patch[name] = shown;
   }
@@ -247,7 +254,7 @@ function viewForPath() {
   return Object.keys(paths).find(view => paths[view] === location.pathname) || 'workspace';
 }
 function updatePageHeading(view) {
-  if (titles[view]) $('page-title').textContent = tr(...titles[view]);
+  if (titles[view]) $('page-title').textContent = tr(...((seaMode() && SEA_TITLES[view]) || titles[view]));
   document.title = view === 'workspace' ? 'Parcel Desk'
     : $(pageHeadings[view] || 'page-title').textContent + ' · Parcel Desk';
 }
@@ -513,7 +520,13 @@ function renderDraftStatus() {
 }
 function itemRow(item = {}) {
   const row = document.createElement('tr');
-  row.innerHTML = ['description','quantity','packing_quantity','unit_price','hs_code'].map((key, i) => '<td><input aria-label="' + ['货品描述','发票数量','装箱数量','单价','HS 编码'][i] + '" data-field="' + key + '" ' + (i > 0 && i < 4 ? 'type="number" min="' + (i === 3 ? '0.01' : '1') + '" step="' + (i === 3 ? '.01' : '1') + '"' : 'type="text"') + ' value="' + esc(item[key] ?? '') + '"></td>').join('') + '<td><button type="button" class="remove-item" aria-label="删除货品行">×</button></td>';
+  const columns = seaMode()
+    ? [['description', tr('品名（英文）', 'Description (English)')], ['quantity', tr('数量', 'Quantity')], ['unit_price', tr('单价（美元）', 'Unit price (USD)')]]
+    : [['description', '货品描述'], ['quantity', '发票数量'], ['packing_quantity', '装箱数量'], ['unit_price', '单价'], ['hs_code', 'HS 编码']];
+  row.innerHTML = columns.map(([key, label]) => '<td><input aria-label="' + esc(label) + '" data-field="' + key + '" ' +
+    (key === 'unit_price' ? 'type="number" min="0.01" step=".01"' : ['quantity', 'packing_quantity'].includes(key) ? 'type="number" min="1" step="1"' : 'type="text"') +
+    (key === 'description' && seaMode() ? ' placeholder="Cotton T-shirt"' : '') + ' value="' + esc(item[key] ?? '') + '"></td>').join('') +
+    '<td><button type="button" class="remove-item" aria-label="' + tr('删除货品行', 'Remove item') + '">×</button></td>';
   row.querySelector('button').onclick = () => { row.remove(); rememberDraft('documents'); };
   $('item-rows').append(row);
 }
@@ -531,7 +544,10 @@ function renderChecks() {
   if (dirty('documents')) { $('document-output').innerHTML = '<div class="draft-status">单证有未保存修改，保存并检查后显示最新核对结果。</div>'; return; }
   const check = task.checks;
   if (!check) { $('document-output').innerHTML = ''; return; }
-  $('document-output').innerHTML = '<article class="card check-result ' + (!check.issues.length ? 'good' : '') + '"><div class="card-head"><h2>' + (!check.issues.length ? '基础字段和数量、金额核对通过' : '需要修正 ' + check.issues.length + ' 项信息') + '</h2><span class="pill">合计 ' + money(check.calculated_total) + ' ' + esc(check.currency || '') + '</span></div>' + check.issues.map((issue, i) => '<button class="issue" data-issue="' + i + '">↳ ' + esc(issue.message) + '</button>').join('') + '<p class="quote-note">' + tr('寄出前还要做：', 'Before shipping: ') + check.review_items.map(item => esc(REVIEW_PLAIN[item] ? tr(...REVIEW_PLAIN[item]) : item)).join(tr('；', '; ')) + tr('。', '.') + '</p><button class="button secondary" data-go="summary">查看准备清单 →</button></article>';
+  const sea = check.kind === 'sea';
+  const headline = sea ? (!check.issues.length ? tr('收件人和货品清单已填好', 'Recipient and items are complete') : tr('需要修正 ' + check.issues.length + ' 项', check.issues.length + ' to fix'))
+    : (!check.issues.length ? '基础字段和数量、金额核对通过' : '需要修正 ' + check.issues.length + ' 项信息');
+  $('document-output').innerHTML = '<article class="card check-result ' + (!check.issues.length ? 'good' : '') + '"><div class="card-head"><h2>' + headline + '</h2><span class="pill">' + (sea ? tr('申报合计 ', 'Declared ') : '合计 ') + money(check.calculated_total) + ' ' + esc(check.currency || '') + '</span></div>' + check.issues.map((issue, i) => '<button class="issue" data-issue="' + i + '">↳ ' + esc(issue.message) + '</button>').join('') + '<p class="quote-note">' + tr('寄出前还要做：', 'Before shipping: ') + check.review_items.map(item => esc(REVIEW_PLAIN[item] ? tr(...REVIEW_PLAIN[item]) : item)).join(tr('；', '; ')) + tr('。', '.') + '</p><button class="button secondary" data-go="summary">' + tr('查看准备清单 →', 'View checklist →') + '</button></article>';
   check.issues.forEach(issue => {
     const elements = [issueElement(issue)];
     for (const field of issue.related_fields || []) {
@@ -568,6 +584,9 @@ function serviceName(code, fallback = code) {
   return tr(serviceNames[code], {IE:'International Economy', IP:'International Priority', IPE:'International Priority Express'}[code]) || fallback;
 }
 const REVIEW_PLAIN = {
+  '转人工拿仓库地址，用国内快递寄到仓库':['转人工拿仓库地址，用国内快递寄到仓库', 'get the warehouse address from an agent and send the parcel there by domestic courier'],
+  '寄出后填上国内快递单号':['寄出后填上国内快递单号', 'add the domestic courier number once sent'],
+  '仓库称重量尺寸后，按实际计费重量付款':['仓库称重量尺寸后，按实际计费重量付款', 'pay once the warehouse has weighed and measured it'],
   '进口人信息与适用文件要求':['问一下 FedEx 收件人那边是否需要额外资料', 'ask FedEx whether the recipient needs to provide anything else'],
   'HS 编码、签字与最终申报信息':['打印发票后签字，HS 编码可以请 FedEx 帮忙确认', 'sign the printed invoice; FedEx can help confirm HS codes']
 };
@@ -628,8 +647,8 @@ function seaBlock(quote) {
   const title = '<h3 class="sea-title">' + esc(tr(s.company, s.company_en)) + ' · ' + tr('美国海运', 'US sea freight') +
     (s.duties_included ? ' <span class="pill green">' + tr('包税', 'Duties included') + '</span>' : '') +
     (s.simulated ? ' <span class="pill amber" title="' + esc(tr(s.source, s.source_en)) + '">' + tr('模拟公司', 'Simulated company') + '</span>' : '') + '</h3>';
-  const ask = '<p class="sea-book">' + tr('选好渠道后，点“转人工下单”，客服会告诉你仓库地址和寄件步骤。', 'Pick a line, then talk to an agent for the warehouse address and next steps.') +
-    ' <button type="button" class="button secondary compact" data-human>' + tr('转人工下单', 'Book with an agent') + '</button></p>';
+  const ask = '<p class="sea-book">' + tr('选一个渠道，再填美国收件人和货品，就能生成寄件清单。仓库地址由人工客服发给你。', 'Pick a line, then fill in the US recipient and items to get your checklist. An agent gives you the warehouse address.') +
+    ' <button type="button" class="button secondary compact" data-human>' + tr('转人工', 'Talk to an agent') + '</button></p>';
   const wrap = body => '<section class="sea-block">' + title + body + '</section>';
   if (s.status === 'needs_input') return wrap('<p class="sea-summary">' + tr('填好重量、箱子尺寸和收件城市或邮编后，这里显示海运价格。', 'Enter the weight, box size and US city or ZIP to see sea prices.') + '</p>');
   if (s.status !== 'estimated') {
@@ -648,9 +667,11 @@ function seaBlock(quote) {
   const rows = s.options.map(option => {
     const price = shownPrice(option.total, 'CNY', rate);
     const basis = option.per_kg + tr(' 元/kg × ', ' CNY/kg × ') + kgText(s.charged_kg) + ' kg' + (extra ? tr(' + 尺寸附加费 ', ' + size surcharge ') + extra + tr(' 元', ' CNY') : '');
-    return '<article class="quote-row sea-row"><div class="quote-main"><h3 class="service-name">' + esc(tr(option.zh, option.en)) +
+    return '<article class="quote-row sea-row' + (task.selected_service?.service === option.code ? ' selected' : '') + '"><div class="quote-main"><h3 class="service-name">' + esc(tr(option.zh, option.en)) +
       '<small class="transit">' + esc(tr(option.transit_zh, option.transit_en)) + '</small></h3><div class="price">' + price.text +
-      '<small>' + esc(price.converted ? tr('原价 ', 'Quoted ') + price.original : basis) + '</small></div></div></article>';
+      '<small>' + esc(price.converted ? tr('原价 ', 'Quoted ') + price.original : basis) + '</small></div>' +
+      '<button type="button" class="button secondary" data-select="' + esc(option.code) + '" data-mutation' + (dirty('rates') ? ' disabled' : '') + '>' +
+      (task.selected_service?.service === option.code ? tr('已选 ✓', 'Selected ✓') : tr('选这个渠道', 'Choose this line')) + '</button></div></article>';
   }).join('');
   const surcharges = s.surcharges.length ? '<p class="hint-warn">' + tr('尺寸附加费：', 'Size surcharges: ') + s.surcharges.map(row => esc(tr(row.zh, row.en)) + ' +¥' + row.amount).join(tr('；', '; ')) + '</p>' : '';
   const remote = s.remote ? Object.entries(s.remote).map(([key, value]) => tr({remote:'偏远', very_remote:'超偏远', extreme:'超级超级偏远'}[key], {remote:'remote', very_remote:'very remote', extreme:'extremely remote'}[key]) + ' ' + value).join(tr('、', ', ')) : '';
@@ -704,8 +725,8 @@ function renderQuote() {
       '</span><strong>' + price(component.amount).text + '</strong></div>').join('');
     return '<article class="quote-row' + (selected ? ' selected' : '') + '"><div class="quote-main"><h3 class="service-name">' +
       esc(serviceName(option.service, option.name)) + (transitText(option, usd) ? '<small class="transit">' + esc(transitText(option, usd)) + '</small>' : '') + '</h3><div class="price">' + total.text + (other ? '<small>' + esc(other) + '</small>' : '') + '</div>' +
-      '<button type="button" class="button secondary" data-select="' + esc(option.service) + '" data-mutation' +
-      (dirty('rates') ? ' disabled' : '') + '>' + selectLabel + '</button></div>' +
+      (sea && !selected ? '' : '<button type="button" class="button secondary" data-select="' + esc(option.service) + '" data-mutation' +
+      (dirty('rates') ? ' disabled' : '') + '>' + selectLabel + '</button>') + '</div>' +
       '<details class="advanced"><summary>' + tr('费用明细与来源', 'Breakdown and source') + '</summary>' + costs +
       (option.budget_status === 'over' ? '<p class="form-error">' + tr('已知费用超出预算', 'Known charges exceed budget') + '</p>' : '') +
       '<a target="_blank" rel="noopener" href="' + esc(option.source_url) + '">' +
@@ -932,9 +953,10 @@ function renderProgress() {
   $('task-progress').innerHTML = '<ol class="shipping-steps">' + progress.steps.map((step, index) =>
     '<li class="' + esc(step.status) + '"' + (step.status === 'current' ? ' aria-current="step"' : '') + '><span aria-hidden="true">' +
     (step.status === 'complete' ? '✓' : index + 1) + '</span><button type="button" class="text-button" data-go="' + progressSteps[step.id][2] + '">' +
-    tr(...progressSteps[step.id]) + '</button></li>').join('') + '</ol>';
+    tr(...((progress.mode === 'sea' && SEA_STEPS[step.id]) || progressSteps[step.id])) + '</button></li>').join('') + '</ol>';
 }
 function renderSummary() {
+  if (task.progress?.mode === 'sea') return renderSeaSummary();
   const {selected_service:selected, progress, fields:f} = task;
   const pendingDrafts = dirty('rates') || dirty('documents');
   const chinaSide = f.origin_province || tr('待填写', 'To be filled'), usSide = f.destination_city || f.destination_state || tr('美国', 'United States');
@@ -971,8 +993,43 @@ function renderSummary() {
     '</ul><h3>' + tr('向承运人核验','Confirm with the carrier') + '</h3><ul>' +
     pending.map(item => '<li>' + esc(pendingCost(item)) + '</li>').join('') + '</ul></div></div></article>';
 }
+// The sea checklist: chosen line, recipient and items, then the offline steps up to the US tracking number.
+function renderSeaSummary() {
+  const {selected_service:selected, progress, fields:f} = task;
+  const check = task.checks?.kind === 'sea' ? task.checks : null;
+  const pendingDrafts = dirty('rates') || dirty('documents');
+  const route = [f.origin_province || tr('待填写', 'To be filled'), (f.destination_city || f.destination_state || tr('美国', 'United States')) + (f.destination_zip ? ' ' + f.destination_zip : '')].join(' → ');
+  const size = [f.length_cm, f.width_cm, f.height_cm].every(Boolean) ? [f.length_cm, f.width_cm, f.height_cm].map(kgText).join(' × ') + ' cm' : '';
+  const facts = [f.goods, f.weight_kg ? kgText(f.weight_kg) + ' kg' : '', size].filter(Boolean).map(esc).join(' · ');
+  const chosen = progress.steps[1].status === 'complete';
+  const price = chosen ? shownPrice(selected.known_subtotal, 'CNY', task.quote?.exchange?.usd_cny) : null;
+  const line = chosen ? '<p><strong>' + esc(tr(selected.name, selected.name_en || selected.name)) + '</strong> · ' + price.text +
+    (price.converted ? ' <small>(' + esc(price.original) + ')</small>' : '') + '<br><small>' + esc(tr(selected.transit_zh, selected.transit_en)) +
+    (selected.duties_included ? tr(' · 包税', ' · duties included') : '') + tr(' · 最终按仓库称重收费', ' · final charge by warehouse weight') + '</small></p>'
+    : '<button class="text-button" data-go="rates">' + tr('比较并选海运渠道', 'Compare sea lines') + ' →</button>';
+  const recipient = f.recipient_name || f.recipient_address
+    ? '<p>' + [f.recipient_name, f.recipient_phone, f.recipient_address].filter(Boolean).map(esc).join('<br>') + '</p>'
+    : '<button class="text-button" data-go="documents">' + tr('填写收件人', 'Add the recipient') + ' →</button>';
+  const items = check?.lines?.length ? '<ul>' + check.lines.map(row => '<li>' + esc(row.description) + ' × ' + row.quantity + ' · $' + money(row.unit_price) + '</li>').join('') +
+    '</ul><p>' + tr('申报合计 ', 'Declared total ') + '$' + money(check.calculated_total) + '</p>' : '<button class="text-button" data-go="documents">' + tr('填写货品清单', 'Add the items') + ' →</button>';
+  const missing = [...new Set([...(check?.issues || []).map(issue => issue.message), ...progress.steps.slice(0, 3).filter(step => step.status !== 'complete').map(step => step.description)])];
+  const missingList = missing.length ? '<h3>' + tr('还缺什么', 'Still needed') + '</h3><ul>' + missing.map(item => '<li>' + esc(item) + '</li>').join('') + '</ul>' : '';
+  const steps = '<ol class="sea-steps">' + (task.sea_steps || []).map((step, index) => '<li class="' + (step.done ? 'done' : '') + '"><span aria-hidden="true">' + (step.done ? '✓' : index + 1) +
+    '</span><strong>' + esc(tr(step.zh, step.en)) + '</strong><small>' + esc(tr(step.detail_zh, step.detail_en)) + '</small></li>').join('') + '</ol>';
+  const draft = pendingDrafts ? '<p class="draft-status">' + tr('清单仅显示已保存内容。请先保存草稿再打印。', 'This checklist shows saved details. Save your drafts before printing.') + '</p>' : '';
+  $('summary-output').innerHTML = draft + '<article class="card"><div class="card-head"><h2>' +
+    (progress.ready_for_summary && !pendingDrafts ? tr('网上要填的都填好了', 'Everything online is done') : tr('仍需补齐信息', 'Details to complete')) + '</h2>' +
+    '<button class="button secondary" id="print-summary" data-mutation>' + tr('打印清单', 'Print checklist') + '</button></div>' +
+    (task.is_demo ? '<span class="pill amber">' + tr('示例任务', 'Sample shipment') + '</span>' : '') +
+    '<div class="summary-grid"><div><h3>' + tr('包裹与路线', 'Parcel and route') + '</h3><p>' + esc(route) + (facts ? '<br>' + facts : '') + '</p>' +
+    '<h3>' + tr('海运渠道', 'Sea line') + '</h3>' + line + '<h3>' + tr('美国收件人', 'US recipient') + '</h3>' + recipient +
+    '<h3>' + tr('货品清单', 'Items') + '</h3>' + items + '</div><div>' + missingList +
+    '<h3>' + tr('接下来怎么寄', 'What happens next') + '</h3>' + steps +
+    '<button type="button" class="button secondary compact" data-human>' + tr('转人工拿仓库地址', 'Ask an agent for the warehouse address') + '</button></div></div></article>';
+}
 function render() {
   if (!task) return;
+  $('view-documents').classList.toggle('sea', seaMode());
   storageSet('parcel-task-id', task.id);
 
   $('task-short').hidden = !task.is_demo;

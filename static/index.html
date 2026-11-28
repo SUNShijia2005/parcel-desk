@@ -161,7 +161,7 @@
           <ol class="shipping-steps" id="shipping-steps" aria-label="寄件步骤" data-aria-en="Shipping steps">
             <li class="current" aria-current="step"><span aria-hidden="true">1</span><strong data-en="Shipment details">寄件信息</strong></li>
             <li><span aria-hidden="true">2</span><button type="button" class="text-button" id="step-quotes" disabled data-en="Compare rates">比较方案</button></li>
-            <li><span aria-hidden="true">3</span><a href="/documents" data-view="documents" data-en="Prepare documents">准备文件</a></li>
+            <li><span aria-hidden="true">3</span><a href="/documents" data-view="documents" data-en="Recipient and items">填收件人和货品</a></li>
           </ol>
         </div>
         <svg class="tool-hero-art shipping-art" viewBox="0 0 460 160" aria-hidden="true">
@@ -277,7 +277,7 @@
           <h2 data-en="Shipping services">寄件服务</h2>
           <button type="button" data-go="rates"><span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8h14m-3-3 3 3-3 3M19 16H5m3-3-3 3 3 3"/></svg></span><span data-en="Compare shipping rates">比较运费</span><span aria-hidden="true">→</span></button>
           <button type="button" data-go="tracking"><span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 10c0 4.5-7 10.5-7 10.5S5 14.5 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></svg></span><span data-en="Track a parcel">追踪包裹</span><span aria-hidden="true">→</span></button>
-          <button type="button" data-go="documents"><span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7V3Zm7 0v5h4M10 12h5m-5 4h5"/></svg></span><span data-en="Prepare shipping documents">准备寄件文件</span><span aria-hidden="true">→</span></button>
+          <button type="button" data-go="documents"><span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7V3Zm7 0v5h4M10 12h5m-5 4h5"/></svg></span><span data-en="Recipient and items">填收件人和货品</span><span aria-hidden="true">→</span></button>
         </div>
         <div class="activity">
           <div class="activity-heading"><h2 data-en="Recent activity">最近记录</h2><button id="new-task" type="button" class="text-button" data-mutation data-en="New shipment">新建寄件</button></div>
@@ -324,10 +324,10 @@
     <button type="button" class="text-button back-link" id="back-to-shipping" data-go="rates" data-en="← Back to shipping details" hidden>← 返回寄件信息</button>
     <h1 id="page-title" tabindex="-1" hidden></h1>
     <div id="task-progress" aria-label="寄件准备进度" data-aria-en="Shipping preparation progress" hidden></div>
-    <section class="view" id="view-documents"><article class="card"><div class="card-head"><div><h2 data-en="Commercial invoice and packing list">商业发票与装箱单</h2></div></div>
+    <section class="view" id="view-documents"><article class="card"><div class="card-head"><div><h2 class="fedex-only" data-en="Commercial invoice and packing list">商业发票与装箱单</h2><h2 class="sea-only" data-en="US recipient and item list">美国收件人与货品清单</h2><p class="sea-only card-note" data-en="The sea line needs only these: who receives it in the US, and what is in the box for US customs (in English).">海运只要这些：美国谁收件，箱子里有什么（美国清关看英文）。</p></div></div>
       <div class="draft-status" id="document-draft-status" role="status"></div><div class="form-error" id="document-error" role="alert" hidden></div><p class="shipment-reference" id="document-shipment"></p>
       <form id="document-form" novalidate><div class="party-cards">
-        <section class="party-card">
+        <section class="party-card fedex-only">
           <div class="party-head"><h3 data-party-title="sender">寄件人（中国）</h3><button class="text-button paste-toggle" type="button" data-paste-toggle="doc-sender" aria-expanded="false" data-en="Paste and recognise">粘贴整段地址识别</button></div>
           <div class="paste-box" id="paste-doc-sender" data-parse-kind="cn" data-parse-context="documents" hidden>
             <textarea rows="3" aria-label="寄件人（中国）地址" data-aria-en="Sender (China) address" placeholder="例如：张三，13800000000，浙江省杭州市西湖区文三路 123 号" data-placeholder-en="e.g. Zhang San, 13800000000, Hangzhou, Zhejiang"></textarea>
@@ -353,14 +353,18 @@
             <label class="party-address"><span data-en="Address">地址</span><b class="req" aria-hidden="true">*</b><textarea name="recipient_address" rows="2"></textarea></label>
           </div>
         </section>
-      </div><div class="form-grid three document-meta">
+      </div><div class="inbound-box sea-only">
+        <label><span data-en="Domestic courier numbers to the warehouse">寄往仓库的国内快递单号</span><textarea name="inbound_tracking" rows="2" placeholder="例如 SF1234567890123，几个包裹用逗号分开" data-placeholder-en="e.g. SF1234567890123; separate several with commas"></textarea></label>
+        <p class="items-note" data-en="Fill this in after you send the parcel to the warehouse; the warehouse uses it to recognise your parcel. Ask an agent for the warehouse address.">寄到仓库后再填，仓库靠这个单号认出你的包裹。仓库地址请转人工问客服。</p>
+      </div><div class="form-grid three document-meta fedex-only">
         <label><span data-en="Invoice number">发票编号</span><b class="req" aria-hidden="true">*</b><input name="invoice_number" placeholder="INV-001"></label><label><span data-en="Ship date">寄件日期</span><b class="req" aria-hidden="true">*</b><input name="ship_date" type="date"></label><label><span data-en="Declared currency">申报币种</span><b class="req" aria-hidden="true">*</b><select name="currency"><option value="" data-en="Choose currency">请选择</option><option>USD</option><option>CNY</option><option>EUR</option></select></label>
         <label><span data-en="Country of origin">货品原产地</span><b class="req" aria-hidden="true">*</b><input name="country_of_origin" placeholder="例如 CN" data-placeholder-en="e.g. CN"></label><label><span data-en="Invoice total (optional)">发票合计（选填）</span><input name="invoice_total" type="number" min="0" step="0.01"></label>
-      </div><div class="section-row"><h3 data-en="Items">货品明细</h3><div><button class="text-button" type="button" id="use-goods" data-en="Use shipment contents">带入当前货品描述</button><button class="button secondary compact" type="button" id="add-item" data-en="+ Add item">＋ 添加货品</button></div></div>
-      <p class="items-note" data-en="One line per kind of item. Invoice and packing quantities are usually the same. Leave the HS code blank if you don't know it.">每种东西写一行，比如衣服、零食分开写。发票数量和装箱数量一般相同；HS 编码不知道可以不填。</p>
-      <div class="table-scroll"><table class="items-table"><thead><tr><th data-en="Description">具体描述</th><th data-en="Invoice quantity">发票数量</th><th data-en="Packing quantity">装箱数量</th><th data-en="Unit price">单价</th><th data-en="HS code (optional)">HS 编码（选填）</th><th></th></tr></thead><tbody id="item-rows"></tbody></table></div>
-      <div class="document-actions"><button class="button primary" type="submit" data-mutation data-en="Save and check">保存并检查</button><button class="button secondary" type="button" id="export-invoice" data-mutation data-en="Preview invoice">预览商业发票</button><button class="button secondary" type="button" id="export-packing" data-mutation data-en="Preview packing list">预览装箱单</button><button class="text-button" type="button" id="discard-documents" data-en="Discard edits">放弃本页未保存修改</button></div></form>
-      <details class="advanced"><summary data-en="Import items from CSV">导入已有的 CSV 明细</summary><div class="csv-row"><label class="file-button"><span data-en="Choose invoice CSV">选择发票 CSV</span><input type="file" accept=".csv,text/csv" id="import-invoice"></label><label class="file-button"><span data-en="Choose packing list CSV">选择装箱单 CSV</span><input type="file" accept=".csv,text/csv" id="import-packing"></label><a href="/api/csv-template?kind=invoice" data-en="Invoice template">发票示例</a><a href="/api/csv-template?kind=packing" data-en="Packing list template">装箱单示例</a></div></details>
+      </div><div class="section-row"><h3 class="fedex-only" data-en="Items">货品明细</h3><h3 class="sea-only" data-en="Item list">货品清单</h3><div><button class="text-button" type="button" id="use-goods" data-en="Use shipment contents">带入当前货品描述</button><button class="button secondary compact" type="button" id="add-item" data-en="+ Add item">＋ 添加货品</button></div></div>
+      <p class="items-note sea-only" data-en="One line per kind of item, in English, e.g. Cotton T-shirt. Unit price is the value of one piece in US dollars.">每种东西写一行，用英文写品名，例如 Cotton T-shirt。单价是每件的价值，用美元填。</p>
+      <p class="items-note fedex-only" data-en="One line per kind of item. Invoice and packing quantities are usually the same. Leave the HS code blank if you don't know it.">每种东西写一行，比如衣服、零食分开写。发票数量和装箱数量一般相同；HS 编码不知道可以不填。</p>
+      <div class="table-scroll"><table class="items-table"><thead><tr><th data-en="Description">具体描述</th><th class="fedex-only" data-en="Invoice quantity">发票数量</th><th class="sea-only" data-en="Quantity">数量</th><th class="fedex-only" data-en="Packing quantity">装箱数量</th><th class="fedex-only" data-en="Unit price">单价</th><th class="sea-only" data-en="Unit price (USD)">单价（美元）</th><th class="fedex-only" data-en="HS code (optional)">HS 编码（选填）</th><th></th></tr></thead><tbody id="item-rows"></tbody></table></div>
+      <div class="document-actions"><button class="button primary" type="submit" data-mutation data-en="Save and check">保存并检查</button><button class="button secondary fedex-only" type="button" id="export-invoice" data-mutation data-en="Preview invoice">预览商业发票</button><button class="button secondary fedex-only" type="button" id="export-packing" data-mutation data-en="Preview packing list">预览装箱单</button><button class="text-button" type="button" id="discard-documents" data-en="Discard edits">放弃本页未保存修改</button></div></form>
+      <details class="advanced fedex-only"><summary data-en="Import items from CSV">导入已有的 CSV 明细</summary><div class="csv-row"><label class="file-button"><span data-en="Choose invoice CSV">选择发票 CSV</span><input type="file" accept=".csv,text/csv" id="import-invoice"></label><label class="file-button"><span data-en="Choose packing list CSV">选择装箱单 CSV</span><input type="file" accept=".csv,text/csv" id="import-packing"></label><a href="/api/csv-template?kind=invoice" data-en="Invoice template">发票示例</a><a href="/api/csv-template?kind=packing" data-en="Packing list template">装箱单示例</a></div></details>
     </article><div id="document-output"></div></section>
     <section class="view" id="view-summary"><div id="summary-output"></div></section>
     <section class="view" id="view-knowledge">

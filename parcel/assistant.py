@@ -2,7 +2,7 @@
 from copy import deepcopy
 import re
 import time
-from .domain import quote, document_check, clean_fields, destination_conflict, ValidationError
+from .domain import quote, document_check, shipment_check, clean_fields, destination_conflict, ValidationError
 from .knowledge import retrieve, references
 from .tracking import track, SAMPLE
 from . import model
@@ -396,7 +396,7 @@ def chat(task, message):
             if decision["intent"] != "documents":
                 violation = True
                 raise ValidationError("本轮没有请求执行单证检查；请保留已保存检查结果。")
-            result = document_check(working["fields"])
+            result = shipment_check(working)
             working["checks"] = result
             citations.extend(references(result.get("source_ids", [])))
         elif name == "track_demo":

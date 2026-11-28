@@ -145,3 +145,71 @@ class KnownFieldTests(unittest.TestCase):
         with patch("parcel.assistant.model.configured", return_value=True), patch("parcel.assistant.model.respond", side_effect=respond):
             answer = chat(task, "这箱多少钱？")
         self.assertEqual(answer["text"], "海运普船 ¥405（开船后 22–26 天提取）。")
+
+
+class SeaShippingFlowTests(unittest.TestCase):
+    """China → US: choose a sea line, give the US recipient and items, then print the sea checklist."""
+    def task(self, **changes):
+        from parcel.domain import quote as full_quote
+        fields = {**BOX, "origin_province": "上海", "destination_zip": "02110", **changes}
+        return {"id": "sea-flow", "fields": fields, "quote": full_quote(fields), "checks": None, "selected_service": None}
+
+    def documents(self, **changes):
+        return {"recipient_name": "John Smith", "recipient_phone": "617-555-0100",
+                "recipient_address": "1 Main St, Boston, MA 02110",
+                "items": [{"description": "Cotton T-shirt", "quantity": 5, "unit_price": 8}], **changes}
+
+    def test_choose_a_sea_line(self):
+        from parcel.domain import select_service, task_progress
+        task = self.task()
+        self.assertEqual(task_progress(task)["mode"], "sea")
+        chosen = select_service(task, "STD-G")
+        self.assertEqual((chosen["kind"], chosen["known_subtotal"], chosen["currency"]), ("sea", 15 * 27, "CNY"))
+        progress = task_progress(task)
+        self.assertEqual((progress["steps"][1]["status"], progress["next_view"]), ("complete", "documents"))
+
+    def test_line_must_be_in_the_current_quote(self):
+        from parcel.domain import select_service, ValidationError
+        with self.assertRaises(ValidationError): select_service(self.task(), "ZIM-S")  # clothes are general goods
+        with self.assertRaises(ValidationError): select_service(self.task(goods="电池"), "STD-G")  # refused goods have no lines
+
+    def test_sea_check_needs_only_recipient_and_items(self):
+        from parcel.domain import sea_document_check
+        result = sea_document_check(self.documents())
+        self.assertEqual((result["status"], result["calculated_total"], result["currency"]), ("checked", 40, "USD"))
+        self.assertIn("寄出后填上国内快递单号", result["review_items"])
+        codes = [row["code"] for row in sea_document_check(self.documents(recipient_name="约翰", items=[{"description": "T恤", "quantity": 1.5, "unit_price": 8}]))["issues"]]
+        self.assertEqual(codes, ["chinese_us_party", "non_english_description", "invalid_item"])
+
+    def test_address_zip_must_match_the_priced_zip(self):
+        from parcel.domain import sea_document_check
+        result = sea_document_check({**self.documents(recipient_address="9 Elm St, Austin, TX 78701"), "destination_zip": "02110"})
+        self.assertEqual([row["code"] for row in result["issues"]], ["zip_mismatch"])
+
+    def test_courier_numbers_are_listed(self):
+        from parcel.domain import sea_document_check, sea_steps
+        result = sea_document_check(self.documents(inbound_tracking="SF123, YT456"))
+        self.assertEqual(result["inbound_tracking"], ["SF123", "YT456"])
+        self.assertNotIn("寄出后填上国内快递单号", result["review_items"])
+        self.assertTrue(sea_steps({"fields": {"inbound_tracking": "SF123"}})[1]["done"])
+
+    def test_ready_and_printable(self):
+        from parcel.domain import select_service, shipment_check, task_progress, summary_html
+        task = self.task(); select_service(task, "ZIM-G")
+        task["fields"].update(self.documents()); task["checks"] = shipment_check(task)
+        self.assertTrue(task_progress(task)["ready_for_summary"])
+        page = summary_html(task)
+        self.assertIn("海运寄件清单", page); self.assertIn("海运以星普货", page); self.assertIn("转人工拿仓库地址", page)
+        self.assertNotIn("FedEx", page)
+
+    def test_fedex_invoice_check_is_not_accepted_for_sea(self):
+        from parcel.domain import select_service, document_check, task_progress
+        task = self.task(); select_service(task, "STD-G")
+        task["fields"].update(self.documents()); task["checks"] = document_check(task["fields"])
+        self.assertFalse(task_progress(task)["ready_for_summary"])
+
+    def test_us_to_china_keeps_the_invoice_flow(self):
+        from parcel.domain import shipment_check, task_progress
+        task = {"fields": {"direction": "us_cn"}, "quote": None, "checks": None, "selected_service": None}
+        self.assertNotIn("mode", task_progress(task))
+        self.assertNotEqual(shipment_check(task).get("kind"), "sea")
