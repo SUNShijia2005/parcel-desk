@@ -324,8 +324,10 @@ def _for_model(name, result):
         return result
     if result.get("air"):
         return {"air": result["air"],
-                "note": "Answer with the company's luggage-by-air prices first (US → China, CNY, free pickup, delivered to the door; AIR-1 needs the customer to enter China "
-                        "and mail the passport to customs, AIR-2 includes customs and duties for used personal belongings, 21 kg minimum). "
+                "note": "Answer with the company's luggage-by-air prices first (US → China, CNY, free pickup in the US, delivered to the door in China; "
+                        "say the transit: 1–3 days by air to Chinese customs, then about 10 days to clear). AIR-1 (自己清关): the customer must enter "
+                        "mainland China in person and mail the original passport to customs; up to CNY 5,000 declared is duty-free. AIR-2 (包清关包税): "
+                        "used personal belongings only, at least 21 kg in total. Banned items are exactly air.refused_zh; do not add others. "
                         "fedex_reference is FedEx express for comparison only. The parcel's weight and box size are already known: do not ask for them again.",
                 "fedex_reference": {key: value for key, value in result.items() if key != "air"}}
     return {"sea": result["sea"],
