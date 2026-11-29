@@ -269,8 +269,8 @@ def _air_rule_reply(message, english):
         return None
     words = air.goods_words(message)
     if words:
-        return (f"{', '.join(words)} cannot go home in luggage: Chinese customs destroys the whole shipment if it finds one. Banned: {rules['refused_en']}" if english else
-                f"{'、'.join(words)}不能寄回国，海关发现会销毁整批货物。禁止寄的有：{rules['refused_zh']}")
+        return (f"{', '.join(words)} cannot go home in luggage. Banned: {rules['refused_en']}" if english else
+                f"{'、'.join(words)}不能寄回国。禁止寄的有：{rules['refused_zh']}")
     return ("Usually yes, as personal belongings. Not allowed: " + rules["refused_en"] + " Unsure: ask an agent." if english else
             "一般可以，按个人行李寄。不能寄的有：" + rules["refused_zh"] + "拿不准的可以点“转人工”问客服。")
 
@@ -421,8 +421,9 @@ def _documents_turn(task, message):
             if key == "items" and not any(line for line in result["item_lines"]):
                 continue  # the starting list from the contents, saved quietly
             if key == "items":
+                sign = "¥" if company_kind(task) == "air" else "$"
                 after = "; ".join(f"{row['description']}" + (f" ×{row['quantity']:g}" if row.get("quantity") else "") +
-                                  (f" ${row['unit_price']:g}" if row.get("unit_price") else "") for row in value)
+                                  (f" {sign}{row['unit_price']:g}" if row.get("unit_price") else "") for row in value)
                 changes.append({"field": key, "label": FIELD_LABELS[key], "before": None, "after": after})
             else:
                 changes.append({"field": key, "label": FIELD_LABELS.get(key, key), "before": before.get(key), "after": value})
@@ -433,7 +434,7 @@ def _documents_turn(task, message):
             text += (" Still to fix: " + str(len(issues)) + " item(s), marked on the form." if issues else " Everything needed is there; check it on the left.")
         else:
             text = "已帮你填到表格里：" + names + "。"
-            text += ("还差 " + str(len(issues)) + " 处，表格里已经标出来了：" + "；".join(i["message"] for i in issues[:4]) + "。") if issues else "需要的都齐了，核对一下就行。"
+            text += ("还差 " + str(len(issues)) + " 处，表格里已经标出来了：" + "；".join(i["message"].rstrip("。") for i in issues[:4]) + ("等" if len(issues) > 4 else "") + "。") if issues else "需要的都齐了，核对一下就行。"
     elif ASKS_ENGLISH.search(message) and english_name(message):
         word = english_name(message)
         text = (f"In English it is {word}. You can list items in your own words; the English customs name is handled for you." if english

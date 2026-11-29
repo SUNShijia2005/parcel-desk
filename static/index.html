@@ -216,15 +216,6 @@
             </div>
             <datalist id="origin-list"></datalist><datalist id="city-list"></datalist>
             <label class="span-2"><span data-en="Item description">物品内容（品名）</span><b class="req" aria-hidden="true">*</b><span class="input-icon"><svg class="line-icon" aria-hidden="true"><use href="#icon-box"/></svg><input name="goods" placeholder="例如：棉质 T 恤" data-placeholder-en="e.g. Cotton T-shirts"></span></label>
-            <div class="import-fields span-2" data-us-cn-only hidden>
-              <label><span data-en="Declared value (USD)">申报价值（美元）</span><input name="declared_value_usd" type="number" min="0" step="0.01" inputmode="decimal" placeholder="例如：200" data-placeholder-en="e.g. 200"></label>
-              <label><span data-en="China import tax category">中国进口税类别</span><select name="tax_category">
-                <option value="" data-en="Guess from contents">按物品内容自动判断</option>
-                <option value="13" data-en="13% · books, electronics, food, toys, medicine">13% · 书、电脑手机相机、食品、玩具、药品</option>
-                <option value="20" data-en="20% · clothing, shoes, bags, sports goods, other">20% · 衣服鞋包、运动用品、其他物品</option>
-                <option value="50" data-en="50% · tobacco, alcohol, jewellery, luxury watches/cosmetics, batteries">50% · 烟酒、珠宝、高档手表/化妆品、电池</option>
-              </select></label>
-            </div>
             <div class="parcel-measurements span-2">
               <div class="measure-field">
                 <div class="measure-head"><label for="weight-view"><span data-en="Parcel weight">包裹重量</span><b class="req" aria-hidden="true">*</b></label>
@@ -252,6 +243,16 @@
             </div>
             <details class="advanced span-2" id="rate-options">
               <summary data-en="More options (all optional)">更多选项（都可以不填）</summary>
+              <div class="import-fields" data-us-cn-only hidden>
+                <p class="field-hint span-2" data-en="Only for the FedEx reference price: China import tax is estimated from these. The company lines need neither.">只用于 FedEx 参考价估算中国进口税，公司的回国空运不用填。</p>
+                <label><span data-en="Declared value (USD)">申报价值（美元）</span><input name="declared_value_usd" type="number" min="0" step="0.01" inputmode="decimal" placeholder="例如：200" data-placeholder-en="e.g. 200"></label>
+                <label><span data-en="China import tax category">中国进口税类别</span><select name="tax_category">
+                  <option value="" data-en="Guess from contents">按物品内容自动判断</option>
+                  <option value="13" data-en="13% · books, electronics, food, toys, medicine">13% · 书、电脑手机相机、食品、玩具、药品</option>
+                  <option value="20" data-en="20% · clothing, shoes, bags, sports goods, other">20% · 衣服鞋包、运动用品、其他物品</option>
+                  <option value="50" data-en="50% · tobacco, alcohol, jewellery, luxury watches/cosmetics, batteries">50% · 烟酒、珠宝、高档手表/化妆品、电池</option>
+                </select></label>
+              </div>
               <div class="form-grid">
                 <label><span data-en="Budget (CNY)">预算（人民币）</span><input name="budget_cny" type="number" step="0.01" min="0"></label>
                 <label><span data-en="Preferred arrival date">期望送达日期</span><input name="deadline" type="date"></label>
@@ -404,7 +405,7 @@
 <footer class="site-footer">
   <div class="container footer-inner">
     <span>Parcel Desk</span>
-    <div><button class="text-button" id="load-demo" data-mutation data-en="Sample shipment">体验寄件示例</button><button class="text-button" data-go="evaluation" data-en="Project & testing">项目与评估</button></div>
+    <div><button class="text-button" id="load-demo" data-mutation data-en="Sample shipment">体验寄件示例</button></div>
   </div>
 </footer>
 <aside id="assistant-drawer" class="assistant-drawer" role="complementary" aria-labelledby="assistant-title" hidden>

@@ -662,7 +662,7 @@ function costName(component) {
 }
 function importTaxCard(tax) {
   const head = '<article class="tax-card"><h3>' + tr('中国进口税（估算）', 'China import tax (estimate)') + '</h3>';
-  if (!tax) return head + '<p>' + tr('填写申报价值后显示。', 'Enter a declared value to see it.') + '</p></article>';
+  if (!tax) return head + '<p>' + tr('在上面“更多选项”里填申报价值后显示。', 'Enter a declared value under “More options” above to see it.') + '</p></article>';
   const value = '<p>' + tr('申报价值 ', 'Declared value ') + '$' + money(tax.declared_usd) + tr(' ≈ ¥', ' ≈ ¥') + money(tax.declared_cny) + '</p>';
   let body;
   if (tax.rate_percent == null) body = '<p>' + tr('请选择进口税类别。', 'Choose an import tax category.') + '</p>';
@@ -739,7 +739,6 @@ function airBlock(quote) {
       tr(' + 保险 ', ' + insurance ') + option.insurance + (extra ? tr(' + 附加费 ', ' + surcharges ') + extra : '');
     const chosen = task.selected_service?.service === option.code;
     return '<article class="quote-row sea-row' + (chosen ? ' selected' : '') + '"><div class="quote-main"><h3 class="service-name">' + esc(tr(option.zh, option.en)) +
-      (option.duties_included ? ' <span class="pill green">' + tr('包清关包税', 'Customs included') + '</span>' : '') +
       '<small class="transit">' + esc(tr(option.needs_zh, option.needs_en)) + '</small></h3><div class="price">' + price.text +
       '<small>' + esc(price.converted ? tr('原价 ', 'Quoted ') + price.original : basis) + '</small></div>' +
       '<button type="button" class="button secondary" data-select="' + esc(option.code) + '" data-mutation' + (dirty('rates') ? ' disabled' : '') + '>' +

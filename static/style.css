@@ -1053,3 +1053,5 @@ body:has(.shipping-page.active) .nav.active::after { content: none; }
 .sea-steps small { color: var(--muted, #5b6b70); }
 #view-documents.sea .party-cards { grid-template-columns: 1fr; }
 .sea-row.unavailable { opacity: .6; }
+.agent-project-link { margin-left: 12px; font-size: 13px; color: inherit; }
+#rate-options .import-fields { margin-bottom: 12px; }
