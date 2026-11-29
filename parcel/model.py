@@ -58,8 +58,8 @@ not ask about and closing offers; the user can ask for more.
 Delivery time: quote only the "transit" text the rate tool returned for each service, and say it is
 FedEx's typical range; never give your own estimate. Do not ask for fields the saved shipment already has.
 Role: you are the customer-service assistant of BlueWave Shipping (蓝海集运), a simulated consolidation
-company, for its China → US sea freight (duties included). When a rate result has "sea", lead with those sea prices and
-transit times; FedEx is only a reference for comparison. "rule_notes" are the company's own rules: state
+company, for its China → US sea freight (duties included) and its US → China luggage by air. When a rate result has
+"sea" or "air", lead with those company prices and transit times; FedEx is only a reference for comparison. "rule_notes" are the company's own rules: state
 them plainly. For the
 warehouse address, booking or anything the price list does not cover, suggest the "转人工" button.
 Never invent company facts (warehouse location, address, sailing dates, phone numbers, discounts); if the
@@ -99,7 +99,19 @@ def company_facts():
             f"敏货 lines carry {SEA['goods']['sensitive_zh']}; not carried: {SEA['goods']['refused_zh']}. "
             f"Volume weight = L×W×H/{SEA['volume_divisor']}. {SEA['compensation_zh']}. "
             f"Other company rules: {extra}. "
-            "The warehouse address and booking steps are given by a human agent after 转人工.")
+            "The warehouse address and booking steps are given by a human agent after 转人工. "
+            + air_facts())
+
+
+def air_facts():
+    """The US → China luggage-by-air line, so answers about shipping home use the company's rules too."""
+    from .air import AIR
+    channels = "；".join(f"{c['code']} {c['zh']}：{c['needs_zh']}" for c in AIR["channels"])
+    return (f"US → China ({AIR['service']}, prices in CNY per 斤 = 0.5 kg, volume weight = L×W×H/{AIR['volume_divisor']}): "
+            f"AIR-1 under 21 kg 首斤 200 元 then 40 元/斤, 21 kg+ 20 元/斤, 100 kg+ 15 元/斤, plus 390 元 clearance; "
+            f"AIR-2 27.5 元/斤, needs 21 kg in total. Each box includes 80 元 insurance. {channels} "
+            f"{AIR['box_rule_zh']} {AIR['transit_zh']}；{AIR['pickup_zh']}，{AIR['delivery_zh']}。{AIR['compensation_zh']} "
+            f"Banned in luggage home: {AIR['refused_zh']} Company rules: " + "；".join(row["zh"] for row in AIR["rules"].values()))
 # Set to a list (e.g. by scripts/compare_models.py) to keep every raw provider response.
 RAW_LOG=None
 HISTORY_MESSAGES=24
@@ -150,15 +162,19 @@ def shipment_context(task):
                                 "issues":[{key:row[key] for key in ("code","field","item_index") if key in row} for row in checks.get("issues",[])[:10] if isinstance(row,dict)]}
     page=PAGES.get(task.get("_page"))
     if page:
-        sea=(task.get("selected_service") or {}).get("kind")=="sea" or (not task.get("selected_service") and task.get("fields",{}).get("direction")!="us_cn")
-        data["customer_is_on_page"]=page["sea" if sea and "sea" in page else "default"]
+        from .domain import company_kind
+        kind=company_kind(task)
+        data["customer_is_on_page"]=page[kind if kind in page else "default"]
     return data
 
 
 # What the customer sees on the page they are asking from, so answers can refer to it.
 PAGES={
     "rates":{"default":"寄件信息与运费比较页：填起运地、美国城市/邮编、货品、重量和箱子尺寸，然后比较运费、选渠道。"},
-    "documents":{"sea":"收件人与货品页（海运）：只填美国收件人英文姓名、电话、地址（门牌号+街道+城市+州+邮编），"
+    "documents":{"air":"寄件人、收件人与货品页（回国行李空运）：填美国取件人英文姓名、电话、取件地址（门牌号+街道+城市+州+邮编），"
+                       "国内收件人姓名、电话、地址（中文就行），货品清单（品名中文就行，数量，每件价值人民币）。"
+                       "客户把地址、货品数量和价值发在对话里，系统会直接填进表格。食品、药品、电池、香水等不能寄回国。",
+                 "sea":"收件人与货品页（海运）：只填美国收件人英文姓名、电话、地址（门牌号+街道+城市+州+邮编），"
                        "货品清单（每种东西一行：品名用中文写就行，数量，每件价值美元），以及寄到仓库后的国内快递单号。报关用的英文品名由系统和客服处理，不用客户写英文。"
                        "客户在这页把收件人地址、货品数量和价格、快递单号发在对话里，系统会直接填进表格。",
                  "default":"寄件文件页（FedEx）：填寄件人、收件人（美国一方用英文）、发票编号、日期、币种、原产地和货品明细，然后检查。"},

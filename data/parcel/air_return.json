@@ -1,0 +1,111 @@
+{
+ "company": "蓝海集运",
+ "company_en": "BlueWave Shipping",
+ "simulated": true,
+ "service": "美国回国行李空运",
+ "service_en": "US to China luggage by air",
+ "source": "一家真实货代的回国行李报价（2026-11-28 收到，名称不公开）",
+ "source_en": "a real forwarder's luggage price list (received 2026-11-28, name withheld)",
+ "received_on": "2026-11-28",
+ "currency": "CNY",
+ "volume_divisor": 5000,
+ "jin_kg": 0.5,
+ "pickup_zh": "美国免费上门取件",
+ "pickup_en": "Free pickup in the US",
+ "delivery_zh": "清关后国内包邮到家",
+ "delivery_en": "Free delivery to the door in China after customs",
+ "transit_zh": "空运 1–3 天到国内海关，正常清关大约 10 天",
+ "transit_en": "1–3 days by air to Chinese customs, then about 10 days to clear",
+ "channels": [
+  {
+   "code": "AIR-1",
+   "zh": "回国行李·自己清关",
+   "en": "Luggage by air, you clear customs",
+   "duties_included": false,
+   "clearance_fee": 390,
+   "tiers": [
+    {
+     "from_kg": 0,
+     "first_jin": 200,
+     "per_jin": 40
+    },
+    {
+     "from_kg": 21,
+     "per_jin": 20
+    },
+    {
+     "from_kg": 100,
+     "per_jin": 15
+    }
+   ],
+   "needs_zh": "要本人入境中国大陆，并把护照原件寄给海关；落地时在机场拿行李申报单，申报价值 5000 元以内免税（可以按折旧申报）。",
+   "needs_en": "You must enter mainland China and mail your original passport to customs; pick up a baggage declaration at the airport. Declared value up to CNY 5,000 is duty-free (depreciated value is fine).",
+   "storage_zh": "行李到海关后第 4 个工作日起收仓储费 0.5 元/kg/天，节假日不算，由海关出账单。",
+   "storage_en": "From the 4th working day at customs, storage is CNY 0.5/kg/day (holidays excluded), billed by customs."
+  },
+  {
+   "code": "AIR-2",
+   "zh": "回国行李·包清关包税",
+   "en": "Luggage by air, customs and duties included",
+   "duties_included": true,
+   "clearance_fee": 0,
+   "min_kg": 21,
+   "tiers": [
+    {
+     "from_kg": 21,
+     "per_jin": 27.5
+    }
+   ],
+   "needs_zh": "寄出后什么都不用管，包清关包税。只能寄个人旧行李。",
+   "needs_en": "Nothing more to do once it ships; customs and duties are included. Used personal belongings only."
+  }
+ ],
+ "box": {
+  "longest_cm": 118,
+  "second_cm": 74,
+  "actual_kg": 25,
+  "volume_kg": 30,
+  "fee": 280,
+  "girth_cm": 260,
+  "girth_fee": 280,
+  "girth_big_cm": 300,
+  "girth_big_fee": 780
+ },
+ "box_rule_zh": "用纸箱打包。最长边要小于 118 cm，第二长边小于 74 cm，单箱实重不超过 25 kg，单箱体积重不超过 30 kg；超出一项加收 280 元/箱，可叠加。围长（宽+高）×2+长 超过 260 cm 加收 280 元，超过 300 cm 加收 780 元。",
+ "box_rule_en": "Pack in cartons. Longest side under 118 cm, second side under 74 cm, at most 25 kg actual and 30 kg volume weight per box; each limit exceeded adds CNY 280 per box, and they add up. Girth (width + height) × 2 + length over 260 cm adds CNY 280, over 300 cm CNY 780.",
+ "insurance_per_box": 80,
+ "compensation_zh": "丢失或破损统一按退运费 + 40 元/kg 赔，不按货值赔；每箱默认买 80 元保险。贵重物品不建议寄。",
+ "compensation_en": "Loss or damage is compensated at the freight refund plus CNY 40/kg, not by value; each box includes CNY 80 insurance by default. Valuables are not recommended.",
+ "refused_zh": "纯电池和带大功率电池的产品、充电宝、金银珠宝、带磁铁的产品、食品、药品和大量保健品、刀具、香薰、香水、粉末、燕窝、樟脑丸、喷雾、香烟、贝壳、汽车零件、现金、钥匙、圣诞拉炮、大量文件、仿冒或盗版商品、动植物及其制品、易燃易爆物、枪支武器弹药、气体和其他国家违禁品。海关发现会销毁整批货物，损失由寄件人承担。",
+ "refused_en": "Batteries and high-power battery products, power banks, gold, silver and jewellery, magnets, food, medicine and bulk supplements, knives, aroma and perfume, powders, bird's nest, mothballs, sprays, cigarettes, shells, car parts, cash, keys, party poppers, bulk documents, counterfeits, plants, animals and their products, flammables and explosives, weapons, gases and other banned items. Customs destroys the whole shipment if found.",
+ "rules": {
+  "round_jin": {
+   "zh": "按斤计费（1 斤 = 0.5 kg），不足 1 斤按 1 斤算。",
+   "en": "Charged per jin (0.5 kg), rounded up to the next jin."
+  },
+  "min_21kg": {
+   "zh": "包清关包税渠道要所有物品加起来满 21 kg 才能寄。",
+   "en": "The customs-included line needs at least 21 kg in total."
+  },
+  "total_weight": {
+   "zh": "几箱一起寄时，按所有箱子加起来的重量算价格档位。",
+   "en": "With several boxes, the price tier uses their combined weight."
+  },
+  "clearance_once": {
+   "zh": "自己清关渠道的清关费 390 元每票收一次。",
+   "en": "The CNY 390 clearance fee is charged once per shipment."
+  },
+  "new_items": {
+   "zh": "全新物品不能走包清关包税渠道，请选自己清关的渠道。",
+   "en": "Brand-new items cannot use the customs-included line; choose the line where you clear customs."
+  },
+  "box_limits": {
+   "zh": "这箱超出了单箱尺寸或重量要求，每超一项加 280 元。",
+   "en": "This box exceeds a size or weight limit; each one adds CNY 280."
+  },
+  "insurance": {
+   "zh": "每箱默认含 80 元保险，已算进总价。",
+   "en": "Each box includes CNY 80 insurance, already in the total."
+  }
+ }
+}

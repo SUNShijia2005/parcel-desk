@@ -8,6 +8,7 @@ import re
 from .regions import find_province, resolve_destination
 from . import reverse
 from . import sea
+from . import air
 from .transit import transit
 from .goods_en import suggested_items, customs_name
 
@@ -143,15 +144,14 @@ def billable_weight(weight_kg, length_cm, width_cm, height_cm):
 
 
 def quote(fields):
-    """Rates for a shipment: the company's sea freight (China → US) plus FedEx as the reference price."""
+    """Rates for a shipment: the company's own line (sea to the US, air luggage back to China) plus FedEx as the reference price."""
     result = _fedex_quote(fields)
     f = clean_fields(fields)
-    if f.get("direction") != "us_cn":
-        sea_result = sea.quote(f)
-        if sea_result["status"] != "needs_input" or result.get("status") == "estimated":
-            result = {**result, "sea": sea_result}
-            if "exchange" not in result:
-                result["exchange"] = {"usd_cny": float(reverse.USD_CNY["rate"]), "date": reverse.USD_CNY["date"], "source": reverse.USD_CNY["source"]}
+    kind, offer = ("air", air.quote(f)) if f.get("direction") == "us_cn" else ("sea", sea.quote(f))
+    if offer["status"] != "needs_input" or result.get("status") == "estimated":
+        result = {**result, kind: offer}
+        if "exchange" not in result:
+            result["exchange"] = {"usd_cny": float(reverse.USD_CNY["rate"]), "date": reverse.USD_CNY["date"], "source": reverse.USD_CNY["source"]}
     return result
 
 
@@ -322,7 +322,8 @@ body{{font:14px/1.6 Arial,sans-serif;color:#182b35;max-width:850px;margin:40px a
 
 def select_service(task, service):
     """Select an existing estimate; callers cannot supply a price or a service object."""
-    if isinstance(service, str) and service in SEA_CODES: return _select_sea(task, service)
+    if isinstance(service, str) and service in SEA_CODES: return _select_company(task, service, "sea")
+    if isinstance(service, str) and service in AIR_CODES: return _select_company(task, service, "air")
     if not isinstance(service, str) or service not in {'IE', 'IP', 'IPE'}:
         raise ValidationError('请选择有效的运输服务。')
     estimate = task.get('quote') or {}
@@ -341,17 +342,28 @@ SEA_REVIEW = ["转人工拿仓库地址，用国内快递寄到仓库", "寄出�
 ZIP_IN_ADDRESS = re.compile(r"\b(\d{5})(?:-\d{4})?\b")
 
 
-def sea_mode(task):
-    """China → US shipments go by the company's sea freight; FedEx stays a reference price.
+AIR_CODES = {option["code"] for option in air.AIR["channels"]}
 
-    A FedEx service chosen earlier (older tasks, the API) keeps the FedEx invoice flow."""
+
+def company_kind(task):
+    """The company's own line for this shipment: "sea" (China → US) or "air" (luggage back to China).
+
+    FedEx stays a reference price; a FedEx service chosen earlier (older tasks, the API) keeps the
+    FedEx invoice flow, and then this is None."""
     selected = task.get("selected_service") or {}
-    if selected: return selected.get("kind") == "sea"
-    return (task.get("fields") or {}).get("direction") != "us_cn"
+    if selected: return selected.get("kind") if selected.get("kind") in {"sea", "air"} else None
+    return "air" if (task.get("fields") or {}).get("direction") == "us_cn" else "sea"
+
+
+def sea_mode(task):
+    return company_kind(task) == "sea"
 
 
 def shipment_check(task):
-    return sea_document_check(task.get("fields") or {}) if sea_mode(task) else document_check(task.get("fields") or {})
+    kind, fields = company_kind(task), task.get("fields") or {}
+    if kind == "sea": return sea_document_check(fields)
+    if kind == "air": return air_document_check(fields, (task.get("selected_service") or {}).get("service"))
+    return document_check(fields)
 
 
 def inbound_numbers(value):
@@ -415,9 +427,63 @@ def sea_document_check(fields):
             "currency": "USD", "lines": lines, "inbound_tracking": inbound, "review_items": review, "source_ids": ["description"]}
 
 
+AIR_REVIEW = ["转人工约上门取件时间（免费）", "按单箱尺寸和重量要求用纸箱打包", "取件后称重，按实际计费重量付款"]
+DUTY_FREE_CNY = 5000
+
+
+def air_document_check(fields, channel=None):
+    """Luggage home by air: who it is picked up from in the US (English), who receives it in China, and an item list in CNY."""
+    f = clean_fields(fields); issues = []
+    def issue(code, message, field=None, item_index=None):
+        row = {"code": code, "message": message}
+        if field is not None: row["field"] = field
+        if item_index is not None: row["item_index"] = item_index
+        issues.append(row)
+    for key, label in [("sender_name", "美国取件人姓名"), ("sender_phone", "美国取件人电话"), ("sender_address", "美国取件地址"),
+                       ("recipient_name", "国内收件人姓名"), ("recipient_phone", "国内收件人电话"), ("recipient_address", "国内收件地址")]:
+        if not f.get(key): issue("missing_" + key, "缺少" + label, key)
+    for key in ["sender_name", "sender_address"]:
+        if CJK.search(str(f.get(key) or "")):
+            issue("chinese_us_party", "美国取件人的姓名和地址请用英文或拼音填写，例如 Wang Xiaoming。", key)
+    pickup = str(f.get("sender_address") or "")
+    if pickup and not re.search(r"\d", ZIP_IN_ADDRESS.sub("", pickup)):
+        issue("missing_street", "美国取件地址还缺门牌号和街道，请写在最前面，例如 1 Main St, Los Angeles, CA 90012。", "sender_address")
+    items = f.get("items") or []
+    if not items: issue("missing_items", "请添加货品清单。", "items")
+    total = Decimal(0); lines = []
+    for index, item in enumerate(items, 1):
+        name = str(item.get("description") or "").strip()
+        if not name: issue("missing_description", f"第 {index} 行缺少品名。", "description", index - 1)
+        elif name.lower() in {"gift", "gifts", "parts", "stuff", "礼物", "配件", "东西", "物品", "杂物", "日用品"}:
+            issue("vague_description", f"第 {index} 行品名太笼统，请写清是什么，例如 衣服、书。", "description", index - 1)
+        elif air.goods_words(name):
+            issue("refused_item", f"第 {index} 行（{name}）不能寄回国，海关发现会销毁整批，请拿出来。", "description", index - 1)
+        parsed = {}
+        for field, label in [("quantity", "数量"), ("unit_price", "价值")]:
+            if item.get(field) is None or item.get(field) == "":
+                issue("missing_" + field, f"第 {index} 行" + (f"（{name}）" if name else "") + f"还没填{label}。", field, index - 1)
+                continue
+            try:
+                value = number(item.get(field), f"第 {index} 行{label}")
+                if field == "quantity" and value != value.to_integral_value():
+                    raise ValidationError(f"第 {index} 行数量需要是整数。")
+                parsed[field] = value
+            except ValidationError as error:
+                issue("invalid_item", str(error), field, index - 1)
+        if len(parsed) != 2: continue
+        line = Decimal(str(money(parsed["quantity"] * parsed["unit_price"]))); total += line
+        lines.append({"description": name, "quantity": int(parsed["quantity"]), "unit_price": money(parsed["unit_price"]), "line_total": money(line)})
+    review = list(AIR_REVIEW)
+    if channel == "AIR-1":
+        review.append("入境中国大陆，把护照原件寄给海关，落地在机场拿行李申报单")
+        if total > DUTY_FREE_CNY: review.append(f"申报总值 {money(total):,.0f} 元，超过 5000 元免税额，可能要交税（可以按折旧申报）")
+    return {"status": "needs_correction" if issues else "checked", "kind": "air", "issues": issues, "calculated_total": money(total),
+            "currency": "CNY", "lines": lines, "review_items": review, "source_ids": ["description"]}
+
+
 def task_progress(task):
     """Progress means preparation, never a booking or verified carrier acceptance."""
-    if sea_mode(task): return _sea_progress(task)
+    if company_kind(task): return _company_progress(task, company_kind(task))
     fields = task.get('fields') or {}
     estimate = task.get('quote') or {}
     selected = task.get('selected_service') or {}
@@ -452,51 +518,84 @@ def task_progress(task):
             'missing_fields': missing, 'document_issue_count': len(checks.get('issues', [])) if checks else None}
 
 
-def _select_sea(task, code):
+def _select_company(task, code, kind):
     estimate = task.get("quote") or {}
-    offer = estimate.get("sea") or {}
+    offer = estimate.get(kind) or {}
     if offer.get("status") != "estimated":
-        raise ValidationError("请先保存包裹信息、看到海运价格，再选渠道。")
+        raise ValidationError("请先保存包裹信息、看到运费，再选渠道。")
     option = next((row for row in offer.get("options", []) if row.get("code") == code), None)
     if not option:
         raise ValidationError("这个渠道不在当前报价里，请重新比较。")
     rate = (estimate.get("exchange") or {}).get("usd_cny")
-    task["selected_service"] = {"service": code, "kind": "sea", "name": option["zh"], "name_en": option["en"],
+    task["selected_service"] = {"service": code, "kind": kind, "name": option["zh"], "name_en": option["en"],
         "known_subtotal": option["total"], "currency": "CNY", "approx_usd": round(option["total"] / rate, 2) if rate else None,
-        "per_kg": option["per_kg"], "charged_kg": offer.get("charged_kg"), "transit_zh": option["transit_zh"], "transit_en": option["transit_en"],
-        "duties_included": bool(offer.get("duties_included"))}
+        "per_kg": option.get("per_kg"), "per_jin": option.get("per_jin"), "charged_kg": offer.get("charged_kg") or offer.get("billable_kg"),
+        "transit_zh": option["transit_zh"], "transit_en": option["transit_en"],
+        "duties_included": bool(option.get("duties_included", offer.get("duties_included")))}
     return task["selected_service"]
 
 
-def _sea_progress(task):
+def _company_progress(task, kind):
     fields = task.get("fields") or {}
     estimate = task.get("quote") or {}
-    offer = estimate.get("sea") or {}
+    offer = estimate.get(kind) or {}
+    air_line = kind == "air"
     selected = task.get("selected_service") or {}
     checks = task.get("checks") or {}
     missing = missing_shipment_fields(fields)
     details_done = not missing and offer.get("status") == "estimated"
-    selected_done = details_done and selected.get("kind") == "sea" and any(
+    selected_done = details_done and selected.get("kind") == kind and any(
         row.get("code") == selected.get("service") and row.get("total") == selected.get("known_subtotal") for row in offer.get("options", []))
-    sea_checks = checks if checks.get("kind") == "sea" else {}
+    sea_checks = checks if checks.get("kind") == kind else {}
     documents_done = sea_checks.get("status") == "checked"
     ready = bool(details_done and selected_done and documents_done)
     done = [details_done, selected_done, documents_done, ready]
     descriptions = [
-        "包裹信息已填好，可以比较海运渠道" if details_done else offer.get("message") or estimate.get("message") or
-            ("请补充：" + "、".join(LABELS.get(key, key) for key in missing) if missing else "保存包裹信息并比较运费"),
-        "已选 " + str(selected.get("name")) if selected_done else "比较海运渠道，选一个",
-        "收件人和货品清单已填好" if documents_done else ("发现 " + str(len(sea_checks.get("issues", []))) + " 项需要修正" if sea_checks else "填写美国收件人和货品清单"),
-        "可以打印清单，转人工拿仓库地址" if ready else "选好渠道、填好收件人和货品后生成清单",
+        ("包裹信息已填好，可以比较" + ("回国空运" if air_line else "海运") + "渠道") if details_done else offer.get("message") or estimate.get("message") or
+            ("请补充：" + "、".join(({**LABELS, **US_CN_LABELS} if air_line else LABELS).get(key, key) for key in missing) if missing else "保存包裹信息并比较运费"),
+        "已选 " + str(selected.get("name")) if selected_done else "比较" + ("回国空运" if air_line else "海运") + "渠道，选一个",
+        ("寄件人、收件人和货品清单已填好" if air_line else "收件人和货品清单已填好") if documents_done else
+            ("发现 " + str(len(sea_checks.get("issues", []))) + " 项需要修正" if sea_checks else
+             ("填写美国取件地址、国内收件人和货品清单" if air_line else "填写美国收件人和货品清单")),
+        ("可以打印清单，转人工约上门取件" if air_line else "可以打印清单，转人工拿仓库地址") if ready else "选好渠道、填好" + ("寄件人、收件人" if air_line else "收件人") + "和货品后生成清单",
     ]
     first_pending = next((index for index, complete in enumerate(done) if not complete), None)
     steps = [{"id": step_id, "title": title, "status": "complete" if complete else "current" if index == first_pending else "pending",
               "description": descriptions[index]}
              for index, (step_id, title, complete) in enumerate(zip(["details", "service", "documents", "summary"],
-                                                                   ["补齐需求", "选择渠道", "收件人与货品", "准备清单"], done))]
+                                                                   ["补齐需求", "选择渠道", "寄件人、收件人与货品" if air_line else "收件人与货品", "准备清单"], done))]
     next_view = "rates" if not selected_done else "documents" if not documents_done else "summary"
-    return {"mode": "sea", "steps": steps, "next_view": next_view, "ready_for_summary": ready, "missing_fields": missing,
+    return {"mode": kind, "steps": steps, "next_view": next_view, "ready_for_summary": ready, "missing_fields": missing,
             "document_issue_count": len(sea_checks.get("issues", [])) if sea_checks else None}
+
+
+def company_steps(task):
+    """The offline steps after the checklist for the company's line, with whether each one is already done."""
+    if company_kind(task) == "air": return air_steps(task)
+    return sea_steps(task)
+
+
+def air_steps(task):
+    channel = (task.get("selected_service") or {}).get("service")
+    customs = ({"zh": "入境中国、把护照原件寄给海关", "en": "Enter China and mail your passport to customs",
+                "detail_zh": "落地时在机场拿行李申报单，申报价值 5000 元以内免税。行李到海关第 4 个工作日起收仓储费 0.5 元/kg/天，由海关出账单。",
+                "detail_en": "Pick up a baggage declaration at the airport; up to CNY 5,000 is duty-free. Storage of CNY 0.5/kg/day starts on the 4th working day, billed by customs."}
+               if channel == "AIR-1" else
+               {"zh": "包清关包税，什么都不用管", "en": "Customs and duties are handled for you",
+                "detail_zh": "只能寄个人旧行李；全新物品不包税。", "detail_en": "Used personal belongings only; brand-new items are not covered."})
+    return [
+        {"id": "pickup", "zh": "转人工约上门取件", "en": "Book a free pickup with an agent",
+         "detail_zh": "美国免费上门取件，客服会跟你约时间。", "detail_en": "Pickup in the US is free; an agent arranges the time.", "done": False},
+        {"id": "pack", "zh": "用纸箱打包", "en": "Pack in cartons",
+         "detail_zh": "最长边小于 118 cm、第二长边小于 74 cm，单箱实重不超过 25 kg、体积重不超过 30 kg，超了每项加 280 元。",
+         "detail_en": "Longest side under 118 cm, second under 74 cm, at most 25 kg actual and 30 kg volume weight per box; each limit exceeded adds CNY 280.", "done": False},
+        {"id": "weigh", "zh": "取件后称重付款", "en": "Weigh and pay after pickup",
+         "detail_zh": "按实际称出的计费重量收费，可能和这里的估算不同。", "detail_en": "The final charge uses the measured weight, which may differ from this estimate.", "done": False},
+        {"id": "customs", **customs, "done": False},
+        {"id": "home", "zh": "清关后包邮到家", "en": "Delivered to your door in China",
+         "detail_zh": "空运 1–3 天到海关，清关大约 10 天，之后国内快递送到家；单号可以在“追踪”页查。",
+         "detail_en": "1–3 days by air, about 10 days for customs, then a domestic courier delivers it; track the number on the Track page.", "done": False},
+    ]
 
 
 def sea_steps(task):
@@ -554,9 +653,47 @@ body{font:15px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:
         "</ol><p>这份清单不是订单，尚未订舱。运费是按你填的重量尺寸估算的，最终以仓库称重为准。Prepared by Parcel Desk.</p>"
 
 
+def _air_summary_html(task):
+    esc = lambda value: html.escape(str(value if value is not None and value != "" else "待填写"))
+    fields = task.get("fields") or {}
+    progress = task_progress(task)
+    offer = (task.get("quote") or {}).get("air") or {}
+    selected = task.get("selected_service") or {}
+    checks = task.get("checks") if (task.get("checks") or {}).get("kind") == "air" else {}
+    us_side = esc(fields.get("destination_city") or fields.get("destination_state") or "US")
+    route = us_side + (" " + esc(fields.get("destination_zip")) if fields.get("destination_zip") else "") + " → " + esc(fields.get("origin_province"))
+    facts = [("货品", fields.get("goods")), ("实际重量（kg）", measure(fields.get("weight_kg"))),
+             ("尺寸（cm）", " × ".join(str(measure(fields.get(key)) or "待填写") for key in ["length_cm", "width_cm", "height_cm"])),
+             ("美国取件", " · ".join(str(fields.get(key)) for key in ["sender_name", "sender_phone", "sender_address"] if fields.get(key)) or None),
+             ("国内收件", " · ".join(str(fields.get(key)) for key in ["recipient_name", "recipient_phone", "recipient_address"] if fields.get(key)) or None)]
+    rows = "".join("<tr><th>" + esc(label) + "</th><td>" + esc(value) + "</td></tr>" for label, value in facts)
+    if progress["steps"][1]["status"] == "complete":
+        cost = ("<p><strong>" + esc(selected.get("name")) + "</strong>（" + esc(selected.get("transit_zh")) + "）</p><p>估算运费：<strong>人民币 " +
+                format(selected["known_subtotal"], ",.2f") + " 元</strong>" + ("（约 USD " + format(selected["approx_usd"], ",.2f") + "）" if selected.get("approx_usd") else "") +
+                "，计费 " + esc(offer.get("jin")) + " 斤，含每箱 80 元保险" + ("，包清关包税" if selected.get("duties_included") else "，含清关费 390 元") + "</p>")
+    else:
+        cost = "<p>还没选回国空运渠道。</p>"
+    lines = (checks or {}).get("lines") or []
+    items = ("<table><tr><th>品名</th><th>数量</th><th>每件价值（元）</th></tr>" + "".join(
+        "<tr><td>" + esc(row["description"]) + "</td><td>" + str(row["quantity"]) + "</td><td>" + format(row["unit_price"], ".2f") + "</td></tr>" for row in lines) +
+        "</table><p>申报合计：人民币 " + format(checks["calculated_total"], ",.2f") + " 元</p>") if lines else "<p>货品清单待填写。</p>"
+    todo = "".join("<li><strong>" + esc(step["zh"]) + "</strong>：" + esc(step["detail_zh"]) + "</li>" for step in air_steps(task))
+    pending = [issue["message"] for issue in (checks or {}).get("issues", [])]
+    pending += ["补充" + LABELS.get(key, key) for key in progress["missing_fields"]]
+    pending += [step["description"] for step in progress["steps"][:3] if step["status"] != "complete"]
+    pending = list(dict.fromkeys(pending))
+    missing = ("<h2>还缺什么</h2><ul>" + "".join("<li>" + esc(item) + "</li>" for item in pending) + "</ul>") if pending else "<p>网上要填的都填好了。</p>"
+    return """<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>回国行李寄件清单 · Parcel Desk</title><style>
+body{font:15px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#17323b;max-width:850px;margin:32px auto;padding:30px}h1{font-size:28px}h2{font-size:20px;margin-top:28px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #dfe5e0;padding:8px;text-align:left}th{width:30%;background:#f5f7f4}button{padding:8px 14px}@media print{button{display:none}}</style>
+<button onclick="window.print()">打印 / 另存为 PDF</button><h1>回国行李寄件清单</h1><p>""" + esc(air.AIR["company"]) + "（模拟公司）· " + route + "</p><p>任务：" + esc(task.get("id")) + " · 更新时间：" + esc(task.get("updated_at")) + \
+        "</p><table>" + rows + "</table><h2>回国空运渠道</h2>" + cost + "<h2>货品清单</h2>" + items + missing + "<h2>接下来怎么寄</h2><ol>" + todo + \
+        "</ol><p>禁止寄的东西：" + esc(air.AIR["refused_zh"]) + "</p><p>这份清单不是订单，尚未订舱。运费是按你填的重量尺寸估算的，最终以取件称重为准。Prepared by Parcel Desk.</p>"
+
+
 def summary_html(task):
     """Original printable preparation checklist, with all user-controlled text escaped."""
-    if sea_mode(task): return _sea_summary_html(task)
+    if company_kind(task) == "sea": return _sea_summary_html(task)
+    if company_kind(task) == "air": return _air_summary_html(task)
     esc = lambda value: html.escape(str(value if value is not None and value != '' else '待填写'))
     fields = task.get('fields') or {}
     progress = task_progress(task)

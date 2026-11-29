@@ -7,6 +7,8 @@ import re
 from . import address
 from .goods_en import COUNT, suggested_items
 
+# Luggage home is declared in RMB: 30元, 30块, ¥30.
+PRICE_CNY = re.compile(r"(?:¥|￥|RMB\s*|CNY\s*)(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*(?:元|块|人民币|rmb\b|cny\b)", re.I)
 PRICE = re.compile(r"(?:US\s*\$|\$)\s*(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*(?:美元|美金|刀|usd\b|dollars?\b)", re.I)
 FILLER = re.compile(r"再加|加上|另外|还要|每[件个瓶双本包盒条套支罐袋顶副只张台片]?|单价|价值|一共|总共|大概|左右|差不多|我有|我要寄|要寄|寄|有|是|的|各|each|@|[:：=（）()]", re.I)
 TRACKING_WORDS = re.compile(r"单号|快递号|运单|tracking", re.I)
@@ -36,10 +38,10 @@ def _cn_party(message):
     return {key: parsed[key] for key in ("name", "phone", "address") if parsed.get(key)}
 
 
-def _item_lines(message):
+def _item_lines(message, price_pattern=PRICE):
     rows = []
     for segment in SEGMENTS.split(message):
-        count, price = COUNT.search(segment), PRICE.search(segment)
+        count, price = COUNT.search(segment), price_pattern.search(segment)
         if not (count or price) or address.US_ZIP.search(segment) and not price: continue
         name = segment
         for match in (count, price):
@@ -73,15 +75,18 @@ def _merge_items(existing, lines):
     return [row for row in items if row.get("description")]
 
 
-def document_fill(message, task, sea_mode):
-    """A field patch for the documents page, plus what was filled, or None when nothing applies."""
+def document_fill(message, task, kind):
+    """A field patch for the documents page, plus what was filled, or None when nothing applies.
+
+    kind is the company's line ("sea", "air") or None for a FedEx invoice."""
+    sea_mode = kind == "sea"
     fields = task.get("fields") or {}
     us_cn = fields.get("direction") == "us_cn"
     patch = {}
     us_party = "sender" if us_cn else "recipient"
     for key, value in _us_party(task, message).items():
         patch[us_party + "_" + key] = value
-    if not sea_mode and not patch:
+    if not sea_mode and (kind == "air" or not patch):
         cn_party = "recipient" if us_cn else "sender"
         for key, value in _cn_party(message).items():
             patch[cn_party + "_" + key] = value
@@ -90,7 +95,7 @@ def document_fill(message, task, sea_mode):
         if numbers:
             known = [n for n in re.split(r"[\s,，、;；/]+", str(fields.get("inbound_tracking") or "")) if n]
             patch["inbound_tracking"] = ", ".join(dict.fromkeys(known + numbers))
-    lines = _item_lines(message)
+    lines = _item_lines(message, PRICE_CNY if kind == "air" else PRICE)
     if lines:
         base = fields.get("items") or [{key: row[key] for key in ("description", "quantity", "unit_price")} for row in suggested_items(fields.get("goods"))]
         patch["items"] = _merge_items(base, lines)

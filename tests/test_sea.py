@@ -216,11 +216,13 @@ class SeaShippingFlowTests(unittest.TestCase):
         task["fields"].update(self.documents()); task["checks"] = document_check(task["fields"])
         self.assertFalse(task_progress(task)["ready_for_summary"])
 
-    def test_us_to_china_keeps_the_invoice_flow(self):
+    def test_us_to_china_goes_by_the_air_line_and_fedex_keeps_the_invoice(self):
         from parcel.domain import shipment_check, task_progress
         task = {"fields": {"direction": "us_cn"}, "quote": None, "checks": None, "selected_service": None}
+        self.assertEqual((task_progress(task)["mode"], shipment_check(task)["kind"]), ("air", "air"))
+        task["selected_service"] = {"service": "IE", "known_subtotal": 1}
         self.assertNotIn("mode", task_progress(task))
-        self.assertNotEqual(shipment_check(task).get("kind"), "sea")
+        self.assertNotIn("kind", shipment_check(task))
 
 
 class DocumentsPageTests(unittest.TestCase):
@@ -240,7 +242,8 @@ class DocumentsPageTests(unittest.TestCase):
         self.assertIn("收件人与货品页（海运）", context["customer_is_on_page"])
         self.assertEqual(context["document_check"]["issues"], [{"code": "non_english_description", "field": "description", "item_index": 0}])
         self.assertNotIn("customer_is_on_page", shipment_context({"fields": {}}))
-        self.assertIn("FedEx", shipment_context({"fields": {"direction": "us_cn"}, "_page": "documents"})["customer_is_on_page"])
+        self.assertIn("回国行李空运", shipment_context({"fields": {"direction": "us_cn"}, "_page": "documents"})["customer_is_on_page"])
+        self.assertIn("FedEx", shipment_context({"fields": {"direction": "us_cn"}, "selected_service": {"service": "IE"}, "_page": "documents"})["customer_is_on_page"])
 
 
 class ChatFillsDocumentsTests(unittest.TestCase):
@@ -281,7 +284,7 @@ class ChatFillsDocumentsTests(unittest.TestCase):
 
     def test_only_on_the_documents_page(self):
         from parcel.fill import document_fill
-        self.assertIsNone(document_fill("体积重怎么算？", self.task(), True))
+        self.assertIsNone(document_fill("体积重怎么算？", self.task(), "sea"))
         from parcel.goods_en import suggested_items
         self.assertEqual(suggested_items("几件衣服，还有点零食和一瓶面霜"),
                          [{"description": "衣服", "description_en": "Clothing", "quantity": None, "unit_price": None},
