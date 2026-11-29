@@ -125,6 +125,19 @@ def destination_conflict(zip_code, state=None, city=None):
 MAX_TABLE_KG = Decimal("20.5")
 
 
+def company_weights(weight_kg, length_cm, width_cm, height_cm):
+    """Charged weight on the company's two lines, for the help-page calculator."""
+    actual, dims = float(weight_kg), sorted((float(length_cm), float(width_cm), float(height_cm)), reverse=True)
+    volume_sea = dims[0] * dims[1] * dims[2] / sea.SEA["volume_divisor"]
+    billable_sea = float(sea._round_up(max(actual, volume_sea)))
+    volume_air = dims[0] * dims[1] * dims[2] / air.AIR["volume_divisor"]
+    billable_air = max(actual, volume_air)
+    jin = int((Decimal(str(billable_air)) / air.JIN).to_integral_value(ROUND_CEILING))
+    return {"sea": {"volume_kg": round(volume_sea, 2), "billable_kg": billable_sea, "charged_kg": max(billable_sea, float(sea.MIN_KG)),
+                    "divisor": sea.SEA["volume_divisor"], "minimum_kg": sea.MIN_KG},
+            "air": {"volume_kg": round(volume_air, 2), "billable_kg": round(billable_air, 2), "jin": jin, "divisor": air.AIR["volume_divisor"]}}
+
+
 def billable_weight(weight_kg, length_cm, width_cm, height_cm):
     """Charged weight for one parcel: the higher of actual and L×W×H/5000, rounded up to 0.5 kg.
 

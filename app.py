@@ -15,7 +15,7 @@ CONFIG_PATH=ROOT/".env.local"
 load_local_config(CONFIG_PATH)
 
 from parcel.goods_en import suggested_items
-from parcel.domain import quote,document_check,shipment_check,company_steps,company_kind,document_html,summary_html,select_service,task_progress,billable_weight,ValidationError,RATES
+from parcel.domain import company_weights,quote,document_check,shipment_check,company_steps,company_kind,document_html,summary_html,select_service,task_progress,billable_weight,ValidationError,RATES
 from parcel.assistant import chat,update
 from parcel.address import parse as parse_address
 from parcel.regions import public_data as region_data,resolve_destination
@@ -181,6 +181,7 @@ class Handler(BaseHTTPRequestHandler):
             if path=="/api/weight":
                 result=billable_weight(body.get("weight_kg"),body.get("length_cm"),body.get("width_cm"),body.get("height_cm"))
                 result.pop("volumetric_exact")
+                result["company"]=company_weights(body.get("weight_kg"),body.get("length_cm"),body.get("width_cm"),body.get("height_cm"))
                 return self.send(result)
             if path=="/api/parse-address":
                 kind=body.get("kind")

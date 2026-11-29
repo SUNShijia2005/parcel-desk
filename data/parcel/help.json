@@ -11,10 +11,10 @@
           "calculator": true,
           "q_zh": "为什么收费重量和我称的不一样？",
           "q_en": "Why is the charged weight different from what I weighed?",
-          "a_zh": "又大又轻的箱子会按体积算重量。系统比较“实际重量”和“体积重”，取较大的那个，再向上取整到 0.5 kg。",
-          "a_en": "Large, light boxes are charged by size. The higher of the actual weight and the volumetric weight is used, then rounded up to the next 0.5 kg.",
-          "example_zh": "体积重 = 长 × 宽 × 高（cm）÷ 5000。50 × 40 × 30 cm、实重 10 kg 的箱子，体积重是 12 kg，所以按 12 kg 收费。",
-          "example_en": "Volumetric weight = length × width × height (cm) ÷ 5000. A 50 × 40 × 30 cm box weighing 10 kg has a volumetric weight of 12 kg, so it is charged as 12 kg.",
+          "a_zh": "又大又轻的箱子会按体积算重量：比较实际重量和体积重，取大的那个。不同线路的算法不一样，下面的计算器三种都会算。",
+          "a_en": "Large, light boxes are charged by size: the higher of the actual weight and the volume weight is used. Each line works it out a little differently; the calculator below shows all three.",
+          "example_zh": "海运寄美国：体积重 = 长×宽×高（cm）÷ 6000，向上进到 0.5 kg，整票不到 12 kg 按 12 kg 收。回国行李空运：÷ 5000，按斤（0.5 kg）向上取整。FedEx 参考价：÷ 5000，向上进到 0.5 kg。",
+          "example_en": "Sea to the US: volume weight = L×W×H (cm) ÷ 6000, rounded up to 0.5 kg, at least 12 kg per shipment. Luggage home by air: ÷ 5000, rounded up to the jin (0.5 kg). FedEx reference: ÷ 5000, rounded up to 0.5 kg.",
           "sources": [
             "weight"
           ]
@@ -23,49 +23,39 @@
           "id": "ship-back",
           "q_zh": "能从美国寄回中国吗？价格怎么算？",
           "q_en": "Can I ship from the US back to China? How is it priced?",
-          "a_zh": "能。在寄件页顶部把“寄件方向”切到“美国 → 中国”。价格用 FedEx 美国公开标准价（List Rates 2026）里寄往中国大陆的 N 区价格，按美元计，旁边给出约合人民币。从美国哪里寄、寄到中国哪个省价格都一样，所以美国邮编可以不填。",
-          "a_en": "Yes. Switch \"Direction\" at the top of the Shipping page to US → China. Prices come from FedEx's 2026 U.S. standard list rates to mainland China (zone N), in US dollars with an approximate CNY figure. The price is the same from anywhere in the US to any Chinese province, so the US ZIP code is optional.",
-          "example_zh": "10 磅（约 4.5 kg）、12×10×8 英寸的箱子，国际经济约 344 美元，国际优先约 360 美元（未含燃油等附加费）。",
-          "example_en": "A 10 lb (about 4.5 kg) box of 12×10×8 in: about $344 International Economy, $360 International Priority, before fuel and other surcharges.",
+          "a_zh": "能，走蓝海集运的回国行李空运。在寄件页把“寄件方向”切到“美国 → 中国”，填重量和箱子尺寸就能看到价格。有两个渠道：自己清关（21 kg 以下首斤 200 元、之后 40 元/斤；21 kg 以上 20 元/斤；100 kg 以上 15 元/斤；另加清关费 390 元），包清关包税（27.5 元/斤，所有东西加起来满 21 kg 才能走）。每箱含 80 元保险，美国免费上门取件，国内包邮到家。",
+          "a_en": "Yes, with BlueWave's luggage-by-air line. Switch Direction to US → China on the Shipping page and enter the weight and box size. Two lines: you clear customs (under 21 kg CNY 200 for the first jin then 40 per jin; 21 kg+ 20 per jin; 100 kg+ 15 per jin; plus CNY 390 clearance), or customs and duties included (CNY 27.5 per jin, at least 21 kg in total). Each box includes CNY 80 insurance; pickup in the US is free and delivery in China is to the door.",
+          "example_zh": "一箱 23 kg、60×40×40 cm 的旧衣服：按 46 斤算，包清关包税约 1,345 元，自己清关约 1,390 元。",
+          "example_en": "A 23 kg box of used clothes, 60×40×40 cm, is 46 jin: about CNY 1,345 with customs included, CNY 1,390 if you clear customs.",
           "details_zh": [
-            "这个方向按磅计费：实重和体积重（长×宽×高，单位英寸，÷139）都向上取整到整磅，取较大的那个。",
-            "单件价格表覆盖 1–100 磅；更重或超大的包裹会提示另算。",
-            "从广东、福建寄出用 FedEx 单独的一张价目表，本工具已收录；寄到广东、福建按美国寄中国的价格算。"
+            "自己清关的渠道要本人入境中国大陆，并把护照原件寄给海关；落地时在机场拿行李申报单，申报价值 5000 元以内免税（可以按折旧申报）。行李到海关第 4 个工作日起收仓储费 0.5 元/kg/天，由海关出账单。",
+            "包清关包税只能寄个人旧行李，全新物品不包税。",
+            "价格页下面还列了 FedEx 国际快递的参考价（美元价目表），只用来比较。"
           ],
           "details_en": [
-            "This direction is billed in pounds: actual weight and dimensional weight (L×W×H in inches ÷ 139) are each rounded up to a whole pound, and the higher is used.",
-            "The single-package table covers 1–100 lb; heavier or oversized parcels are flagged.",
-            "Shipments leaving Guangdong or Fujian use FedEx's separate table, which this tool includes; sending to them uses the US → China rates."
+            "On the line where you clear customs you must enter mainland China and mail your original passport to customs; pick up a baggage declaration at the airport. Up to CNY 5,000 declared is duty-free (depreciated value is fine). Storage of CNY 0.5/kg/day starts on the 4th working day, billed by customs.",
+            "The customs-included line is for used personal belongings only; brand-new items are not covered.",
+            "FedEx express prices (its US dollar list) are shown below for comparison only."
           ],
-          "keywords_zh": "寄回国 寄回中国 美国寄中国 反方向 美元 磅",
-          "keywords_en": "ship back to china us to china reverse usd pounds",
-          "sources": [
-            "fuel"
-          ],
-          "links": [
-            {
-              "title_zh": "FedEx 2026 美国标准价目表（第 64–65 页为中国大陆）",
-              "title_en": "FedEx 2026 U.S. standard list rates (pp. 64–65: mainland China)",
-              "url": "https://www.fedex.com/content/dam/fedex/us-united-states/services/FedEx_Standard_List_Rates_2026.pdf"
-            }
-          ],
-          "checked": "2026-11-26"
+          "keywords_zh": "寄回国 寄回中国 美国寄中国 回国行李 空运 包税 清关 斤",
+          "keywords_en": "ship back to china us to china luggage air customs duties jin",
+          "sources": []
         },
         {
           "id": "extra-fees",
           "q_zh": "除了基础运费，还可能有哪些费用？",
           "q_en": "What can be charged on top of the base rate?",
-          "a_zh": "寄到美国每票固定有一笔 19.30 元入境处理费，估算里已经算进去了。另外几项要看具体情况，估算里不会自动加：燃油附加费（每周变）、偏远地区费或住宅派送费、关税和清关费用。",
-          "a_en": "Every US shipment has a CNY 19.30 inbound processing fee, which the estimate already includes. Other charges depend on the shipment and are not added automatically: a weekly fuel surcharge, remote-area or residential delivery fees, and duties or clearance charges.",
+          "a_zh": "蓝海集运的价格里已经包含运费；海运寄美国还包税。可能另外加的有：箱子超尺寸的附加费、收件邮编偏远的费用，以及回国行李自己清关时海关收的仓储费。FedEx 参考价另有燃油、偏远和住宅等附加费。",
+          "a_en": "BlueWave's prices include the freight, and sea freight to the US includes duties. Extra charges can be: oversize box surcharges, remote ZIP fees, and customs storage on the luggage line where you clear customs yourself. The FedEx reference price has its own fuel, remote and residential surcharges.",
           "details_zh": [
-            "住宅派送费：24 元。如果已经收了偏远地区费，就不再另收住宅费。",
-            "偏远地区费：A 档 23 元；B 档 171 元或每公斤 3.90 元，取较高者；C 档 222 元或每公斤 5.10 元，取较高者。地址属于哪一档需要向承运人确认。",
-            "燃油附加费每周调整，可以在“寄件”页的“更多选项”里填当周百分比。"
+            "海运：最长边超过 120 cm、次长边超过 76 cm、围长达到 260 cm，每项加 180 元，可以叠加。偏远邮编普货每件 30–75 元，敏货每公斤加 2–5 元。",
+            "回国空运：最长边达到 118 cm、第二长边达到 74 cm、单箱实重超过 25 kg、体积重超过 30 kg，每项加 280 元；围长超过 260 cm 加 280 元，超过 300 cm 加 780 元。",
+            "FedEx 参考价：寄到美国每票有 19.30 元入境处理费；住宅派送费 24 元；偏远地区费 A 档 23 元，B、C 档按重量算；燃油附加费每周变。"
           ],
           "details_en": [
-            "Residential delivery: CNY 24. It is not added when a remote-area fee applies.",
-            "Remote-area fee: tier A CNY 23; tier B the higher of CNY 171 or CNY 3.90/kg; tier C the higher of CNY 222 or CNY 5.10/kg. The tier for an address must be confirmed with the carrier.",
-            "The fuel surcharge changes weekly; enter the current percentage under More options on the Shipping page."
+            "Sea: longest side over 120 cm, second side over 76 cm, or girth of 260 cm or more add CNY 180 each, and they add up. Remote ZIPs cost CNY 30–75 per parcel for general goods or CNY 2–5 more per kg for sensitive goods.",
+            "Air home: longest side 118 cm+, second side 74 cm+, over 25 kg actual or 30 kg volume weight per box add CNY 280 each; girth over 260 cm adds CNY 280, over 300 cm CNY 780.",
+            "FedEx reference: a CNY 19.30 entry fee per shipment to the US, CNY 24 residential delivery, remote area fees (tier A CNY 23, tiers B and C by weight), and a weekly fuel surcharge."
           ],
           "sources": [
             "inbound",
@@ -77,13 +67,13 @@
           "id": "final-price",
           "q_zh": "这里算出来的是最终价格吗？",
           "q_en": "Is the estimate the final price?",
-          "a_zh": "不是。它根据 FedEx 2026 年公开参考价表计算，用来比较和做预算。实际价格取决于你的账户折扣、当周燃油费和地址情况，以承运人最终报价为准。",
-          "a_en": "No. It uses FedEx's published 2026 reference table and is meant for comparison and budgeting. The actual price depends on your account discount, the week's fuel surcharge and the address; the carrier's quote is final.",
+          "a_zh": "不是最终价。蓝海集运的价格按你填的重量和尺寸估算，最后按仓库（海运）或取件时（回国空运）实际称重量尺寸收费。FedEx 那几行是公开参考价，只用来比较。",
+          "a_en": "No. BlueWave's prices are estimates from the weight and size you entered; the final charge uses what the warehouse (sea) or the pickup (air home) actually weighs and measures. The FedEx rows are public reference prices for comparison only.",
           "details_zh": [
-            "这些是 FedEx 公开优惠价，需要有客户账户、在中国付款。广东、福建寄出用另一张价目表，其他省份用同一张，本工具会按起运地自动选。"
+            "FedEx 参考价来自 FedEx 2026 年公开价目表：需要有客户账户、在中国付款；广东、福建寄出用另一张价目表，本工具会按起运地自动选。"
           ],
           "details_en": [
-            "These are FedEx published promotional rates for customer accounts paying in China. Guangdong and Fujian have their own table and other provinces share one; the tool picks by origin."
+            "The FedEx reference uses FedEx's 2026 public price lists, which need an account paying in China; Guangdong and Fujian use a separate list, chosen automatically by the origin."
           ],
           "sources": [
             "rate-scope"
@@ -100,47 +90,44 @@
         {
           "id": "cheaper",
           "q_zh": "怎么让运费便宜一点？",
-          "q_en": "How can I make shipping cheaper?",
-          "a_zh": "三个办法最有效：选国际经济（IE）服务；用刚好装得下的箱子，减少体积重；如果重量刚好超过某个 0.5 kg 档位，减掉一点包装就能降一档。",
-          "a_en": "Three things help most: choose International Economy (IE); use the smallest box that fits, to cut the volumetric weight; and if the weight is just over a 0.5 kg step, trimming packaging can drop it a step.",
-          "example_zh": "10.2 kg 会按 10.5 kg 收费；如果能减到 10 kg，就按 10 kg 收费。",
-          "example_en": "10.2 kg is charged as 10.5 kg; getting it down to 10 kg means it is charged as 10 kg.",
+          "q_en": "How can I pay less?",
+          "a_zh": "几个办法：海运选普船（比以星慢几天、便宜一点）；凑到 21 kg 或 101 kg 以上，每公斤单价更低；用刚好装得下的箱子，减少体积重；箱子别超过尺寸限制，免得加附加费。回国行李满 21 kg 可以选包清关包税，每斤 27.5 元。",
+          "a_en": "A few ways: by sea, the standard ship is a few days slower than ZIM and a little cheaper; at 21 kg or 101 kg and up the price per kg drops; use the smallest box that fits to cut the volume weight; and stay within the size limits to avoid surcharges. Luggage home of 21 kg or more can go on the customs-included line at CNY 27.5 per jin.",
+          "example_zh": "寄到美国西部的 20 kg 普货：普船按 24.5 元/kg，以星按 25.5 元/kg；再多 1 kg 到 21 kg，普船降到 23.5 元/kg。",
+          "example_en": "20 kg of general goods to the US West: CNY 24.5/kg on the standard ship, 25.5 on ZIM; one more kilo to 21 kg drops the standard ship to CNY 23.5/kg.",
           "details_zh": [
-            "IE 不能寄危险品；含电池、液体的物品要先确认能用哪种服务。"
+            "一箱里只要有一样敏货（食品、化妆品、液体等），整箱按敏货收，敏货比普货贵；能分开寄就分开。",
+            "整票不到 12 kg 也按 12 kg 收，小件可以攒一攒再寄。"
           ],
           "details_en": [
-            "IE does not accept dangerous goods; items with batteries or liquids need a service check first."
+            "One sensitive item (food, cosmetics, liquids…) makes the whole box sensitive goods, which cost more; ship them separately if you can.",
+            "Under 12 kg is charged as 12 kg, so small parcels are worth combining."
           ],
-          "keywords_zh": "省钱 便宜 降低 运费",
-          "keywords_en": "save cheaper reduce cost",
+          "keywords_zh": "便宜 省钱 降价 普船 以星 档位 体积重",
+          "keywords_en": "cheaper save money cheaper line tiers volume weight",
           "sources": [
-            "weight",
-            "rate-scope",
-            "dangerous"
+            "weight"
           ]
         },
         {
           "id": "services",
-          "q_zh": "IPE、IP、IE 三种服务有什么区别？",
-          "q_en": "What is the difference between IPE, IP and IE?",
-          "a_zh": "三种都是 FedEx 国际快递，都走空运、门到门，区别只在速度和价格；这里不提供海运。按 FedEx 的一般说法，从中国大陆寄美国：国际优先特快（IPE）通常 1–3 个工作日、中午前送到，最贵；国际优先（IP）通常 1–2 个工作日、当天下班前送到；国际经济（IE）通常 4–5 个工作日，最便宜。具体某个地址几天到，以 FedEx 为准。",
-          "a_en": "All three are FedEx international express services, by air and door to door; they differ only in speed and price. Sea freight is not offered here. In FedEx's general terms, from mainland China to the US: International Priority Express (IPE) usually takes 1–3 business days with midday delivery and costs the most; International Priority (IP) usually takes 1–2 business days with end-of-day delivery; International Economy (IE) usually takes 4–5 business days and costs the least. FedEx confirms the time for a specific address.",
-          "example_zh": "寄到区 1 的 10 kg 包裹，基础运费分别是：IPE 4,132 元，IP 3,931 元，IE 3,860 元。",
-          "example_en": "Base charges for 10 kg to zone 1: IPE CNY 4,132, IP CNY 3,931, IE CNY 3,860.",
+          "q_zh": "有哪些渠道？海运和空运有什么区别？",
+          "q_en": "What lines are there? How do sea and air differ?",
+          "a_zh": "中国寄美国走蓝海集运的海运，包税，有四个渠道：以星普货、以星敏货（开船后 16–20 天提取），普船普货（22–26 天）、普船敏货（22–25 天）。普货是一般东西和自带电池的电子产品，敏货是食品、化妆品、液体、粉末这类。美国寄回中国走回国行李空运：1–3 天到国内海关，清关大约 10 天。FedEx 国际快递（IE、IP、IPE）是空运门到门，只列出来做参考。",
+          "a_en": "China → US goes by BlueWave sea freight, duties included, on four lines: ZIM general and ZIM sensitive (picked up 16–20 days after sailing), standard general (22–26 days) and standard sensitive (22–25 days). General goods are ordinary items and electronics with built-in batteries; sensitive goods are food, cosmetics, liquids, powders and the like. US → China goes as luggage by air: 1–3 days to Chinese customs, about 10 days to clear. FedEx express (IE, IP, IPE) is door-to-door air, listed for reference only.",
+          "example_zh": "10 kg 普货寄美国东部按 12 kg 收：普船约 324 元，以星约 336 元。",
+          "example_en": "10 kg of general goods to the US East is charged as 12 kg: about CNY 324 on the standard ship, 336 on ZIM.",
           "details_zh": [
-            "IE 不承运危险品。",
-            "IPE 需要确认目的地邮编是否在服务范围内。"
+            "FedEx 参考时效：国际优先特快（IPE）通常 1–3 个工作日，国际优先（IP）通常 1–2 个工作日，国际经济（IE）通常 4–5 个工作日。"
           ],
           "details_en": [
-            "IE does not carry dangerous goods.",
-            "IPE coverage for the destination ZIP code needs confirmation."
+            "FedEx reference times: International Priority Express usually 1–3 business days, International Priority 1–2, International Economy 4–5."
           ],
-          "keywords_zh": "服务 区别 怎么选 优先 经济 特快 几天 多久 时效 快慢 空运 海运 飞机 船",
-          "keywords_en": "service difference priority economy express days how long transit air sea ocean",
+          "keywords_zh": "渠道 海运 空运 以星 普船 普货 敏货 时效 IE IP IPE",
+          "keywords_en": "lines sea air zim standard general sensitive transit ie ip ipe",
           "sources": [
-            "rate-scope",
             "transit",
-            "dangerous"
+            "rate-scope"
           ],
           "links": [
             {
@@ -199,15 +186,15 @@
           "id": "zone",
           "q_zh": "寄到美国不同地方，价格一样吗？",
           "q_en": "Does the price depend on where in the US it goes?",
-          "a_zh": "略有不同。美国西部 8 个州（加州、华盛顿、俄勒冈、内华达、亚利桑那、犹他、爱达荷、科罗拉多）属于区 1，其他地区属于区 2，区 1 稍便宜一些。系统按收件邮编自动判断。",
-          "a_en": "Slightly. Eight western states (California, Washington, Oregon, Nevada, Arizona, Utah, Idaho and Colorado) are zone 1; the rest of the US is zone 2, which costs a little more. The ZIP code decides the zone automatically.",
-          "example_zh": "10 kg 的国际经济（IE）基础运费：区 1 为 3,860 元，区 2 为 3,888 元。",
-          "example_en": "Base charge for 10 kg International Economy (IE): CNY 3,860 in zone 1, CNY 3,888 in zone 2.",
+          "a_zh": "海运按收件邮编第一位分三个区：0–3 开头是东部，4–7 开头是中部，8–9 开头是西部，西部最便宜，东部最贵。不知道邮编时按城市或州先估算。阿拉斯加、夏威夷、波多黎各不送。",
+          "a_en": "Sea freight has three zones by the first digit of the ZIP: 0–3 East, 4–7 Central, 8–9 West; West is cheapest and East most expensive. Without a ZIP the city or state is used. Alaska, Hawaii and Puerto Rico are not served.",
+          "example_zh": "12 kg 以上的普船普货：东部 27 元/kg，中部 26 元/kg，西部 24.5 元/kg。",
+          "example_en": "Standard ship, general goods, 12 kg and up: CNY 27/kg East, 26 Central, 24.5 West.",
           "details_zh": [
-            "区 1 邮编范围：CO 80000–81699、ID 83200–83999、UT 84000–84799、AZ 85000–86599、NV 89000–89899、CA 90000–96699、OR 97000–97999、WA 98000–99499。"
+            "FedEx 参考价另有自己的分区：美国西部 8 个州是区 1，其他是区 2。区 1 邮编范围：CO 80000–81699、ID 83200–83999、UT 84000–84799、AZ 85000–86599、NV 89000–89899、CA 90000–96699、OR 97000–97999、WA 98000–99499。"
           ],
           "details_en": [
-            "Zone 1 ZIP ranges: CO 80000–81699, ID 83200–83999, UT 84000–84799, AZ 85000–86599, NV 89000–89899, CA 90000–96699, OR 97000–97999, WA 98000–99499."
+            "The FedEx reference has its own zones: eight western states are zone 1, the rest zone 2. Zone 1 ZIPs: CO 80000–81699, ID 83200–83999, UT 84000–84799, AZ 85000–86599, NV 89000–89899, CA 90000–96699, OR 97000–97999, WA 98000–99499."
           ],
           "sources": [
             "us-zone"
@@ -317,8 +304,8 @@
           "id": "batteries",
           "q_zh": "电池、液体能寄吗？",
           "q_en": "Can I ship batteries or liquids?",
-          "a_zh": "不一定，要先确认物品类别、包装方式和承运条件。国际经济（IE）服务不收危险品。物品描述里出现电池或液体时，本工具不会直接报价，而是提示你先核对。",
-          "a_en": "Not automatically. The item category, packaging and service acceptance must be checked first, and International Economy (IE) does not accept dangerous goods. When the description mentions batteries or liquids, this tool asks for that check instead of quoting.",
+          "a_zh": "看是哪种电池。海运寄美国：自带电池的电子产品（比如手机）可以按普货寄；纯电池、配套电池、充电宝不收。回国行李空运：纯电池、带大功率电池的产品、充电宝都不能寄。液体、膏体、化妆品海运按敏货寄；回国行李不能寄香水、喷雾和粉末。",
+          "a_en": "It depends on the battery. Sea to the US: electronics with a built-in battery (a phone, say) go as general goods; loose or spare batteries and power banks are refused. Luggage home: batteries, high-power battery products and power banks are banned. Liquids, creams and cosmetics go by sea as sensitive goods; perfume, sprays and powders cannot go home in luggage.",
           "sources": [
             "dangerous"
           ],
@@ -329,10 +316,10 @@
           "id": "food",
           "q_zh": "能寄零食、茶叶这些吃的到美国吗？",
           "q_en": "Can I send snacks, tea or other food to the US?",
-          "a_zh": "一般可以寄包装好的食品当礼物，但要满足条件。按美国 FDA 的政策，你自己买的食品、由你本人寄给美国的自己、家人或朋友，而且不是拿去卖，就算没有提交食品“预先通知”（Prior Notice），FDA 和美国海关一般也不会处理。如果是商店直接帮你寄，寄件人就是商店，需要提交预先通知。",
-          "a_en": "Packaged food sent as a gift is usually fine if conditions are met. Under FDA policy, when you buy food and send it yourself to yourself, family or friends in the US, not for sale, FDA and US Customs generally take no action even without a food Prior Notice. If a store ships it for you, the store is the shipper and a Prior Notice is needed.",
-          "example_zh": "发票上每种食品写一行英文，例如 Dried mango, 200 g, gift, US$8。",
-          "example_en": "List each food on its own invoice line in English, e.g. Dried mango, 200 g, gift, US$8.",
+          "a_zh": "寄美国可以：海运按敏货收（各类食品都算敏货），整箱按敏货价。按美国 FDA 的政策，你自己买的食品、由你本人寄给美国的自己、家人或朋友，而且不是拿去卖，一般不用提交食品“预先通知”。从美国寄回中国的行李里不能有任何食品，海关发现会销毁整批。",
+          "a_en": "To the US, yes: food goes by sea as sensitive goods, and the whole box is charged at the sensitive rate. Under FDA policy, food you bought and send yourself to yourself, family or friends in the US, not for sale, generally needs no Prior Notice. Luggage going back to China must not contain any food; customs destroys the whole shipment if it finds some.",
+          "example_zh": "货品清单里每种食品写一行，比如“芒果干 2 包，每包 8 美元”。",
+          "example_en": "List each food on its own line, e.g. “dried mango, 2 bags, $8 each”.",
           "details_zh": [
             "寄件人要是你本人（个人），不是公司或商店。",
             "肉类、新鲜蔬果等还有检疫规定，可能不能寄；寄前对照 FedEx 的禁运和限运清单，或问 FedEx 客服。"
@@ -362,8 +349,8 @@
           "id": "prohibited",
           "q_zh": "哪些东西禁止寄？",
           "q_en": "What can't be shipped?",
-          "a_zh": "法律禁止出口或进口的物品都不能寄，比如武器弹药、伪造的货币、毒品，以及中国禁止出境的珍贵文物和濒危动植物。另外还有一些“限制物品”，需要许可证或承运人事先批准。寄前请对照 FedEx 的禁运和限运清单。",
-          "a_en": "Anything the law forbids to export or import cannot be shipped, such as weapons and ammunition, counterfeit money, narcotics, and items China prohibits from leaving the country such as protected cultural relics and endangered species. Restricted items need permits or carrier approval in advance. Check FedEx's prohibited and restricted list before shipping.",
+          "a_zh": "海运寄美国不收：配套电池或纯电池产品、管制刀具、易燃易爆等违禁品。回国行李不能寄：纯电池和带大功率电池的产品、充电宝、金银珠宝、带磁铁的产品、食品、药品和大量保健品、刀具、香薰香水、粉末、燕窝、樟脑丸、喷雾、香烟、贝壳、汽车零件、现金、钥匙、圣诞拉炮、大量文件、仿冒或盗版商品、动植物及其制品、易燃易爆物、武器弹药和气体。另外，法律禁止进出口的东西都不能寄。",
+          "a_en": "Sea to the US refuses spare or loose batteries, controlled knives, and flammable or explosive goods. Luggage home cannot contain batteries or high-power battery products, power banks, gold, silver or jewellery, magnets, food, medicine or bulk supplements, knives, aroma or perfume, powders, bird's nest, mothballs, sprays, cigarettes, shells, car parts, cash, keys, party poppers, bulk documents, counterfeits, plants or animals and their products, flammables, weapons or gases. Anything banned by law from export or import is out too.",
           "keywords_zh": "禁运 违禁 禁止 限制 不能寄 食品 零食 吃的 肉 水果 药品",
           "keywords_en": "prohibited restricted forbidden banned",
           "sources": [],
@@ -385,19 +372,13 @@
           "id": "oversize",
           "q_zh": "箱子很大或很重怎么办？",
           "q_en": "What if my box is very large or heavy?",
-          "a_zh": "超过下面任意一个尺寸，就属于“非标准包裹”，会有额外操作费和最低计费重量，需要人工确认价格。收费重量超过 20.5 kg 时，也超出了本工具的价表范围。",
-          "a_en": "A parcel over any of the limits below counts as non-standard: it carries an extra handling charge and a minimum charged weight, so the price needs review. A charged weight above 20.5 kg is also outside this tool's rate table.",
+          "a_zh": "海运寄美国：最长边超过 120 cm、次长边超过 76 cm、围长（最长边 + 2×(宽+高)）达到 260 cm，每项加收 180 元，可以叠加；最长边 240 cm 以上或围长 320 cm 以上不收。回国行李空运：每箱最长边要小于 118 cm、第二长边小于 74 cm、实重不超过 25 kg、体积重不超过 30 kg，超一项加 280 元；围长超过 260 cm 加 280 元，超过 300 cm 加 780 元。",
+          "a_en": "Sea to the US: longest side over 120 cm, second side over 76 cm, or girth (longest + 2×(width+height)) of 260 cm or more add CNY 180 each, and they add up; 240 cm+ long or 320 cm+ girth is not carried. Luggage by air: each box under 118 cm long and 74 cm on the second side, at most 25 kg actual and 30 kg volume weight; each limit exceeded adds CNY 280, girth over 260 cm adds CNY 280 and over 300 cm CNY 780.",
           "details_zh": [
-            "最长边超过 121 cm",
-            "第二长边超过 76 cm",
-            "长度 + 围长（长 + 2×宽 + 2×高）超过 266 cm",
-            "体积超过 169,901 cm³"
+            "FedEx 参考价的“非标准包裹”标准：最长边超过 121 cm、第二长边超过 76 cm、长度 + 围长超过 266 cm 或体积超过 169,901 cm³。"
           ],
           "details_en": [
-            "Longest side over 121 cm",
-            "Second-longest side over 76 cm",
-            "Length plus girth (length + 2×width + 2×height) over 266 cm",
-            "Volume over 169,901 cm³"
+            "FedEx reference “non-standard package” limits: longest side over 121 cm, second side over 76 cm, length + girth over 266 cm, or volume over 169,901 cm³."
           ],
           "sources": [
             "nonstandard",
@@ -457,8 +438,8 @@
           "id": "scope-limits",
           "q_zh": "能寄到其他国家，或者一次寄好几个箱子吗？",
           "q_en": "Can I ship to other countries, or several boxes at once?",
-          "a_zh": "目前不行。可以计算的是自备包装的单个包裹：中国大陆寄美国，0.5–20.5 kg；美国寄中国大陆，1–100 磅。多件、文件袋/信封类包装或其他国家，需要直接向承运人询价。",
-          "a_en": "Not yet. Rates cover one customer-packaged parcel: mainland China to the US, 0.5–20.5 kg, and the US to mainland China, 1–100 lb. For several boxes, envelopes or paks, or other countries, ask the carrier for a quote.",
+          "a_zh": "现在只做中国大陆和美国之间：中国寄美国走海运，美国寄中国走回国行李空运。一次只按一个箱子估算；几箱一起寄，可以分别估算，或者点“转人工”让客服合起来算。",
+          "a_en": "Only between mainland China and the US for now: sea freight to the US, luggage by air back to China. One box is estimated at a time; for several boxes, estimate each or ask an agent to price them together.",
           "keywords_zh": "其他国家 多件 多个箱子 信封 文件袋 范围",
           "keywords_en": "other countries multiple boxes envelope pak scope",
           "sources": [
@@ -504,8 +485,8 @@
           "id": "duties-payer",
           "q_zh": "关税谁付？寄件人能替收件人付吗？",
           "q_en": "Who pays duties? Can the sender pay them?",
-          "a_zh": "默认由收件人付。寄件人可以在运单上选择由寄件人支付关税和税费。要注意：如果收件人拒收或不付钱，寄件人最终要承担这些费用。",
-          "a_en": "By default the recipient pays. The sender can choose to pay duties and taxes on the air waybill. If the recipient refuses the parcel or does not pay, the sender is ultimately liable.",
+          "a_zh": "走蓝海集运海运寄美国是包税的，关税已经算在运费里，收件人不用另付。回国行李选“包清关包税”也一样；选“自己清关”就由你在入境时自己申报。走 FedEx（参考）时默认由收件人付，寄件人也可以在运单上选择自己付。",
+          "a_en": "BlueWave sea freight to the US includes duties in the price, so the recipient pays nothing more. The same goes for luggage home on the customs-included line; on the other line you declare it yourself on arrival. With FedEx (reference) the recipient pays by default, or the sender can choose to pay on the air waybill.",
           "keywords_zh": "关税 税费 谁付 付款",
           "keywords_en": "duties taxes who pays",
           "sources": [],
@@ -638,8 +619,8 @@
           "id": "invoice",
           "q_zh": "商业发票上要写什么？",
           "q_en": "What goes on a commercial invoice?",
-          "a_zh": "寄件人和收件人的姓名、地址、电话，以及每件货品的描述、数量、单价、金额、币种和原产地。进口人信息、HS 编码和签字也要在寄出前核对。",
-          "a_en": "Names, addresses and phone numbers of the sender and recipient, plus each item's description, quantity, unit price, amount, currency and country of origin. Importer details, HS codes and the signature also need checking before shipping.",
+          "a_zh": "走蓝海集运不用自己做商业发票：只要在“收件人与货品”页填收件人和货品清单（中文就行），报关由公司处理。下面这些是走 FedEx（参考）时商业发票要写的：寄件人和收件人的姓名、地址、电话，以及每件货品的描述、数量、单价、金额、币种和原产地。",
+          "a_en": "With BlueWave you do not prepare a commercial invoice: fill in the recipient and item list (in your own words) on the recipient and items page, and the company handles customs. A FedEx (reference) commercial invoice needs the sender's and recipient's names, addresses and phones, and each item's description, quantity, unit price, amount, currency and country of origin.",
           "sources": [
             "invoice"
           ]
@@ -769,8 +750,8 @@
           "id": "arrival",
           "q_zh": "能保证哪天送到吗？",
           "q_en": "Can a delivery date be guaranteed?",
-          "a_zh": "不能保证具体哪天。一般来说，从中国大陆寄美国：国际优先（IP）通常 1–2 个工作日，国际经济（IE）通常 4–5 个工作日；周末和节假日不算工作日，清关也可能耽误时间。有截止日期的话，寄件前先向 FedEx 确认你的邮编能否按时送到。",
-          "a_en": "Not a specific day. In general, from mainland China to the US, International Priority (IP) usually takes 1–2 business days and International Economy (IE) 4–5; weekends and holidays don't count, and customs can add time. If you have a deadline, confirm with FedEx before shipping that your ZIP code can be reached in time.",
+          "a_zh": "不能保证具体哪天。海运以星开船后 16–20 天可以提取，普船 22–26 天；回国行李空运 1–3 天到国内海关，正常清关大约 10 天，再由国内快递送到家。节假日和清关都可能耽误时间。",
+          "a_en": "No exact date can be promised. Sea: ZIM is ready 16–20 days after sailing, the standard ship 22–26 days. Luggage home: 1–3 days by air to Chinese customs, about 10 days to clear, then a domestic courier delivers it. Holidays and customs can add time.",
           "sources": [
             "transit"
           ],
@@ -844,19 +825,11 @@
           "id": "pickup",
           "q_zh": "能上门取件吗？",
           "q_en": "Can a courier pick up the parcel?",
-          "a_zh": "可以。登录 fedex.com 后使用“安排和管理取件”，可以约当天或下一个工作日上门取件；需要先注册 fedex.com 用户 ID。也可以把包裹送到 FedEx 服务网点。",
-          "a_en": "Yes. Sign in to fedex.com and use Schedule & Manage Pickups to book the same or next business day; a fedex.com user ID is required. You can also drop the parcel at a FedEx location.",
-          "keywords_zh": "取件 上门 预约 网点",
-          "keywords_en": "pickup collect schedule drop off",
-          "sources": [],
-          "links": [
-            {
-              "title_zh": "FedEx 安排和管理取件指南",
-              "title_en": "FedEx pickup scheduling guide",
-              "url": "https://www.fedex.com/content/dam/fedex/apac-asia-pacific/downloads/fedex-apac-pickup-user-guide-zh-cn.pdf"
-            }
-          ],
-          "checked": "2026-11-25"
+          "a_zh": "美国寄回国的行李是免费上门取件，选好渠道后点“转人工”约时间。中国寄美国的海运要自己用国内快递寄到蓝海集运的仓库，仓库地址由人工客服发给你。",
+          "a_en": "Luggage going home is picked up free at your US address; choose a line and talk to an agent to book a time. For sea freight to the US, send the parcel to BlueWave's warehouse by domestic courier; an agent gives you the address.",
+          "keywords_zh": "上门取件 取件 寄到仓库 仓库地址",
+          "keywords_en": "pickup collect warehouse address",
+          "sources": []
         }
       ]
     },
@@ -869,17 +842,17 @@
           "id": "steps",
           "q_zh": "一票寄件从头到尾要走哪几步？",
           "q_en": "What are the steps from start to finish?",
-          "a_zh": "四步：在“寄件”页填包裹信息并比较运费；选一个参考服务方案；在“寄件文件”页填发票和装箱单，点“保存并检查”；最后查看准备清单，打印或存成 PDF。页面顶部的进度条会显示你在哪一步。",
-          "a_en": "Four steps: enter the parcel on the Shipping page and compare rates; choose a reference service; fill in the invoice and packing list on the Documents page and click Save and check; then view and print the checklist. The progress bar shows where you are.",
+          "a_zh": "四步：在“寄件”页填包裹信息并比较运费；选一个蓝海集运的渠道；填收件人和货品（回国行李还要填美国取件地址），点“保存并检查”；最后看准备清单，打印或存成 PDF，再点“转人工”下单。页面顶部的进度条会显示你在哪一步。",
+          "a_en": "Four steps: fill in the parcel on the Shipping page and compare rates; choose a BlueWave line; fill in the recipient and items (and the US pickup address for luggage home) and click Save and check; then open the checklist, print it or save a PDF, and talk to an agent to book. The progress bar at the top shows where you are.",
           "details_zh": [
-            "想先看看效果，可以点页面底部的“体验寄件示例”，会新建一票虚构的 10 kg 上海寄洛杉矶示例。",
-            "不知道邮编也能先走完前两步：填城市或州就能比价，之后在寄件文件页粘贴完整收件地址，邮编会一起带回运费页。",
-            "从美国寄回中国：在寄件页顶部切换“寄件方向”，其余步骤一样，寄件文件页的寄件人和收件人会自动对调。"
+            "想先看看效果，可以点页面底部的“体验寄件示例”，会新建一票虚构的示例。",
+            "收件人、货品和快递单号可以直接在右边的 AI 对话里说，会自动填进表格。",
+            "从美国寄回中国：在寄件页顶部切换“寄件方向”，其余步骤一样。"
           ],
           "details_en": [
-            "To try it first, click Sample shipment at the bottom of the page to create a fictional 10 kg Shanghai to Los Angeles example.",
-            "You can finish the first two steps without a ZIP code: a city or state is enough to compare rates. Later, paste the full recipient address on the Documents page and the ZIP code can be carried back to the rate form.",
-            "Shipping from the US to China: switch Direction at the top of the Shipping page; the steps are the same and the Documents page swaps sender and recipient."
+            "To see how it works first, click “Sample shipment” at the bottom of the page for a made-up example.",
+            "You can also type the recipient, items and courier numbers in the AI chat on the right; they go straight into the form.",
+            "US → China: switch Direction at the top of the Shipping page; the steps are the same."
           ],
           "keywords_zh": "步骤 流程 怎么用 开始",
           "keywords_en": "steps process how to start",
@@ -889,7 +862,7 @@
           "id": "paste",
           "q_zh": "能把淘宝、微信里的地址直接粘贴进来吗？",
           "q_en": "Can I paste an address copied from Taobao or a chat?",
-          "a_zh": "能。寄件页和寄件文件页都有“粘贴整段地址识别”：把整段地址粘进去，点“识别并填入”，会自动拆出姓名、电话、省市区和详细地址（美国地址拆出街道、城市、州和邮编），并同时填到运费和发票里。识别只在本机按规则进行，不会发到外部网站；填好后请再看一眼。",
+          "a_zh": "能。寄件页和寄件文件页都有“粘贴整段地址识别”：把整段地址粘进去，点“识别并填入”，会自动拆出姓名、电话、省市区和详细地址（美国地址拆出街道、城市、州和邮编），并同时填到运费页和收件人页里。识别只在本机按规则进行，不会发到外部网站；填好后请再看一眼。",
           "a_en": "Yes. Both the Shipping and Documents pages have \"Paste a full address\": paste it and click Recognise to split out the name, phone, province, city, district and street (for US addresses: street, city, state and ZIP code). The details are filled into both the rate form and the invoice. Recognition runs locally with rules and nothing is sent to other websites; check the result afterwards.",
           "example_zh": "“张三，13800000000，浙江省杭州市西湖区文三路 123 号”会填成：姓名 张三、电话 13800000000、起运地 浙江 杭州。",
           "example_en": "\"Zhang San, 13800000000, 123 Wensan Rd, Xihu, Hangzhou, Zhejiang\" fills in the name, phone and origin Zhejiang · Hangzhou.",
@@ -911,8 +884,8 @@
           "id": "not-booking",
           "q_zh": "选了方案是不是就下单了？",
           "q_en": "Does choosing a service book the shipment?",
-          "a_zh": "不是。本工具只帮你准备资料：选的方案只是记下一个参考选择，不会订舱、付款，也不会把文件提交给海关。正式寄件要通过承运人完成。改了重量、尺寸、目的地等信息后，原来的选择会失效，需要重新比较再选。",
-          "a_en": "No. The tool only prepares information: the choice is recorded as a reference, with no booking, payment or customs submission. Ship through the carrier. Changing weight, size or destination clears the choice, so compare and choose again.",
+          "a_zh": "不是。选渠道只是记下你想走哪条线，不会订舱或付款。要下单，看完准备清单后点“转人工”，客服会告诉你仓库地址（海运）或约上门取件（回国行李）。改了重量、尺寸、目的地后，原来的选择会失效，需要重新比较再选。",
+          "a_en": "No. Choosing a line only records which one you want; nothing is booked or paid. To book, open the checklist and talk to an agent, who gives you the warehouse address (sea) or books the pickup (luggage home). Changing the weight, size or destination clears the choice; compare and choose again.",
           "keywords_zh": "下单 订舱 付款 预订",
           "keywords_en": "book order pay reserve",
           "sources": []
@@ -951,8 +924,8 @@
           "id": "checklist",
           "q_zh": "准备清单是什么？",
           "q_en": "What is the checklist?",
-          "a_zh": "它把这票寄件的关键信息汇总在一页：包裹信息、选定的参考方案和费用、单证检查结果，以及还要向承运人或海关确认的事项。可以打印或存成 PDF，寄件前对照着检查。",
-          "a_en": "It brings the shipment together on one page: parcel details, the chosen reference service and cost, the document check result and what still needs confirming with the carrier or customs. Print or save it as PDF to check before shipping.",
+          "a_zh": "它把这票寄件的关键信息汇总在一页：路线、包裹、选的渠道和价格、收件人和货品，以及接下来线下要做的几步（比如寄到仓库、约取件、清关）。可以打印或存成 PDF。",
+          "a_en": "One page with the key details of this shipment: route, parcel, the chosen line and price, recipient and items, and the offline steps still to do (such as sending to the warehouse, booking a pickup, customs). You can print it or save a PDF.",
           "keywords_zh": "清单 准备清单 汇总 打印",
           "keywords_en": "checklist summary print",
           "sources": []
@@ -988,8 +961,8 @@
           "id": "can-do",
           "q_zh": "AI 助手能做什么，不能做什么？",
           "q_en": "What can the AI assistant do, and not do?",
-          "a_zh": "它能回答寄件问题，按价表算运费，在你明确要求时修改包裹信息、检查发票和装箱单，也能陪你聊别的话题。它不能下单、付款、联系承运人，也不会自动查你的真实运单。",
-          "a_en": "It answers shipping questions, calculates rates from the table, updates the parcel or checks your documents when you clearly ask, and can chat about other topics. It cannot book, pay, contact the carrier or look up your real tracking number by itself.",
+          "a_zh": "它能回答寄件问题，按价目表算运费，在你明确要求时修改包裹信息；在“收件人与货品”页，你直接把收件人、货品和单号发给它，它会填进表格。它不能下单、付款，也不会编造仓库地址等公司信息，这些要转人工。",
+          "a_en": "It answers shipping questions, prices parcels from the price lists, and changes your parcel details when you ask. On the recipient and items page, send it the recipient, items and courier numbers and it fills in the form. It cannot book or pay and will not make up company details such as the warehouse address; ask an agent for those.",
           "keywords_zh": "AI 助手 功能 能做什么",
           "keywords_en": "ai assistant can do features",
           "sources": []

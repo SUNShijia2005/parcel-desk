@@ -1055,3 +1055,5 @@ body:has(.shipping-page.active) .nav.active::after { content: none; }
 .sea-row.unavailable { opacity: .6; }
 .agent-project-link { margin-left: 12px; font-size: 13px; color: inherit; }
 #rate-options .import-fields { margin-bottom: 12px; }
+.weight-lines dd { display: grid; gap: 2px; }
+.weight-lines dd small { color: var(--muted); font-size: 12px; }

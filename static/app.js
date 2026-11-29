@@ -88,7 +88,6 @@ function applyLanguage() {
   $('language').textContent = tr('EN', '中文');
   $('language').lang = tr('en', 'zh-CN');
   $('language').setAttribute('aria-label', tr('Switch to English', '切换到中文'));
-  $('carrier-support').href = 'https://www.fedex.com/' + tr('zh-cn', 'en-cn') + '/customer-support.html';
   updatePageHeading(currentView);
   if (task) {
     renderMessages(); renderDraftStatus(); renderQuote(); renderChecks(); renderTracking(); renderProgress(); renderSummary();
@@ -529,6 +528,8 @@ document.addEventListener('click', event => {
   }
   if (event.target.closest('[data-human]')) {
     if (busy) return;
+    // The agent replies in the chat, so make sure it is open.
+    if (assistant.hidden) openAssistant(event.target.closest('[data-human]'));
     chatPending = true;
     run(tr('正在转接…', 'Connecting…'), () => action('/api/chat', {message:'转人工'})).finally(() => { chatPending = false; $('chat-pending').hidden = true; });
   } else if (event.target.closest('[data-end-handoff]')) {
@@ -1301,18 +1302,22 @@ function renderWeightResult() {
   if (!r) { $('weight-result').replaceChildren(); return; }
   if (r.error) { $('weight-result').innerHTML = '<p class="form-error">' + esc(r.error) + '</p>'; return; }
   const dims = r.dims.map(n => Number(n).toLocaleString()).join(' × ');
-  const reason = r.charged_by === 'volume'
-    ? tr('箱子比较大，体积重高于实际重量，所以按体积重收费。', 'The box is large for its weight, so the volumetric weight is charged.')
-    : tr('实际重量高于体积重，所以按实际重量收费。', 'The actual weight is higher, so it is charged.');
   const warnings = [];
   if (r.nonstandard) warnings.push(tr('超出标准包裹尺寸（', 'Over standard parcel size (') + r.nonstandard_reasons.map(code => tr(...sizeLimits[code])).join(tr('、', ', ')) +
     tr('），会有额外操作费和最低计费重量，需要人工确认价格。', '): extra handling charges and a minimum charged weight apply, so the price needs review.'));
   if (!r.within_rate_table) warnings.push(tr('收费重量超过 20.5 kg，超出本工具的参考价表范围。', 'The charged weight is above 20.5 kg, beyond this tool\'s rate table.'));
-  $('weight-result').innerHTML = '<div class="weight-answer"><span>' + tr('按', 'Charged as') + '</span><strong>' + r.billable_kg + ' kg</strong>' + tr('<span>收费</span>', '') + '</div>' +
-    '<dl class="weight-steps"><div><dt>' + tr('实际重量', 'Actual weight') + '</dt><dd>' + r.actual_kg + ' kg</dd></div>' +
-    '<div><dt>' + tr('体积重', 'Volumetric weight') + '</dt><dd>' + dims + ' ÷ 5000 = ' + r.volumetric_kg + ' kg</dd></div></dl>' +
-    '<p>' + reason + tr('取两者中较大的，再向上取整到 0.5 kg。', ' The higher of the two is rounded up to the next 0.5 kg.') + '</p>' +
-    warnings.map(text => '<p class="help-warning">' + esc(text) + '</p>').join('') +
+  // The company's two lines first; FedEx is the reference.
+  const c = r.company, s = c.sea, a = c.air;
+  const row = (label, charged, how) => '<div><dt>' + label + '</dt><dd><strong>' + charged + '</strong><small>' + how + '</small></dd></div>';
+  $('weight-result').innerHTML = '<dl class="weight-steps weight-lines">' +
+    row(tr('海运寄美国', 'Sea to the US'), kgText(s.charged_kg) + ' kg',
+      tr('体积重 ', 'volume ') + dims + ' ÷ ' + s.divisor + ' = ' + kgText(s.volume_kg) + ' kg' + tr('，向上进到 0.5 kg', ', rounded up to 0.5 kg') +
+      (s.charged_kg > s.billable_kg ? tr('；不足 12 kg 按 12 kg 收', '; under 12 kg is charged as 12 kg') : '')) +
+    row(tr('回国行李空运', 'Luggage home by air'), a.jin + tr(' 斤', ' jin'),
+      tr('体积重 ', 'volume ') + dims + ' ÷ ' + a.divisor + ' = ' + kgText(a.volume_kg) + ' kg' + tr('，按斤（0.5 kg）向上取整', ', rounded up to the jin (0.5 kg)')) +
+    row(tr('FedEx 参考价', 'FedEx reference'), r.billable_kg + ' kg', tr('体积重 ', 'volume ') + dims + ' ÷ 5000 = ' + r.volumetric_kg + ' kg' + tr('，向上进到 0.5 kg', ', rounded up to 0.5 kg')) +
+    '</dl><p>' + tr('实际重量 ', 'Actual weight ') + r.actual_kg + ' kg。' + tr('每条线路都取实际重量和体积重中较大的那个。', ' Each line uses the higher of the actual and volume weight.') + '</p>' +
+    warnings.map(text => '<p class="help-warning">' + tr('FedEx 参考价：', 'FedEx reference: ') + esc(text) + '</p>').join('') +
     '<button type="button" class="text-button" data-go="rates">' + tr('用这个包裹估算运费 →', 'Estimate shipping for this parcel →') + '</button>';
 }
 async function calculateWeight() {
