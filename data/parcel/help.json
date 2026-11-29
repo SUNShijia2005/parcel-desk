@@ -457,16 +457,16 @@
           "id": "china-import-tax",
           "q_zh": "从美国寄回中国要交税吗？",
           "q_en": "Is there tax when shipping from the US to China?",
-          "a_zh": "个人自用的东西寄进中国，海关按简易办法一并征税，税率三档：书、电脑手机相机、食品、玩具、药品等 13%；衣服鞋包、运动用品等 20%；烟酒、珠宝、高档手表和化妆品、电池等 50%。算出来的税不超过 50 元就免征。每次寄递的总值一般不能超过 2000 元，超过要按货物报关或退运，只有一件不可分割的自用物品例外。",
-          "a_en": "Personal items sent into China are taxed under a simplified combined rate: 13% for books, computers, phones, cameras, food, toys and medicine; 20% for clothing, shoes, bags and sports goods; 50% for tobacco, alcohol, jewellery, luxury watches and cosmetics, and batteries. Tax of CNY 50 or less is waived. Each shipment is generally limited to CNY 2,000; above that it must be cleared as goods or returned, unless it is a single indivisible personal item.",
+          "a_zh": "走蓝海集运的回国行李：选“包清关包税”不用另外交税；选“自己清关”，入境时在机场拿行李申报单申报，申报价值 5000 元以内免税（可以按折旧申报）。如果是用邮寄或快递（比如 FedEx）寄个人物品回国，海关按简易办法征税，税率三档：书、电脑手机相机、食品、玩具、药品等 13%；衣服鞋包、运动用品等 20%；烟酒、珠宝、高档手表和化妆品、电池等 50%。算出来的税不超过 50 元就免征；每次寄递的总值一般不能超过 2000 元。",
+          "a_en": "With BlueWave's luggage line: the customs-included line needs no further tax; on the line where you clear customs, declare on arrival with the airport baggage form, and up to CNY 5,000 declared is duty-free (depreciated value is fine). If you post or express personal items home (by FedEx, say), customs uses the simplified levy at 13% (books, electronics, food, toys, medicine), 20% (clothing, shoes, bags, sports goods) or 50% (tobacco, alcohol, jewellery, luxury watches and cosmetics, batteries); a tax of CNY 50 or less is waived, and one shipment generally may not exceed CNY 2,000.",
           "example_zh": "申报 150 美元的奶粉（约 1007 元），税率 13%，税额约 131 元，超过 50 元所以要交。",
           "example_en": "Baby formula declared at $150 (about CNY 1,007) at 13% is about CNY 131 of tax, which is above CNY 50 and therefore payable.",
           "details_zh": [
-            "寄件页切到“美国 → 中国”后，填“申报价值（美元）”就能看到估算；税率类别可以自动判断，也可以自己选。",
+            "寄件页切到“美国 → 中国”后，在“更多选项”里填“申报价值（美元）”，FedEx 参考价下面会显示这项税的估算；税率类别可以自动判断，也可以自己选。",
             "美元换人民币用的是填写时附近的人民币汇率中间价，最终完税价格和税额以海关为准。"
           ],
           "details_en": [
-            "On the Shipping page, choose US → China and enter the declared value in USD to see an estimate; the tax category is guessed from the contents or can be chosen.",
+            "With Direction set to US → China, enter a declared value (USD) under More options to see this tax estimated under the FedEx reference price; the category can be guessed from the contents or chosen.",
             "USD is converted at a recent CFETS central parity; China Customs decides the final dutiable value and tax."
           ],
           "keywords_zh": "进口税 行邮税 寄回国 交税 2000元 50元 免税",
