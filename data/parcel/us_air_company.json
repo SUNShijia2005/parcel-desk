@@ -20,13 +20,26 @@
       "duties_included": true,
       "volume_divisor": 5000,
       "min_kg": 6,
-      "transit_days": [5, 7],
+      "transit_days": [
+        5,
+        7
+      ],
       "transit_zh": "5–7 天，周一至周四提取（周五、周六顺延）",
       "transit_en": "5–7 days; picked up Mon–Thu (Fri/Sat roll over)",
       "bands": [
-        {"up_to_kg": 10, "per_kg": 138},
-        {"up_to_kg": 20, "per_kg": 126},
-        {"min_charged_kg": 23, "per_kg": 88, "per_shipment": 150}
+        {
+          "up_to_kg": 10,
+          "per_kg": 138
+        },
+        {
+          "up_to_kg": 20,
+          "per_kg": 126
+        },
+        {
+          "min_charged_kg": 23,
+          "per_kg": 88,
+          "per_shipment": 150
+        }
       ]
     },
     {
@@ -40,13 +53,26 @@
       "duties_included": true,
       "volume_divisor": 5000,
       "min_kg": 6,
-      "transit_days": [5, 7],
+      "transit_days": [
+        5,
+        7
+      ],
       "transit_zh": "5–7 天，周一至周四提取（周五、周六顺延）",
       "transit_en": "5–7 days; picked up Mon–Thu (Fri/Sat roll over)",
       "bands": [
-        {"up_to_kg": 10, "per_kg": 153},
-        {"up_to_kg": 20, "per_kg": 135},
-        {"min_charged_kg": 23, "per_kg": 98, "per_shipment": 150}
+        {
+          "up_to_kg": 10,
+          "per_kg": 153
+        },
+        {
+          "up_to_kg": 20,
+          "per_kg": 135
+        },
+        {
+          "min_charged_kg": 23,
+          "per_kg": 98,
+          "per_shipment": 150
+        }
       ]
     },
     {
@@ -57,7 +83,10 @@
       "goods": "general",
       "volume_divisor": 6000,
       "min_kg": 2,
-      "transit_days": [9, 12],
+      "transit_days": [
+        9,
+        12
+      ],
       "transit_zh": "9–12 天提取",
       "transit_en": "Picked up in 9–12 days",
       "first_half_kg": 268,
@@ -74,7 +103,10 @@
       "goods": "sensitive",
       "volume_divisor": 6000,
       "min_kg": 2,
-      "transit_days": [9, 12],
+      "transit_days": [
+        9,
+        12
+      ],
       "transit_zh": "9–12 天提取",
       "transit_en": "Picked up in 9–12 days",
       "first_half_kg": 288,
@@ -87,21 +119,51 @@
   "goods": {
     "general_zh": "不含任何粉末、液体、内置或配套电池的普通物品：毛巾、床品等纺织品，衣服、鞋子、包包、非贵金属首饰，拼图、积木、公仔等玩具，碗筷水杯等生活用品，手机壳、数据线等配件，文具",
     "sensitive_zh": "品牌鞋服包、电子产品（每包裹不超过 2 个，限个人自用）、内电产品（单个电池不超过 100 Wh，不接平衡车、滑板车）、小家电、化妆品、商业包装食品和液体（酱油、火锅底料等）、少量药品保健品、厨房刀具（刀刃 15 cm 以内）",
-    "refused_zh": "配套电池或纯电池产品、管制刀具、易燃易爆等违禁品"
+    "refused_zh": "配套电池或纯电池产品、管制刀具、易燃易爆等违禁品",
+    "general_en": "Everyday items with no powders, liquids or batteries of any kind: towels and bedding, clothes, shoes, bags, non-precious jewellery, toys such as puzzles and building blocks, tableware and cups, accessories such as phone cases and cables, and stationery",
+    "sensitive_en": "Branded clothes, shoes and bags; electronics (up to 2 per parcel, personal use); items with built-in batteries (up to 100 Wh each, no balance boards or scooters); small appliances; cosmetics; packaged food and liquids such as soy sauce or hotpot base; small amounts of medicine and supplements; kitchen knives (blade up to 15 cm)",
+    "refused_en": "Loose or spare batteries, controlled knives, and flammable, explosive or other prohibited goods"
   },
   "remote_zh": "收件邮编偏远要另加偏远费",
   "remote_en": "Remote US ZIP codes cost extra",
   "compensation": {
-    "express": {"zh": "快递：香港上网前丢件，赔 40 元/kg 并退运费；香港提取后丢件不赔、不退运费", "en": "Express: lost before the Hong Kong scan, CNY 40/kg plus freight refunded; nothing after pickup in Hong Kong"},
-    "dedicated": {"zh": "空派专线：美国提取前丢件或被扣关，赔 40 元/kg 并退运费", "en": "Dedicated line: lost or seized before pickup in the US, CNY 40/kg plus freight refunded"}
+    "express": {
+      "zh": "快递：香港上网前丢件，赔 40 元/kg 并退运费；香港提取后丢件不赔、不退运费",
+      "en": "Express: lost before the Hong Kong scan, CNY 40/kg plus freight refunded; nothing after pickup in Hong Kong"
+    },
+    "dedicated": {
+      "zh": "空派专线：美国提取前丢件或被扣关，赔 40 元/kg 并退运费",
+      "en": "Dedicated line: lost or seized before pickup in the US, CNY 40/kg plus freight refunded"
+    }
   },
   "rules": {
-    "round_half_kg": {"zh": "计费重量按 0.5 kg 向上进位", "en": "Charged weight rounds up to the next 0.5 kg"},
-    "express_under_6kg": {"zh": "空运快递 6 kg 以下要单独询价", "en": "Air express under 6 kg is priced on request"},
-    "express_20_23": {"zh": "空运快递 20 kg 以上按 23 kg 以上的价格算，不足 23 kg 按 23 kg 收", "en": "Air express over 20 kg uses the 23 kg+ rate, charged as at least 23 kg"},
-    "line_min_2kg": {"zh": "空派专线不足 2 kg 按 2 kg 收", "en": "Dedicated line: under 2 kg is charged as 2 kg"},
-    "line_10_11": {"zh": "空派专线 10 kg 以上按 11 kg 以上的每公斤价算，不足 11 kg 按 11 kg 收", "en": "Dedicated line over 10 kg uses the 11 kg+ per-kg rate, charged as at least 11 kg"},
-    "air_electronics": {"zh": "空运时带电池或电子产品的包裹按敏货收", "en": "By air, parcels with batteries or electronics are charged as sensitive goods"},
-    "mixed_sensitive": {"zh": "一箱里有任何敏货（食品、化妆品、液体等），整箱按敏货收", "en": "A box with any sensitive item is charged as sensitive goods"}
+    "round_half_kg": {
+      "zh": "计费重量按 0.5 kg 向上进位",
+      "en": "Charged weight rounds up to the next 0.5 kg"
+    },
+    "express_under_6kg": {
+      "zh": "空运快递 6 kg 以下要单独询价",
+      "en": "Air express under 6 kg is priced on request"
+    },
+    "express_20_23": {
+      "zh": "空运快递 20 kg 以上按 23 kg 以上的价格算，不足 23 kg 按 23 kg 收",
+      "en": "Air express over 20 kg uses the 23 kg+ rate, charged as at least 23 kg"
+    },
+    "line_min_2kg": {
+      "zh": "空派专线不足 2 kg 按 2 kg 收",
+      "en": "Dedicated line: under 2 kg is charged as 2 kg"
+    },
+    "line_10_11": {
+      "zh": "空派专线 10 kg 以上按 11 kg 以上的每公斤价算，不足 11 kg 按 11 kg 收",
+      "en": "Dedicated line over 10 kg uses the 11 kg+ per-kg rate, charged as at least 11 kg"
+    },
+    "air_electronics": {
+      "zh": "空运时带电池或电子产品的包裹按敏货收",
+      "en": "By air, parcels with batteries or electronics are charged as sensitive goods"
+    },
+    "mixed_sensitive": {
+      "zh": "一箱里有任何敏货（食品、化妆品、液体等），整箱按敏货收",
+      "en": "A box with any sensitive item is charged as sensitive goods"
+    }
   }
 }

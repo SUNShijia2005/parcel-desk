@@ -81,7 +81,7 @@
  "rules": {
   "round_jin": {
    "zh": "按斤计费（1 斤 = 0.5 kg），不足 1 斤按 1 斤算。",
-   "en": "Charged per jin (0.5 kg), rounded up to the next jin."
+   "en": "Charged in 0.5 kg (1.1 lb) steps, rounded up."
   },
   "min_21kg": {
    "zh": "包清关包税渠道要所有物品加起来满 21 kg 才能寄。",

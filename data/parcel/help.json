@@ -14,7 +14,7 @@
           "a_zh": "又大又轻的箱子会按体积算重量：比较实际重量和体积重，取大的那个。不同线路的算法不一样，下面的计算器三种都会算。",
           "a_en": "Large, light boxes are charged by size: the higher of the actual weight and the volume weight is used. Each line works it out a little differently; the calculator below shows all three.",
           "example_zh": "海运寄美国：体积重 = 长×宽×高（cm）÷ 6000，向上进到 0.5 kg，整票不到 12 kg 按 12 kg 收。回国行李空运：÷ 5000，按斤（0.5 kg）向上取整。FedEx 参考价：÷ 5000，向上进到 0.5 kg。",
-          "example_en": "Sea to the US: volume weight = L×W×H (cm) ÷ 6000, rounded up to 0.5 kg, at least 12 kg per shipment. Luggage home by air: ÷ 5000, rounded up to the jin (0.5 kg). FedEx reference: ÷ 5000, rounded up to 0.5 kg.",
+          "example_en": "Sea to the US: volume weight = L×W×H (cm) ÷ 6000, rounded up to 0.5 kg, at least 12 kg per shipment. Luggage home by air: ÷ 5000, rounded up to the next 0.5 kg (1.1 lb). FedEx reference: ÷ 5000, rounded up to 0.5 kg.",
           "sources": [
             "weight"
           ]
@@ -24,9 +24,9 @@
           "q_zh": "能从美国寄回中国吗？价格怎么算？",
           "q_en": "Can I ship from the US back to China? How is it priced?",
           "a_zh": "能，走蓝海集运的回国行李空运。在寄件页把“寄件方向”切到“美国 → 中国”，填重量和箱子尺寸就能看到价格。有两个渠道：自己清关（21 kg 以下首斤 200 元、之后 40 元/斤；21 kg 以上 20 元/斤；100 kg 以上 15 元/斤；另加清关费 390 元），包清关包税（27.5 元/斤，所有东西加起来满 21 kg 才能走）。每箱含 80 元保险，美国免费上门取件，国内包邮到家。",
-          "a_en": "Yes, with BlueWave's luggage-by-air line. Switch Direction to US → China on the Shipping page and enter the weight and box size. Two lines: you clear customs (under 21 kg CNY 200 for the first jin then 40 per jin; 21 kg+ 20 per jin; 100 kg+ 15 per jin; plus CNY 390 clearance), or customs and duties included (CNY 27.5 per jin, at least 21 kg in total). Each box includes CNY 80 insurance; pickup in the US is free and delivery in China is to the door.",
+          "a_en": "Yes, with BlueWave's luggage-by-air line. Switch Direction to US → China on the Shipping page and enter the weight and box size. Two lines: you clear customs (under 46.3 lb: CNY 200 for the first 1.1 lb, then about CNY 36.29/lb; 46.3 lb and up about CNY 18.14/lb; 220.5 lb and up about CNY 13.61/lb; plus CNY 390 clearance), or customs and duties included (about CNY 24.95/lb, at least 46.3 lb in total). Each box includes CNY 80 insurance; pickup in the US is free and delivery in China is to the door.",
           "example_zh": "一箱 23 kg、60×40×40 cm 的旧衣服：按 46 斤算，包清关包税约 1,345 元，自己清关约 1,390 元。",
-          "example_en": "A 23 kg box of used clothes, 60×40×40 cm, is 46 jin: about CNY 1,345 with customs included, CNY 1,390 if you clear customs.",
+          "example_en": "A 50.7 lb (23 kg) box of used clothes, 24×16×16 in: about CNY 1,345 with customs included, CNY 1,390 if you clear customs.",
           "details_zh": [
             "自己清关的渠道要本人入境中国大陆，并把护照原件寄给海关；落地时在机场拿行李申报单，申报价值 5000 元以内免税（可以按折旧申报）。行李到海关第 4 个工作日起收仓储费 0.5 元/kg/天，由海关出账单。",
             "包清关包税只能寄个人旧行李，全新物品不包税。",
@@ -38,7 +38,7 @@
             "FedEx express prices (its US dollar list) are shown below for comparison only."
           ],
           "keywords_zh": "寄回国 寄回中国 美国寄中国 回国行李 空运 包税 清关 斤",
-          "keywords_en": "ship back to china us to china luggage air customs duties jin",
+          "keywords_en": "ship back to china us to china luggage air customs duties lb pound",
           "sources": []
         },
         {
@@ -92,7 +92,7 @@
           "q_zh": "怎么让运费便宜一点？",
           "q_en": "How can I pay less?",
           "a_zh": "几个办法：海运选普船（比以星慢几天、便宜一点）；凑到 21 kg 或 101 kg 以上，每公斤单价更低；用刚好装得下的箱子，减少体积重；箱子别超过尺寸限制，免得加附加费。回国行李满 21 kg 可以选包清关包税，每斤 27.5 元。",
-          "a_en": "A few ways: by sea, the standard ship is a few days slower than ZIM and a little cheaper; at 21 kg or 101 kg and up the price per kg drops; use the smallest box that fits to cut the volume weight; and stay within the size limits to avoid surcharges. Luggage home of 21 kg or more can go on the customs-included line at CNY 27.5 per jin.",
+          "a_en": "A few ways: by sea, the standard ship is a few days slower than ZIM and a little cheaper; at 46.3 lb (21 kg) or 222.7 lb (101 kg) and up the price per pound drops; use the smallest box that fits to cut the volume weight; and stay within the size limits to avoid surcharges. Luggage home of 21 kg or more can go on the customs-included line at about CNY 24.95/lb.",
           "example_zh": "寄到美国西部的 20 kg 普货：普船按 24.5 元/kg，以星按 25.5 元/kg；再多 1 kg 到 21 kg，普船降到 23.5 元/kg。",
           "example_en": "20 kg of general goods to the US West: CNY 24.5/kg on the standard ship, 25.5 on ZIM; one more kilo to 21 kg drops the standard ship to CNY 23.5/kg.",
           "details_zh": [

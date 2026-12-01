@@ -15,12 +15,15 @@ CONFIG_PATH=ROOT/".env.local"
 load_local_config(CONFIG_PATH)
 
 from parcel.goods_en import suggested_items
-from parcel.domain import company_weights,quote,document_check,shipment_check,company_steps,company_kind,document_html,summary_html,select_service,task_progress,billable_weight,ValidationError,RATES
+from parcel.domain import shipment_status,company_weights,quote,document_check,shipment_check,company_steps,company_kind,document_html,summary_html,select_service,task_progress,billable_weight,ValidationError,RATES
 from parcel.assistant import chat,update
 from parcel.address import parse as parse_address
 from parcel.regions import public_data as region_data,resolve_destination
 from parcel import handoff
 from parcel import payment
+from parcel.sea import SEA
+from parcel.us_air import US_AIR
+from parcel.air import AIR
 from parcel.knowledge import retrieve,DOCS
 from parcel.storage import Store,TaskNotFound
 from parcel.tracking import track,SAMPLE,configured as tracking_configured
@@ -51,6 +54,7 @@ def public_task(task):
     result.setdefault("selected_service",None)
     result.setdefault("is_demo",False)
     result["progress"]=task_progress(task)
+    result["status"]=shipment_status(task)
     if company_kind(task): result["company_steps"]=company_steps(task)
     # Item lines made from the contents: the starting item list, and the "use shipment contents" button.
     result["suggested_items"]=suggested_items((task.get("fields") or {}).get("goods"))
@@ -131,11 +135,15 @@ class Handler(BaseHTTPRequestHandler):
                                   "tracking_configured":tracking_configured(),"mode":"model" if model_configured() else "workflow",
                                   "rate_count":RATE_COUNT,"document_count":len(DOCS),"database":"local SQLite"})
             if path=="/api/model/settings": return self.send(model_settings())
-            if path=="/api/tasks": return self.send({"tasks":STORE.list()})
+            if path=="/api/tasks": return self.send({"tasks":[{**STORE.history_row(t),"status":shipment_status(t)} for t in STORE.recent(30)]})
             if path=="/api/track/sample": return self.send(track(SAMPLE))
             if path=="/api/task": return self.send(public_task(STORE.get(params.get("id",[""])[0])))
             if path=="/api/help": return self.send(HELP)
             if path=="/api/regions": return self.send(REGIONS)
+            if path=="/api/prices":
+                # The simulated company's price lists, for the rates table on the home page.
+                return self.send({"sea":SEA["channels"],"sea_size_fee":SEA["size_surcharges"][0]["fee"],"air":US_AIR["channels"],
+                                  "home":AIR["channels"],"home_box_fee":AIR["box"]["fee"]})
             if path=="/api/agent/conversations":
                 handoff.agent_seen()
                 return self.send({"conversations":[{**handoff.summary(t),"messages":t.get("messages",[])[-60:],"fields":t.get("fields",{}),

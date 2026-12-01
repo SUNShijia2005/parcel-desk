@@ -51,5 +51,20 @@ class PaymentTests(unittest.TestCase):
         with self.assertRaises(ValidationError): payment.weigh(task, 0, 50, 40, 30)
 
 
+class ShipmentStatusTests(unittest.TestCase):
+    def test_each_stage_names_the_next_step(self):
+        from parcel.domain import shipment_status
+        blank = {"id": "s", "fields": {}, "quote": None, "checks": None, "selected_service": None}
+        self.assertEqual(shipment_status(blank)["key"], "draft")
+        task = ready_task()
+        self.assertEqual((shipment_status(task)["key"], shipment_status(task)["view"]), ("pay", "summary"))
+        payment.pay_deposit(task, "wechat")
+        self.assertEqual(shipment_status(task)["key"], "weighing")
+        payment.weigh(task, 17.2, 50, 40, 30)
+        self.assertEqual(shipment_status(task)["key"], "balance_due")
+        payment.pay_balance(task, "alipay")
+        self.assertTrue(shipment_status(task)["done"])
+
+
 if __name__ == "__main__":
     unittest.main()

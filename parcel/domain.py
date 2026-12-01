@@ -608,7 +608,7 @@ def air_steps(task):
                 "detail_zh": "只能寄个人旧行李；全新物品不包税。", "detail_en": "Used personal belongings only; brand-new items are not covered."})
     return [
         {"id": "pay", "zh": "预付运费", "en": "Prepay the estimate",
-         "detail_zh": "在准备清单页按估算先付，微信或支付宝都行。", "detail_en": "Pay the estimate on the checklist page, by WeChat Pay or Alipay.",
+         "detail_zh": "按网页估算先付，微信或支付宝都行。", "detail_en": "Pay the estimate first, by WeChat Pay or Alipay.",
          "done": bool((task.get("payment") or {}).get("deposit"))},
         {"id": "pickup", "zh": "转人工约上门取件", "en": "Book a free pickup with an agent",
          "detail_zh": "美国免费上门取件，客服会跟你约时间。", "detail_en": "Pickup in the US is free; an agent arranges the time.", "done": False},
@@ -637,8 +637,8 @@ def sea_steps(task):
         {"id": "warehouse", "zh": "用国内快递寄到仓库", "en": "Send the parcel to the warehouse by domestic courier",
          "detail_zh": sea.warehouse_text(), "detail_en": sea.warehouse_text(english=True), "done": bool(inbound)},
         {"id": "inbound", "zh": "寄出后填上快递单号", "en": "Add the courier number once sent",
-         "detail_zh": ("已填：" + "、".join(inbound)) if inbound else "寄出后回到“收件人与货品”页填上，仓库靠这个单号认出你的包裹。",
-         "detail_en": ("Added: " + ", ".join(inbound)) if inbound else "Once sent, add it on the Recipient and items page; the warehouse uses it to recognise your parcel.",
+         "detail_zh": ("已填：" + "、".join(inbound)) if inbound else "寄出后在本页填上，仓库靠这个单号认出你的包裹。",
+         "detail_en": ("Added: " + ", ".join(inbound)) if inbound else "Once sent, add it on this page; the warehouse uses it to recognise your parcel.",
          "done": bool(inbound)},
         {"id": "weigh", "zh": "仓库称重，多退少补", "en": "The warehouse weighs it; the difference is settled",
          "detail_zh": "按仓库量出的重量和尺寸算实际运费，比预付多就补差价，少了就退回。", "detail_en": "The final charge uses the warehouse's measured weight and size: pay the difference, or get the extra back.",
@@ -763,3 +763,36 @@ def summary_html(task):
     return '''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>寄件准备清单 · Parcel Desk</title><style>
 body{font:15px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#17323b;max-width:850px;margin:32px auto;padding:30px}h1{font-size:28px}h2{font-size:20px;margin-top:28px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #dfe5e0;padding:10px;text-align:left}th{width:32%;background:#f4f6f3}li{margin:7px 0}.note{padding:14px;background:#f3f6ef}button{padding:10px 16px}@media print{button{display:none}body{margin:0;padding:15px;max-width:none}}</style>
 <button onclick="window.print()">打印 / 另存为 PDF</button><h1>寄件准备清单</h1><p>''' + route + '</p><p>任务：' + esc(task.get('id')) + ' · 更新时间：' + esc(task.get('updated_at')) + '</p><table>' + rows + '</table><h2>任务进度</h2><ol>' + steps + '</ol><h2>已选参考方案</h2>' + cost + '<h2>单证检查</h2><p>' + document_status + '</p><h2>继续核对</h2><ul>' + outstanding + '</ul><p class="note">这是寄件准备资料，尚未订舱、付款或提交海关文件。参考费用不等于当期账户最终报价；承运覆盖、实际附加费和送达日期仍需承运人确认。</p><p>Parcel Desk · Preparation checklist</p></html>'
+
+
+STATUS = {
+    "draft": ("填写中", "Filling in", "接着填包裹信息", "Finish the parcel details", "rates"),
+    "choose": ("待选渠道", "Choose a line", "比较运费，选一个渠道", "Compare rates and choose a line", "rates"),
+    "documents": ("待填收件人", "Add recipient", "填寄件人、收件人和货品", "Add the sender, recipient and items", "documents"),
+    "documents_home": ("待填取件和收件人", "Add pickup and recipient", "填美国取件地址、国内收件人和货品", "Add the pickup address, recipient in China and items", "documents"),
+    "pay": ("待付款", "Ready to pay", "预付运费", "Prepay the estimate", "summary"),
+    "ready": ("清单已备好", "Checklist ready", "查看并打印准备清单", "Review and print the checklist", "summary"),
+    "weighing": ("待寄到仓库", "Send to warehouse", "寄到仓库并填快递单号", "Send it to the warehouse and add the courier number", "summary"),
+    "weighing_sent": ("待仓库称重", "Awaiting weighing", "等仓库收货称重", "Waiting for the warehouse to weigh it", "summary"),
+    "weighing_home": ("待取件称重", "Awaiting pickup", "转人工约上门取件，取件时称重", "Book the pickup; it is weighed then", "summary"),
+    "balance_due": ("待补差价", "Difference to pay", "补交称重后的差价", "Pay the difference after weighing", "summary"),
+    "settled": ("已结清", "Paid in full", "运费已结清，等待发出", "Paid in full; on its way soon", "summary"),
+}
+
+
+def shipment_status(task):
+    """Where one shipment stands and what the customer does next, for the home card and the recent list."""
+    kind, pay = company_kind(task), task.get("payment") or {}
+    progress = task_progress(task)
+    steps = {step["id"]: step["status"] for step in progress.get("steps", [])}
+    home = (task.get("fields") or {}).get("direction") == "us_cn"
+    if pay.get("status") == "settled": key = "settled"
+    elif pay.get("status") == "balance_due": key = "balance_due"
+    elif pay.get("status") == "deposit_paid": key = "weighing_home" if home else "weighing"
+    elif progress.get("ready_for_summary"): key = "pay" if kind else "ready"
+    elif steps.get("service") == "complete": key = "documents_home" if home else "documents"
+    elif steps.get("details") == "complete": key = "choose"
+    else: key = "draft"
+    if key == "weighing" and inbound_numbers((task.get("fields") or {}).get("inbound_tracking")): key = "weighing_sent"
+    zh, en, next_zh, next_en, view = STATUS[key]
+    return {"key": key.replace("_home", "").replace("_sent", ""), "zh": zh, "en": en, "next_zh": next_zh, "next_en": next_en, "view": view, "done": key == "settled"}

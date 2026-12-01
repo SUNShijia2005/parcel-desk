@@ -240,6 +240,18 @@ INBOUND_QUESTION = re.compile(r"(?:快递|国内)?单号.*(?:还没|没有|没�
 GOODS_QUESTION = re.compile(r"(?:能|可以|可不可以|能不能|收不收|让不让|允许).{0,4}(?:寄|海运|运|发|走)|(?:can|may)\s+(?:i|you|we)\s+(?:ship|send)|\ballowed\b", re.I)
 
 
+# "How does the settle-up after weighing work?" and "How do I book the pickup?"
+SETTLE_QUESTION = re.compile(r"多退少补|补差价|差价|退回多付|称重后.{0,6}(?:怎么|多少|退|补)|(?:settle|difference).{0,30}weigh|weigh.{0,30}(?:settle|difference|refund)", re.I)
+PICKUP_QUESTION = re.compile(r"上门取件|约取件|取件时间|怎么取件|\bpick ?up\b", re.I)
+
+
+def settle_text(direction, english):
+    where_zh, where_en = ("取件时", "at pickup") if direction == "us_cn" else ("仓库收到后", "once the warehouse receives it")
+    return (f"You prepay the estimate from the website. The parcel is weighed and measured {where_en}, and the final charge uses that weight. "
+            "If it costs more than you prepaid, the checklist page asks you to pay the difference; if it costs less, the extra goes back to the same WeChat Pay or Alipay account." if english else
+            f"先按网页估算预付。{where_zh}会重新量重量和尺寸，按实际计费重量算最终运费：比预付多，准备清单页会提示你补差价；比预付少，多付的钱退回原来的微信或支付宝。")
+
+
 FLOW_QUESTION = re.compile(r"流程|步骤|几步|怎么下单|如何下单|怎么操作|怎么开始|从哪开始|怎么用这个|"
                            r"what are the steps|how does (?:it|this) work|how do i (?:ship|book|start|send)", re.I)
 
@@ -256,21 +268,22 @@ def flow_text(direction, english):
             "3) On Recipient and items, fill in the US recipient and the item list, then click Save and check. 4) Prepay the estimate on the checklist page, send the parcel to the warehouse by domestic courier "
             "and add the courier number; after the warehouse weighs it, pay the difference or get the extra back. Each part of the form has an Example link." if english else
             "寄美国一共 4 步：\n1. 在“寄件”页填从哪寄、寄到哪、寄什么、重量和箱子尺寸，点“比较运费”。\n2. 选一个海运或空运渠道。\n"
-            "3. 在“收件人与货品”页填美国收件人和货品清单，点“保存并检查”。\n4. 在准备清单页预付运费，用国内快递把包裹寄到仓库，寄出后回来填快递单号；仓库称重后多退少补，然后发往美国。\n"
+            "3. 在“收件人与货品”页填美国收件人和货品清单，点“保存并检查”。\n4. 在准备清单页预付运费，用国内快递把包裹寄到仓库，寄出后在准备清单页填快递单号；仓库称重后多退少补，然后发往美国。\n"
             "每一项旁边都有“看范例”，可以照着填。")
 
 
 def _company_rule_reply(message, english, direction=None, task_id=None):
     """Questions the company's rules settle are answered by the program, never left to the model to guess."""
     if FLOW_QUESTION.search(message) and not QUOTE_INTENT.search(message): return flow_text(direction, english)
+    if SETTLE_QUESTION.search(message) and not QUOTE_INTENT.search(message): return settle_text(direction, english)
     if direction == "us_cn": return _air_rule_reply(message, english)
     if INBOUND_QUESTION.search(message) and not QUOTE_INTENT.search(message):
         return (f"Not sent yet? Leave the courier number blank; you can still save and check the page. First send the parcel to the warehouse: "
-                f"{sea.warehouse_text(True)} Once it is on its way, add the courier number here (separate several with commas)." if english else
-                f"还没寄就先空着，不影响保存和检查。先用国内快递把包裹寄到仓库：{sea.warehouse_text()}寄出后把快递单号填在这里，几个包裹用逗号分开。")
+                f"{sea.warehouse_text(True)} Once it is on its way, add the courier number on the checklist page (separate several with commas)." if english else
+                f"还没寄就先空着，不影响保存和检查。先用国内快递把包裹寄到仓库：{sea.warehouse_text()}寄出后把快递单号填在准备清单页，几个包裹用逗号分开。")
     if WAREHOUSE_QUESTION.search(message) and not QUOTE_INTENT.search(message):
-        return (f"Send the parcel by domestic courier to {sea.warehouse_text(True)} Then add the courier number on the Recipient and items page." if english else
-                f"用国内快递寄到{sea.warehouse_text()}寄出后把快递单号填在“收件人与货品”页。")
+        return (f"Send the parcel by domestic courier to {sea.warehouse_text(True)} Then add the courier number on the checklist page, right under the payment." if english else
+                f"用国内快递寄到{sea.warehouse_text()}寄出后把快递单号填在准备清单页（付款下面）。")
     if not GOODS_QUESTION.search(message):
         return None
     rules = sea.SEA["goods"]
@@ -289,6 +302,10 @@ def _company_rule_reply(message, english, direction=None, task_id=None):
 def _air_rule_reply(message, english):
     """The same, for luggage going home by air: free pickup, and China's list of banned items."""
     rules = air.AIR
+    if PICKUP_QUESTION.search(message) and not QUOTE_INTENT.search(message):
+        return ("Pickup in the US is free. Prepay the estimate on the checklist page first, then tap \u201cTalk to a person\u201d and give a time that suits you; "
+                "the parcel is weighed at pickup and the difference is settled afterwards." if english else
+                "美国上门取件免费。先在准备清单页预付运费，再点“转人工”跟客服约一个方便的时间；取件时称重，之后多退少补。")
     if WAREHOUSE_QUESTION.search(message) and not QUOTE_INTENT.search(message):
         return ("Luggage home is picked up for free at your US address, so there is no warehouse to send it to. Tap \u201cTalk to a person\u201d to book a pickup." if english else
                 "回国行李是美国免费上门取件，不用寄到仓库。点“转人工”约取件时间。")
@@ -310,7 +327,7 @@ def _air_text(offer, english):
         return name + (": cannot carry " + ", ".join(offer.get("goods_words", [])) + "; Chinese customs bans them." if english else "：" + offer.get("message", ""))
     if english:
         rows = "; ".join(f"{o['en']} ¥{o['total']:,.2f}" for o in offer["options"])
-        text = f"{name}: charged {offer['jin']} jin ({offer['billable_kg']:g} kg). {rows}. {offer['transit_en']}; free pickup, delivered to the door."
+        text = f"{name}: charged {offer['jin'] * 1.10231:.1f} lb ({offer['jin'] / 2:g} kg). {rows}. {offer['transit_en']}; free pickup, delivered to the door."
         text += "".join(" " + row["en"] + ": " + row["reason_en"] for row in offer.get("unavailable", []))
         return text
     rows = "；".join(f"{o['zh']} ¥{o['total']:,.2f}" for o in offer["options"])
@@ -640,7 +657,7 @@ def chat(task, message):
                 text = "\n\n".join((doc.get("text_en", doc["text"]) if english else doc["text"]) + " [" + doc["id"] + "]" for doc in docs[:2]) if docs else None
             if not text:
                 connection_required = not use_model
-                text = ("AI chat isn't connected yet, so I can't answer this open-ended question. You can connect a model using ‘Enable AI chat’ above." if english else "这个问题需要接通 AI 对话才能回答。你可以点上方“启用 AI 对话”，接入模型后继续聊。") if not use_model else ("The AI connection failed. Check the model settings and try again." if english else "AI 暂时没连上。检查一下模型设置，再试着发给我。")
+                text = ("I can't answer that one yet. Try asking another way, or tap “Talk to an agent” to ask a person." if english else "这个问题我暂时答不上来。可以换个说法再问，或者点“转人工”问客服。") if not use_model else ("The AI assistant could not connect just now. Try again in a moment, or tap “Talk to an agent”." if english else "AI 暂时没连上，请稍后再试，或者点“转人工”问客服。")
     if decision["intent"] == "scenario":
         # Explicit invariant even if a future tool or model branch changes incidental state.
         for key in ["fields", "quote", "checks", "selected_service", "tracking"]:

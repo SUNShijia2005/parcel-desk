@@ -122,7 +122,7 @@ class CompanyRuleReplyTests(unittest.TestCase):
     def test_courier_number_before_sending(self):
         from parcel.assistant import _company_rule_reply
         answer = _company_rule_reply("寄往仓库的国内快递单号。 我这个还没有怎么填呀", False)
-        self.assertTrue(answer.startswith("还没寄就先空着")); self.assertIn("收件人写“Parcel Desk 仓”", answer)
+        self.assertTrue(answer.startswith("还没寄就先空着")); self.assertIn("收件人写“Parcel Desk”", answer)
 
     def test_goods_questions_follow_the_price_list(self):
         self.assertTrue(self.reply("充电宝可以海运吗？").startswith("充电宝海运不收"))

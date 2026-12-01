@@ -173,7 +173,10 @@
   "goods": {
     "general_zh": "集运普货、内电产品（自带电池的电子产品）",
     "sensitive_zh": "各类食品、粉末、液体、膏体、保健品、化妆品、洗手液、湿纸巾、F 牌、白酒等内电产品、厨房刀具（刀刃 15 cm 以内）",
-    "refused_zh": "配套电池或纯电池产品、管制刀具、易燃易爆等违禁品"
+    "refused_zh": "配套电池或纯电池产品、管制刀具、易燃易爆等违禁品",
+    "general_en": "General consolidated goods, and electronics with built-in batteries",
+    "sensitive_en": "Food, powders, liquids, creams, supplements, cosmetics, hand sanitiser, wet wipes, branded goods, spirits, and kitchen knives (blade up to 15 cm)",
+    "refused_en": "Loose or spare batteries, controlled knives, and flammable, explosive or other prohibited goods"
   },
   "size_surcharges": [
     {
@@ -240,7 +243,7 @@
   "warehouse": {
     "name_zh": "Parcel Desk 集运仓（模拟）",
     "name_en": "Parcel Desk consolidation warehouse (simulated)",
-    "recipient": "Parcel Desk 仓",
+    "recipient": "Parcel Desk",
     "phone": "0755-0000-3108",
     "address_zh": "广东省深圳市宝安区福永街道示例工业园 3 栋 1 楼",
     "address_en": "1F, Building 3, Example Industrial Park, Fuyong, Bao'an, Shenzhen, Guangdong"

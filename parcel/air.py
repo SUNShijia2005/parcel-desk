@@ -79,10 +79,10 @@ def quote(fields):
             continue
         if tier.get("first_jin"):
             freight = Decimal(tier["first_jin"]) + Decimal(str(tier["per_jin"])) * (jin - 1)
-            basis_zh, basis_en = f"首斤 {tier['first_jin']} 元 + {tier['per_jin']:g} 元/斤 × {jin - 1} 斤", f"CNY {tier['first_jin']} first jin + {tier['per_jin']:g}/jin × {jin - 1}"
+            basis_zh, basis_en = f"首斤 {tier['first_jin']} 元 + {tier['per_jin']:g} 元/斤 × {jin - 1} 斤", f"CNY {tier['first_jin']} for the first 1.1 lb + CNY {tier['per_jin']:g} × {jin - 1} more 1.1 lb steps"
         else:
             freight = Decimal(str(tier["per_jin"])) * jin
-            basis_zh, basis_en = f"{tier['per_jin']:g} 元/斤 × {jin} 斤", f"CNY {tier['per_jin']:g}/jin × {jin}"
+            basis_zh, basis_en = f"{tier['per_jin']:g} 元/斤 × {jin} 斤", f"CNY {tier['per_jin']:g} × {jin} steps of 1.1 lb"
         if channel["clearance_fee"]: applied.append("clearance_once")
         total = freight + Decimal(channel["clearance_fee"]) + extra
         options.append({"code": channel["code"], "zh": channel["zh"], "en": channel["en"], "per_jin": tier["per_jin"], "jin": int(jin),

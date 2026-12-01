@@ -41,7 +41,7 @@ class ConversationExperienceTests(unittest.TestCase):
         with patch("parcel.assistant.model.configured", return_value=False), patch("parcel.assistant.retrieve", side_effect=AssertionError("not a shipping question")):
             answer = chat(self.task, "帮我写一封给老师的感谢信")
         self.assertTrue(self.task["messages"][-1]["connection_required"])
-        self.assertIn("启用 AI 对话", answer["text"])
+        self.assertIn("转人工", answer["text"])
         self.assertNotIn("本轮", answer["text"])
         self.assertEqual(answer["trace"], [])
         self.assert_business_preserved()
