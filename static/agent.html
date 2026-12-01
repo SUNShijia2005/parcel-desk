@@ -8,33 +8,35 @@
 </head>
 <body class="agent-page">
 <header class="agent-top">
-  <strong class="agent-brand">Parcel Desk · 客服后台</strong>
-  <nav class="agent-tabs" aria-label="后台页面"><button type="button" data-agent-tab="chat" aria-pressed="true">对话</button><button type="button" data-agent-tab="weigh" aria-pressed="false">仓库称重 <span id="weigh-count" class="agent-unread" hidden></span></button></nav>
-  <label class="agent-name-field">你的名字<input id="agent-name" maxlength="30" autocomplete="off"></label>
+  <strong class="agent-brand">Parcel Desk · <span data-en="Staff console">客服后台</span></strong>
+  <nav class="agent-tabs" aria-label="后台页面" data-aria-en="Console pages"><button type="button" data-agent-tab="chat" aria-pressed="true"><span data-en="Chats">对话</span></button><button type="button" data-agent-tab="weigh" aria-pressed="false"><span data-en="Warehouse weighing">仓库称重</span> <span id="weigh-count" class="agent-unread" hidden></span></button></nav>
+  <label class="agent-name-field"><span data-en="Your name">你的名字</span><input id="agent-name" maxlength="30" autocomplete="off"></label>
   <span class="agent-online" id="agent-online">● 在线</span>
-  <a class="agent-project-link" href="/project" target="_blank" rel="noopener">项目与评估</a>
+  <button class="language agent-language" id="agent-language" type="button" lang="en" aria-label="Switch to English">EN</button>
+  <a class="agent-project-link" href="/?settings" target="_blank" rel="noopener" data-en="AI model settings">AI 模型设置</a>
+  <a class="agent-project-link" href="/project" target="_blank" rel="noopener" data-en="Project and testing">项目与评估</a>
 </header>
 <main class="agent-layout" id="chat-view">
-  <aside class="agent-list" aria-label="对话列表">
-    <div id="conversation-list"><p class="agent-empty">还没有客户转人工。</p></div>
+  <aside class="agent-list" aria-label="对话列表" data-aria-en="Chats">
+    <div id="conversation-list"></div>
   </aside>
-  <section class="agent-chat" aria-label="对话">
-    <div class="agent-chat-head" id="chat-head"><p class="agent-empty">在左边选一段对话。</p></div>
+  <section class="agent-chat" aria-label="对话" data-aria-en="Chat">
+    <div class="agent-chat-head" id="chat-head"></div>
     <div class="messages agent-messages" id="agent-messages" role="log" aria-live="polite"></div>
     <div class="agent-compose" id="agent-compose" hidden>
       <form id="agent-form" class="chat-input">
-        <label class="sr-only" for="agent-text">回复客户</label>
-        <textarea id="agent-text" rows="2" maxlength="4000" placeholder="回复客户，Enter 发送，Shift+Enter 换行"></textarea>
-        <button class="button primary" type="submit">发送</button>
+        <label class="sr-only" for="agent-text" data-en="Reply to the customer">回复客户</label>
+        <textarea id="agent-text" rows="2" maxlength="4000" placeholder="回复客户，Enter 发送，Shift+Enter 换行" data-placeholder-en="Reply to the customer. Enter sends, Shift+Enter adds a line"></textarea>
+        <button class="button primary" type="submit" data-en="Send">发送</button>
       </form>
-      <div class="agent-actions"><span id="agent-error" class="hint-error" role="alert"></span><button id="agent-close" class="text-button" type="button">结束会话</button></div>
+      <div class="agent-actions"><span id="agent-error" class="hint-error" role="alert"></span><button id="agent-close" class="text-button" type="button" data-en="End chat">结束会话</button></div>
     </div>
   </section>
 </main>
 <main class="agent-weigh" id="weigh-view" hidden>
-  <h1>仓库称重</h1>
-  <p class="agent-weigh-intro">客户预付以后，包裹到仓库（回国行李是上门取件时）称出实际重量和尺寸，填在这里。系统按同一个渠道重新算运费，客户那边会显示要补多少或退多少。</p>
-  <div id="weigh-list"><p class="agent-empty">还没有预付的寄件。</p></div>
+  <h1 data-en="Warehouse weighing">仓库称重</h1>
+  <p class="agent-weigh-intro" data-en="Once a customer prepays, enter the parcel's measured weight and size here when it reaches the warehouse (for luggage home, at pickup). The same line is priced again, and the customer sees how much to pay or get back.">客户预付以后，包裹到仓库（回国行李是上门取件时）称出实际重量和尺寸，填在这里。系统按同一个渠道重新算运费，客户那边会显示要补多少或退多少。</p>
+  <div id="weigh-list"></div>
 </main>
 <script src="/agent.js"></script>
 </body>
