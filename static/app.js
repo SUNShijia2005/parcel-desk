@@ -18,10 +18,13 @@ const paths = {
 };
 const pageHeadings = {workspace:'landing-title', rates:'shipping-title', tracking:'tracking-title'};
 const progressSteps = {
-  details:['包裹信息','Parcel details','rates'], service:['运输方案','Service','rates'],
+  details:['包裹信息','Parcel details','rates'], service:['选渠道','Choose a line','rates'],
   documents:['寄件文件','Documents','documents'], summary:['准备清单','Checklist','summary']
 };
 const tr = (zh, en) => language === 'en' ? en : zh;
+// The AI model settings are for whoever runs the site: they show only when the page is opened as /?settings
+// (the staff console links there), never to customers.
+const SETTINGS_MODE = new URLSearchParams(location.search).has('settings');
 // The company's own line: sea freight China → US, luggage by air US → China. A FedEx service chosen earlier
 // keeps the FedEx invoice flow (null here).
 function companyMode() {
@@ -32,8 +35,8 @@ function companyMode() {
 function seaMode() { return companyMode() === 'sea'; }
 const COMPANY_TITLES = {sea:{documents:['收件人与货品', 'Recipient and items']}, air:{documents:['寄件人、收件人与货品', 'Pickup, recipient and items']}};
 const COMPANY_STEPS = {
-  sea:{service:['海运 / 空运渠道', 'Sea or air line', 'rates'], documents:['收件人与货品', 'Recipient and items', 'documents']},
-  air:{service:['回国空运渠道', 'Air line', 'rates'], documents:['寄件人、收件人与货品', 'Pickup, recipient and items', 'documents']}
+  sea:{service:['选渠道', 'Choose a line', 'rates'], documents:['收件人与货品', 'Recipient and items', 'documents']},
+  air:{service:['选渠道', 'Choose a line', 'rates'], documents:['寄件人、收件人与货品', 'Pickup, recipient and items', 'documents']}
 };
 const fieldLabels = {origin_province:'起运省市', destination_country:'目的地国家', destination_city:'目的地城市', destination_state:'州代码', destination_zip:'邮编', goods:'货品', weight_kg:'实际重量', length_cm:'长度', width_cm:'宽度', height_cm:'高度', budget_cny:'预算', deadline:'期望送达', residential:'住宅属性', oda_tier:'偏远地区档位', fuel_percent:'燃油比例', items:'货品明细', sender_name:'寄件人姓名', sender_address:'寄件人地址', sender_phone:'寄件人电话', recipient_name:'收件人姓名', recipient_address:'收件人地址', recipient_phone:'收件人电话', currency:'币种', country_of_origin:'原产地', invoice_total:'发票合计', destination:'目的地', direction:'寄件方向', declared_value_usd:'申报价值', tax_category:'进口税类别'};
 const serviceNames = {IE:'国际经济', IP:'国际优先', IPE:'国际优先特快'};
@@ -62,6 +65,7 @@ function currencyToggle() {
     ['CNY', 'USD'].map(code => '<button type="button" data-currency="' + code + '" aria-pressed="' + (displayCurrency() === code) + '">' +
       currencySign(code) + ' ' + (code === 'CNY' ? tr('人民币', 'CNY') : tr('美元', 'USD')) + '</button>').join('') + '</span>';
 }
+var priceData = null, priceTab = 'sea', priceZone = 'east';
 let historyRows = [], drawerTrigger, sampleTracking, inlineCollapsed = false;
 // Shipping form helpers (defined near the end of this file).
 let regions = null, destinationTimer = 0, destinationSeq = 0, lastDestination = null;
@@ -97,6 +101,7 @@ function applyLanguage() {
   }
   if (modelSettings) renderModelSettings();
   renderHelp();
+  renderPrices();
 }
 $('language').onclick = () => {
   language = tr('en', 'zh');
@@ -129,12 +134,12 @@ async function api(path, body) {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       if (data.task) { task = data.task; render(); }
-      throw new Error(response.status === 409 ? '另一个页面更新了任务。已保留本页草稿，请核对冲突字段后重新填写。' : data.error || '请求未完成，请稍后重试。');
+      throw new Error(response.status === 409 ? tr('另一个页面更新了任务。已保留本页草稿，请核对冲突字段后重新填写。', 'Another page updated this shipment. Your draft is kept; check the marked fields and fill them in again.') : errorText(data.error) || tr('请求未完成，请稍后重试。', 'That did not go through. Please try again.'));
     }
     return data;
   } catch (error) {
-    if (error.name === 'AbortError') throw new Error('请求超时，草稿仍保留。请重新载入任务核对保存状态后再试。');
-    if (error instanceof TypeError) throw new Error('暂时连不上本地服务，草稿仍保留。请确认服务已启动后重试。');
+    if (error.name === 'AbortError') throw new Error(tr('请求超时，草稿仍保留。请重新载入任务核对保存状态后再试。', 'The request timed out; your draft is kept. Reload the shipment and try again.'));
+    if (error instanceof TypeError) throw new Error(tr('暂时连不上本地服务，草稿仍保留。请确认服务已启动后重试。', 'Cannot reach the local service; your draft is kept. Make sure it is running and try again.'));
     throw error;
   } finally { clearTimeout(timer); }
 }
@@ -158,11 +163,11 @@ function lockNewControls() {
   disabledByBusy.push(...locked);
 }
 async function run(label, operation, errorKind) {
-  if (busy) { toast('正在处理上一步，请稍候。'); return; }
+  if (busy) { toast(tr('正在处理上一步，请稍候。', 'Still working on the last step, one moment.')); return; }
   if (errorKind) formError(errorKind, '');
   setBusy(true, label);
   try { await operation(); }
-  catch (error) { if (errorKind) formError(errorKind, error.message); toast(error.message, true); }
+  catch (error) { const message = errorText(error.message); if (errorKind) formError(errorKind, message); toast(message, true); }
   finally { setBusy(false); renderDraftStatus(); }
 }
 function normalizeItem(item) {
@@ -265,13 +270,13 @@ function restoreDrafts() {
 }
 function discardDraft(kind) {
   delete drafts[kind]; storageRemove(draftKey(kind)); formError(kind, ''); render();
-  toast('本页已恢复为任务中保存的内容。');
+  toast(tr('本页已恢复为任务中保存的内容。', 'This page is back to the saved details.'));
 }
 function fieldsForSave(kind) {
   let patch = {};
   if (drafts[kind]) {
     const merge = D.mergeDraft(drafts[kind].base, formValues(kind), savedValues(kind));
-    if (merge.conflicts.length) throw new Error('任务中的这些字段也已改变：' + merge.conflicts.map(k => fieldLabels[k] || k).join('、') + '。草稿已保留，请核对或放弃本页修改后重填。');
+    if (merge.conflicts.length) throw new Error(tr('任务中的这些字段也已改变：' + merge.conflicts.map(k => fieldLabels[k] || k).join('、') + '。草稿已保留，请核对或放弃本页修改后重填。', 'These fields also changed in the saved shipment: ' + merge.conflicts.map(k => fieldName(k)).join(', ') + '. Your draft is kept; check them or discard this page\'s changes.'));
     patch = merge.patch;
   }
   // Pre-filled values count as unchanged in the draft, so send them the first time they are saved.
@@ -300,7 +305,8 @@ function updatePageHeading(view) {
 }
 function showActiveResults() {
   $('quote-output').hidden = !task?.quote;
-  $('tracking-output').hidden = !task;
+  // The demo parcel shows only after "看一个示例"; otherwise the results area waits for a real number.
+  $('tracking-output').hidden = !(sampleTracking || task?.tracking);
 }
 // Leaving the home page, it fades away first; every page after the first one rises in.
 let leavingHome = false;
@@ -340,7 +346,8 @@ function switchView(view, focus, updateHistory) {
   }
   $('page-title').hidden = !titles[view];
   $('task-progress').hidden = !['documents', 'summary'].includes(view);
-  $('back-to-shipping').hidden = !['documents', 'summary'].includes(view);
+  $('back-to-shipping').hidden = view !== 'documents';
+  $('back-to-documents').hidden = view !== 'summary';
   updatePageHeading(view);
   if (view === 'workspace' && !hasEnteredHome) {
     $('view-workspace').classList.add('landing-enter');
@@ -495,8 +502,9 @@ function renderMessages() {
   const key = task.id + ':' + messages.length;
   $('quick-questions').hidden = messages.length > 0;
   // Starter questions and the input hint follow the page the customer is on.
-  const onDocuments = currentView === 'documents';
-  all('[data-ship-question]').forEach(button => { button.hidden = onDocuments; });
+  const onDocuments = currentView === 'documents', onSummary = currentView === 'summary';
+  all('[data-ship-question]').forEach(button => { button.hidden = onDocuments || onSummary; });
+  all('[data-summary-question]').forEach(button => { button.hidden = !onSummary || button.dataset.summaryQuestion !== (companyMode() || 'sea'); });
   all('[data-doc-question]').forEach(button => { button.hidden = !onDocuments || button.dataset.docQuestion !== (companyMode() || 'sea'); });
   $('messages').innerHTML = messages.length ? messages.map(m => {
     if (m.role === 'system') return '<div class="message system"><span>' + esc(tr(m.text, m.text_en || m.text)) + '</span></div>';
@@ -512,12 +520,16 @@ function renderMessages() {
     // A failed AI turn tells the customer what to do next; the technical reason stays in the tooltip for whoever runs the site.
     const connection = m.role === 'assistant' && m.model_error && !handoffOpen()
       ? '<div class="message-connection" title="' + esc(m.model_error) + '"><span>' + tr('AI 助手这次没答好，上面是系统的简要结果。可以换个说法再问，或者', 'The AI assistant could not answer fully; above is the basic result. Try asking another way, or') + ' </span><button class="text-button" type="button" data-human>' + tr('转人工', 'talk to a person') + '</button></div>'
-      : m.role === 'assistant' && m.connection_required ? '<div class="message-connection"><button class="text-button" type="button" data-model-settings>' + tr('启用 AI 对话', 'Turn on AI chat') + '</button></div>' : '';
+      : m.role === 'assistant' && m.connection_required && SETTINGS_MODE ? '<div class="message-connection"><button class="text-button" type="button" data-model-settings>' + tr('启用 AI 对话', 'Turn on AI chat') + '</button></div>' : '';
     return '<div class="message ' + (m.role === 'user' ? 'user' : '') + '"><div class="message-body"><div class="message-text">' + (m.role === 'user' ? esc(m.text) : replyHtml(m.text)) + '</div>' + connection + changes + scenario + refs(m.citations) + '</div></div>';
   }).join('') : '<div class="message"><div class="message-body"><div class="message-text">' + (currentView === 'documents'
     ? (companyMode() === 'air'
       ? tr('把美国取件地址、国内收件人，或者货品的数量和每件价值（人民币）直接发给我，我帮你填进表格。', 'Send me the US pickup address, the recipient in China, or your items with quantities and values in RMB, and I will fill in the form.')
       : tr('把收件人的姓名、电话、地址，或者货品的数量和价格直接发给我，我帮你填进表格。货品用中文说就行。', 'Send me the recipient’s name, phone and address, or your items with quantities and prices, and I will fill in the form.'))
+    : currentView === 'summary'
+      ? (companyMode() === 'air'
+        ? tr('付款、约上门取件、称重后多退少补，这些都可以问我。', 'Ask me about paying, booking the pickup, or settling up after weighing.')
+        : tr('付款、寄到仓库、称重后多退少补，这些都可以问我。', 'Ask me about paying, sending to the warehouse, or settling up after weighing.'))
     : tr('你打算从哪儿寄到哪儿？', 'Where are you shipping from and to?')) + '</div></div></div>';
   const container = $('messages'), latest = container.lastElementChild;
   // Start a new answer where its text begins, including on short screens.
@@ -619,13 +631,13 @@ function issueElement(issue) {
 }
 function renderChecks() {
   clearFieldErrors();
-  if (dirty('documents')) { $('document-output').innerHTML = '<div class="draft-status">单证有未保存修改，保存并检查后显示最新核对结果。</div>'; return; }
+  if (dirty('documents')) { $('document-output').innerHTML = '<div class="draft-status">' + tr('单证有未保存修改，保存并检查后显示最新核对结果。', 'You have unsaved changes; save and check to see the latest result.') + '</div>'; return; }
   const check = task.checks;
   if (!check) { $('document-output').innerHTML = ''; return; }
   const sea = ['sea', 'air'].includes(check.kind);
   const headline = sea ? (!check.issues.length ? (check.kind === 'air' ? tr('寄件人、收件人和货品清单已填好', 'Pickup, recipient and items are complete') : tr('收件人和货品清单已填好', 'Recipient and items are complete')) : tr('需要修正 ' + check.issues.length + ' 项', check.issues.length + ' to fix'))
-    : (!check.issues.length ? '基础字段和数量、金额核对通过' : '需要修正 ' + check.issues.length + ' 项信息');
-  $('document-output').innerHTML = '<article class="card check-result ' + (!check.issues.length ? 'good' : '') + '"><div class="card-head"><h2>' + headline + '</h2><span class="pill">' + (sea ? tr('申报合计 ', 'Declared ') : '合计 ') + money(check.calculated_total) + ' ' + esc(check.currency || '') + '</span></div>' + check.issues.map((issue, i) => '<button class="issue" data-issue="' + i + '">↳ ' + esc(issue.message) + '</button>').join('') + '<p class="quote-note">' + tr('寄出前还要做：', 'Before shipping: ') + check.review_items.map(item => esc(REVIEW_PLAIN[item] ? tr(...REVIEW_PLAIN[item]) : item)).join(tr('；', '; ')) + tr('。', '.') + '</p><button class="button secondary" data-go="summary">' + tr('查看准备清单 →', 'View checklist →') + '</button></article>';
+    : (!check.issues.length ? tr('基础字段和数量、金额核对通过', 'Fields, quantities and amounts check out') : tr('需要修正 ' + check.issues.length + ' 项信息', check.issues.length + ' to fix'));
+  $('document-output').innerHTML = '<article class="card check-result ' + (!check.issues.length ? 'good' : '') + '"><div class="card-head"><h2>' + headline + '</h2><span class="pill">' + (sea ? tr('申报合计 ', 'Declared ') : tr('合计 ', 'Total ')) + money(check.calculated_total) + ' ' + esc(check.currency || '') + '</span></div>' + check.issues.map((issue, i) => '<button class="issue" data-issue="' + i + '">↳ ' + esc(issue.message) + '</button>').join('') + '<p class="quote-note">' + tr('寄出前还要做：', 'Before shipping: ') + check.review_items.map(item => esc(REVIEW_PLAIN[item] ? tr(...REVIEW_PLAIN[item]) : item)).join(tr('；', '; ')) + tr('。', '.') + '</p><button class="button secondary" data-go="summary">' + tr('查看准备清单 →', 'View checklist →') + '</button></article>';
   check.issues.forEach(issue => {
     const elements = [issueElement(issue)];
     for (const field of issue.related_fields || []) {
@@ -633,7 +645,7 @@ function renderChecks() {
     }
     [...new Set(elements.filter(Boolean))].forEach(el => {
       el.classList.add('field-invalid'); el.setAttribute('aria-invalid','true');
-      const message = document.createElement('span'); message.className = 'field-error'; message.textContent = issue.message; el.after(message);
+      const message = document.createElement('span'); message.className = 'field-error'; message.textContent = issueText(issue); el.after(message);
     });
   });
 }
@@ -754,8 +766,8 @@ function seaBlock(quote) {
   }).join('');
   const surcharges = s.surcharges.length ? '<p class="hint-warn">' + tr('尺寸附加费：', 'Size surcharges: ') + s.surcharges.map(row => esc(tr(row.zh, row.en)) + ' +¥' + row.amount).join(tr('；', '; ')) + '</p>' : '';
   const notes = '<details class="advanced sea-notes"><summary>' + tr('注意', 'Notes') + '</summary><ul>' +
-    '<li>' + tr('这类渠道收：', 'This line carries: ') + esc(sensitive ? s.goods_rules.sensitive_zh : s.goods_rules.general_zh) + '</li>' +
-    '<li>' + tr('不收：', 'Not carried: ') + esc(s.goods_rules.refused_zh) + '</li>' +
+    '<li>' + tr('这类渠道收：', 'This line carries: ') + esc(sensitive ? tr(s.goods_rules.sensitive_zh, s.goods_rules.sensitive_en || s.goods_rules.sensitive_zh) : tr(s.goods_rules.general_zh, s.goods_rules.general_en || s.goods_rules.general_zh)) + '</li>' +
+    '<li>' + tr('不收：', 'Not carried: ') + esc(tr(s.goods_rules.refused_zh, s.goods_rules.refused_en || s.goods_rules.refused_zh)) + '</li>' +
     '<li>' + esc(tr(s.compensation_zh, s.compensation_en)) + '</li>' +
     (s.rule_notes || []).map(note => '<li>' + esc(tr(note.zh, note.en)) + '</li>').join('') +
     '</ul></details>';
@@ -769,7 +781,7 @@ function usAirBlock(quote) {
     (a.simulated ? ' <span class="pill amber" title="' + esc(tr(a.source, a.source_en)) + '">' + tr('模拟公司', 'Simulated company') + '</span>' : '') + '</h3>';
   const sensitive = a.goods_class === 'sensitive';
   const why = sensitive && a.goods_words?.length ? tr('（品名里有“' + a.goods_words.join('、') + '”）', ' (contents mention ' + a.goods_words.join(', ') + ')') : '';
-  const summary = '<p class="sea-summary">' + tr('比海运快，按 ', 'Faster than sea; ') + (sensitive ? tr('敏货', 'sensitive goods') : tr('普货', 'general goods')) + tr(' 收', '') + esc(why) +
+  const summary = '<p class="sea-summary">' + tr('比海运快，按', 'Faster than sea; ') + (sensitive ? tr('敏货', 'sensitive goods') : tr('普货', 'general goods')) + tr('收', '') + esc(why) +
     tr(' · 快递按 长×宽×高/5000、专线按 /6000 算体积重', ' · volume weight L×W×H/5000 for express, /6000 for the dedicated line') + '</p>';
   const rows = a.options.map(option => {
     const price = shownPrice(option.total, 'CNY', rate);
@@ -784,8 +796,8 @@ function usAirBlock(quote) {
       '<small class="transit">' + esc(tr(row.reason_zh, row.reason_en)) + '</small></h3></div></article>').join('');
   const lines = [...new Map(a.options.map(option => [option.line, option])).values()];
   const notes = '<details class="advanced sea-notes"><summary>' + tr('注意', 'Notes') + '</summary><ul>' +
-    '<li>' + tr('这类渠道收：', 'This line carries: ') + esc(sensitive ? a.goods_rules.sensitive_zh : a.goods_rules.general_zh) + '</li>' +
-    '<li>' + tr('不收：', 'Not carried: ') + esc(a.goods_rules.refused_zh) + '</li>' +
+    '<li>' + tr('这类渠道收：', 'This line carries: ') + esc(sensitive ? tr(a.goods_rules.sensitive_zh, a.goods_rules.sensitive_en || a.goods_rules.sensitive_zh) : tr(a.goods_rules.general_zh, a.goods_rules.general_en || a.goods_rules.general_zh)) + '</li>' +
+    '<li>' + tr('不收：', 'Not carried: ') + esc(tr(a.goods_rules.refused_zh, a.goods_rules.refused_en || a.goods_rules.refused_zh)) + '</li>' +
     lines.map(option => '<li>' + esc(tr(option.compensation_zh, option.compensation_en)) + '</li>').join('') +
     (a.rule_notes || []).map(note => '<li>' + esc(tr(note.zh, note.en)) + '</li>').join('') +
     '</ul></details>';
@@ -803,7 +815,7 @@ function airBlock(quote) {
   if (a.status === 'needs_input') return wrap('<p class="sea-summary">' + tr('填好重量和箱子尺寸后，这里显示回国空运价格。', 'Enter the weight and box size to see prices for luggage home.') + '</p>');
   if (a.status !== 'estimated') return wrap('<p class="form-error">' + esc(tr(a.message, 'These cannot go home in luggage: ' + (a.goods_words || []).join(', ') + '. Chinese customs destroys the whole shipment if found.')) + '</p>' + ask);
   const weightNote = a.volume_kg > a.actual_kg ? tr('（箱子较大，按体积重）', ' (charged by box size)') : '';
-  const summary = '<p class="sea-summary">' + esc(tr(a.transit_zh, a.transit_en)) + ' · ' + tr('计费 ', 'charged ') + a.jin + tr(' 斤（', ' jin (') + kgText(a.billable_kg) + ' kg' + tr('）', ')') + weightNote +
+  const summary = '<p class="sea-summary">' + esc(tr(a.transit_zh, a.transit_en)) + ' · ' + tr('计费 ' + a.jin + ' 斤（' + kgText(a.jin / 2) + ' kg）', 'charged ' + kgText(a.jin * 1.10231) + ' lb (' + kgText(a.jin / 2) + ' kg)') + weightNote +
     ' · ' + tr('国内包邮到家', 'delivered to the door') + '</p>';
   const extra = a.surcharges.reduce((sum, row) => sum + row.amount, 0);
   const rows = a.options.map(option => {
@@ -1013,8 +1025,9 @@ function stageIndex(status) {
   return 0;
 }
 function renderTracking() {
-  const tracking = sampleTracking || task.tracking || previewTracking;
+  const tracking = sampleTracking || task.tracking;
   showActiveResults();
+  if (!tracking) { $('tracking-output').replaceChildren(); return; }
   const preview = tracking.data_type === 'local_visual_demo';
   const official = tracking.data_type === 'official_synthetic_sample';
   // Newest first whatever order the source used (the demo lists oldest first).
@@ -1159,21 +1172,41 @@ function renderSeaSummary() {
       '<h3>' + tr('美国收件人', 'US recipient') + '</h3>' + party('recipient', tr('填写收件人', 'Add the recipient'));
   const items = check?.lines?.length ? '<ul>' + check.lines.map(row => '<li>' + esc(row.description) + ' × ' + row.quantity + ' · ' + sign + money(row.unit_price) + '</li>').join('') +
     '</ul><p>' + tr('申报合计 ', 'Declared total ') + sign + money(check.calculated_total) + '</p>' : '<button class="text-button" data-go="documents">' + tr('填写货品清单', 'Add the items') + ' →</button>';
-  const missing = [...new Set([...(check?.issues || []).map(issue => issue.message), ...progress.steps.slice(0, 3).filter(step => step.status !== 'complete').map(step => step.description)])];
+  const missing = [...new Set([...(check?.issues || []).map(issueText), ...progress.steps.slice(0, 3).filter(step => step.status !== 'complete').map(step => stepText(step, home))])];
   const missingList = missing.length ? '<h3>' + tr('还缺什么', 'Still needed') + '</h3><ul>' + missing.map(item => '<li>' + esc(item) + '</li>').join('') + '</ul>' : '';
   const steps = '<ol class="sea-steps">' + (task.company_steps || []).map((step, index) => '<li class="' + (step.done ? 'done' : '') + '"><span aria-hidden="true">' + (step.done ? '✓' : index + 1) +
     '</span><strong>' + esc(tr(step.zh, step.en)) + '</strong><small>' + esc(tr(step.detail_zh, step.detail_en)) + '</small></li>').join('') + '</ol>';
   const draft = pendingDrafts ? '<p class="draft-status">' + tr('清单仅显示已保存内容。请先保存草稿再打印。', 'This checklist shows saved details. Save your drafts before printing.') + '</p>' : '';
   $('summary-output').innerHTML = draft + '<article class="card"><div class="card-head"><h2>' +
-    (progress.ready_for_summary && !pendingDrafts ? tr('寄件信息已填写完整', 'All details complete') : tr('仍需补齐信息', 'Details to complete')) + '</h2>' +
+    (progress.ready_for_summary && !pendingDrafts ? stageHeading() : tr('仍需补齐信息', 'Details to complete')) + '</h2>' +
     '<button class="button secondary" id="print-summary" data-mutation>' + tr('打印清单', 'Print checklist') + '</button></div>' +
     (task.is_demo ? '<span class="pill amber">' + tr('示例任务', 'Sample shipment') + '</span>' : '') +
     '<div class="summary-grid"><div><h3>' + tr('包裹与路线', 'Parcel and route') + '</h3><p>' + esc(route) + (facts ? '<br>' + facts : '') + '</p>' +
     '<h3>' + (home ? tr('回国空运渠道', 'Air line') : (task.selected_service?.by_air ? tr('空运渠道', 'Air line') : tr('海运渠道', 'Sea line'))) + '</h3>' + line + recipient +
     '<h3>' + tr('货品清单', 'Items') + '</h3>' + items + '</div><div>' + missingList +
-    paymentCard(progress, home) +
+    paymentCard(progress, home) + inboundCard(home) +
     '<h3>' + tr('接下来怎么寄', 'What happens next') + '</h3>' + steps +
     '</div></div></article>';
+}
+// The checklist heading says where the shipment stands once everything is filled in.
+function stageHeading() {
+  const status = task.status;
+  if (!status || ['draft', 'choose', 'documents', 'ready'].includes(status.key)) return tr('寄件信息已填写完整', 'All details complete');
+  return status.done ? tr(status.next_zh, status.next_en) : tr('下一步：' + status.next_zh, 'Next: ' + status.next_en);
+}
+// After prepaying by sea: the warehouse address to copy and the domestic courier number, on the checklist itself.
+function inboundCard(home) {
+  const pay = task.payment;
+  if (home || !pay?.deposit || pay.weighed) return '';
+  const warehouse = (task.company_steps || []).find(step => step.id === 'warehouse');
+  const saved = task.fields.inbound_tracking || '';
+  return '<section class="inbound-card"><h3>' + tr('寄到仓库', 'Send it to the warehouse') + '</h3>' +
+    '<p class="inbound-address">' + esc(tr(warehouse?.detail_zh || '', warehouse?.detail_en || '')) + '</p>' +
+    '<button type="button" class="button secondary compact" data-copy-warehouse>' + tr('复制地址', 'Copy address') + '</button>' +
+    '<label class="inbound-label" for="summary-inbound">' + tr('寄出后填国内快递单号', 'Domestic courier number, once sent') + '</label>' +
+    '<div class="inbound-row"><input id="summary-inbound" value="' + esc(saved) + '" placeholder="' + tr('例如 SF1234567890', 'e.g. SF1234567890') + '" autocomplete="off">' +
+    '<button type="button" class="button primary compact" data-save-inbound data-mutation>' + (saved ? tr('更新', 'Update') : tr('保存', 'Save')) + '</button></div>' +
+    (saved ? '<p class="pay-note">' + tr('✓ 仓库收到后会按这个单号认出你的包裹。', '✓ The warehouse will match your parcel by this number.') + '</p>' : '') + '</section>';
 }
 // Simulated payment: prepay the estimate, then the warehouse (or pickup) weighs it and the difference is settled.
 let payMethod = 'wechat';
@@ -1219,6 +1252,22 @@ $('summary-output').addEventListener('click', event => {
   if (method) { payMethod = method.dataset.payMethod; render(); return; }
   const button = event.target.closest('[data-pay]');
   if (button) { run(tr('正在付款…', 'Paying…'), async () => { await action('/api/pay', {kind:button.dataset.pay, method:payMethod}); toast(tr('付款成功（模拟）', 'Paid (simulated)')); }); return; }
+  if (event.target.closest('[data-copy-warehouse]')) {
+    const text = event.target.closest('.inbound-card').querySelector('.inbound-address').textContent;
+    const copied = navigator.clipboard?.writeText(text);
+    (copied || Promise.reject()).then(() => toast(tr('地址已复制', 'Address copied')), () => toast(tr('复制失败，请手动选中地址复制', 'Could not copy; select the address by hand'), true));
+    return;
+  }
+  if (event.target.closest('[data-save-inbound]')) {
+    const value = $('summary-inbound').value.trim();
+    if (!value) { toast(tr('先填上国内快递单号', 'Enter the courier number first'), true); $('summary-inbound').focus(); return; }
+    run(tr('正在保存…', 'Saving…'), async () => {
+      await action('/api/documents/check', {fields:{inbound_tracking:value}});
+      forms.documents.elements.inbound_tracking.value = task.fields.inbound_tracking || value;
+      toast(tr('快递单号已保存', 'Courier number saved'));
+    });
+    return;
+  }
   if (event.target.closest('[data-pay-refresh]')) run(tr('正在刷新…', 'Refreshing…'), async () => { task = await api('/api/task?id=' + encodeURIComponent(task.id)); render(); });
 });
 function render() {
@@ -1257,7 +1306,9 @@ function render() {
     if (kind === 'documents') { $('item-rows').replaceChildren(); (values.items?.length ? values.items : [{}]).forEach(itemRow); }
   }
 
-  $('document-shipment').textContent = f.goods ? f.goods + (f.weight_kg ? ' · ' + kgText(f.weight_kg) + ' kg' : '') : '';
+  const chosenLine = task.selected_service?.known_subtotal != null
+    ? tr(task.selected_service.name, task.selected_service.name_en || task.selected_service.name) + tr(' · 预估 ', ' · estimate ') + shownPrice(task.selected_service.known_subtotal, 'CNY', task.quote?.exchange?.usd_cny).text : '';
+  $('document-shipment').textContent = [f.goods, f.weight_kg ? kgText(f.weight_kg) + ' kg' : '', chosenLine].filter(Boolean).join(' · ');
   renderMessages(); renderDraftStatus(); renderQuote(); renderChecks(); renderTracking(); renderProgress(); renderSummary();
   renderAssistantShipment(); renderHandoff();
   if (busy) lockNewControls();
@@ -1283,16 +1334,49 @@ function renderHistory() {
   $('task-history').value = task.id;
   const entries = historyRows.filter(row => !row.is_demo).flatMap(row => {
     const entries = [];
-    if (row.origin || row.goods || row.selected_service) entries.push({title:taskLabel(row), date:row.updated_at, id:row.id, view:'rates'});
+    if (row.origin || row.goods || row.selected_service) entries.push({title:taskLabel(row), date:row.updated_at, id:row.id, view:row.status?.view || 'rates', status:row.status});
     if (row.tracking?.number) entries.push({title:trackingStatus(row.tracking.status) + ' · ' + row.tracking.number, date:row.tracking.queried_at, id:row.id, view:'tracking'});
     return entries;
   }).sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0)).slice(0, 3);
   $('recent-activity').innerHTML = entries.length ? entries.map(entry =>
     '<button class="activity-entry" type="button" data-history-id="' + esc(entry.id) + '" data-history-view="' + entry.view + '" data-mutation>' +
     '<span><strong>' + esc(entry.title) + '</strong><time>' + esc(activityDate(entry.date)) +
-    '</time></span><span aria-hidden="true">→</span></button>').join('') :
+    '</time></span>' + (entry.status ? statusPill(entry.status) : '') + '<span aria-hidden="true">→</span></button>').join('') :
     '<p class="activity-empty">' + tr('还没有寄件或追踪记录。', 'No shipments or tracking activity yet.') + '</p>';
+  renderContinueCard();
+  renderMyShipments();
   if (busy) lockNewControls();
+}
+// Each shipment's stage as a small coloured label.
+function statusPill(status) {
+  return '<span class="status-pill status-' + esc(status.key) + '">' + esc(tr(status.zh, status.en)) + '</span>';
+}
+// Home: a slim bar under the header for the latest unfinished shipment. Closing it hides it until
+// that shipment moves to another stage.
+function renderContinueCard() {
+  const row = historyRows.find(row => !row.is_demo && (row.origin || row.goods) && row.status && !row.status.done);
+  const key = row ? row.id + ':' + row.status.key : '';
+  const show = Boolean(row) && storageGet('parcel-continue-dismissed') !== key;
+  $('continue-card').hidden = !show;
+  if (!show) return;
+  $('continue-card').innerHTML = '<div class="container continue-inner">' +
+    '<span class="continue-kicker">' + tr('继续上次的寄件', 'Pick up where you left off') + '</span>' +
+    '<strong class="continue-label">' + esc(taskLabel(row)) + '</strong>' + statusPill(row.status) +
+    '<span class="continue-next">' + esc(tr('下一步：' + row.status.next_zh, 'Next: ' + row.status.next_en)) + '</span>' +
+    '<button type="button" class="continue-go" data-history-id="' + esc(row.id) + '" data-history-view="' + esc(row.status.view) + '" data-mutation>' + tr('继续', 'Continue') + ' →</button>' +
+    '<button type="button" class="continue-close" data-continue-dismiss="' + esc(key) + '" aria-label="' + tr('关闭', 'Dismiss') + '">×</button></div>';
+}
+// Tracking page: the customer's own shipments with Parcel Desk and where each one stands.
+function renderMyShipments() {
+  const rows = historyRows.filter(row => !row.is_demo && (row.origin || row.goods) && row.status).slice(0, 6);
+  $('my-shipments').hidden = !rows.length;
+  if (!rows.length) return;
+  $('my-shipments').innerHTML = '<h2 id="my-shipments-title">' + tr('我的寄件', 'My shipments') + '</h2><ul class="my-shipment-list">' + rows.map(row =>
+    '<li><div class="my-shipment-text"><strong>' + esc(taskLabel(row)) + '</strong><span>' + statusPill(row.status) +
+    esc(row.status.done ? tr(row.status.next_zh, row.status.next_en) : tr('下一步：' + row.status.next_zh, 'Next: ' + row.status.next_en)) + '</span></div>' +
+    '<button type="button" class="button secondary compact" data-history-id="' + esc(row.id) + '" data-history-view="' + esc(row.status.view) + '" data-mutation>' +
+    (row.status.view === 'summary' ? tr('查看', 'View') : tr('继续', 'Continue')) + ' →</button></li>').join('') + '</ul>' +
+    '<p class="my-shipments-note">' + tr('包裹发出后会给你尾程快递单号，在上面输入就能查物流。', 'Once your parcel ships you get a tracking number to enter above.') + '</p>';
 }
 async function refreshHistory() {
   historyRows = (await api('/api/tasks')).tasks;
@@ -1302,7 +1386,7 @@ function updateCurrentHistory() {
   const f = task.fields, tracking = task.tracking;
   const row = {id:task.id, origin:f.origin_province, city:f.destination_city, destination_zip:f.destination_zip, direction:f.direction,
     goods:f.goods, weight_kg:f.weight_kg, updated_at:task.updated_at, is_demo:task.is_demo,
-    selected_service:task.selected_service?.service,
+    selected_service:task.selected_service?.service, status:task.status,
     tracking:tracking?.data_type === 'live_api' ? {number:tracking.tracking_number, status:tracking.status, queried_at:tracking.queried_at} : null};
   historyRows = [row, ...historyRows.filter(old => old.id !== task.id)];
   renderHistory();
@@ -1435,8 +1519,8 @@ function renderWeightResult() {
     row(tr('海运寄美国', 'Sea to the US'), kgText(s.charged_kg) + ' kg',
       tr('体积重 ', 'volume ') + dims + ' ÷ ' + s.divisor + ' = ' + kgText(s.volume_kg) + ' kg' + tr('，向上进到 0.5 kg', ', rounded up to 0.5 kg') +
       (s.charged_kg > s.billable_kg ? tr('；不足 12 kg 按 12 kg 收', '; under 12 kg is charged as 12 kg') : '')) +
-    row(tr('回国行李空运', 'Luggage home by air'), a.jin + tr(' 斤', ' jin'),
-      tr('体积重 ', 'volume ') + dims + ' ÷ ' + a.divisor + ' = ' + kgText(a.volume_kg) + ' kg' + tr('，按斤（0.5 kg）向上取整', ', rounded up to the jin (0.5 kg)')) +
+    row(tr('回国行李空运', 'Luggage home by air'), tr(a.jin + ' 斤', kgText(a.jin * 1.10231) + ' lb'),
+      tr('体积重 ', 'volume ') + dims + ' ÷ ' + a.divisor + ' = ' + kgText(a.volume_kg) + ' kg' + tr('，按斤（0.5 kg）向上取整', ', rounded up to 0.5 kg (1.1 lb)')) +
     row(tr('FedEx 参考价', 'FedEx reference'), r.billable_kg + ' kg', tr('体积重 ', 'volume ') + dims + ' ÷ 5000 = ' + r.volumetric_kg + ' kg' + tr('，向上进到 0.5 kg', ', rounded up to 0.5 kg')) +
     '</dl><p>' + tr('实际重量 ', 'Actual weight ') + r.actual_kg + ' kg。' + tr('每条线路都取实际重量和体积重中较大的那个。', ' Each line uses the higher of the actual and volume weight.') + '</p>' +
     warnings.map(text => '<p class="help-warning">' + tr('FedEx 参考价：', 'FedEx reference: ') + esc(text) + '</p>').join('') +
@@ -1488,16 +1572,16 @@ async function loadEvaluation() {
   $('evaluation-output').innerHTML = '<div class="eval-grid"><article class="card eval-stat"><small>已记录的 Python 组件测试</small><strong>' + e.passed + ' / ' + e.total + '</strong><span>不等同于完整用户任务准确率</span></article><article class="card eval-stat"><small>线上模型比较（满分 ' + esc(e.model_comparison?.arms?.tools?.max_score ?? '') + '）</small><strong>' + (e.model_comparison ? '工具 ' + esc(e.model_comparison.arms.tools.score) + ' · 检索 ' + esc(e.model_comparison.arms.rag.score) + ' · 仅模型 ' + esc(e.model_comparison.arms.baseline.score) : '尚未运行') + '</strong><span>' + (e.model_comparison ? esc(e.model_comparison.model) + '，12 个合成案例，开发者评分' : '模型协议使用模拟响应检查') + '</span></article><article class="card eval-stat"><small>结果日期</small><strong>' + esc(e.generated_at?.slice(0,10)) + '</strong><span>固定开发案例，非独立测试集</span></article></div><article class="card"><h2>组件检查</h2><div class="table-scroll"><table class="eval-table"><thead><tr><th>检查范围</th><th>通过／总数</th></tr></thead><tbody>' + Object.entries(e.categories || {}).map(([key,v]) => '<tr><td>' + esc(labels[key] || key) + '</td><td>' + v.passed + ' / ' + v.total + '</td></tr>').join('') + '</tbody></table></div></article><article class="card"><h2>检索比较</h2><p>' + esc(e.retrieval?.count) + ' 条开发问题。结果只反映这组固定问题。</p><table class="eval-table"><thead><tr><th>方法</th><th>Top 1</th><th>Top 3</th></tr></thead><tbody>' + Object.entries(e.retrieval?.methods || {}).map(([key,v]) => '<tr><td>' + esc(key) + '</td><td>' + v.top1 + ' / ' + e.retrieval.count + '</td><td>' + v.top3 + ' / ' + e.retrieval.count + '</td></tr>').join('') + '</tbody></table></article>';
 }
 function documentReadyToExport() {
-  if (dirty('rates')) throw new Error('包裹信息有未保存修改，请先保存并估算，或放弃该页修改，再预览文件。');
+  if (dirty('rates')) throw new Error(tr('包裹信息有未保存修改，请先保存并估算，或放弃该页修改，再预览文件。', 'The parcel details have unsaved changes. Save and compare rates, or discard them, before previewing.'));
 }
 async function saveDocuments() { await action('/api/documents/check', {fields:fieldsForSave('documents')}, 'documents'); }
 function openPrintable(kind) {
   documentReadyToExport();
   const url = (kind === 'summary' ? '/api/export/summary' : '/api/document') + '?id=' + encodeURIComponent(task.id) + (kind === 'summary' ? '' : '&kind=' + kind);
-  const title = kind === 'summary' ? '寄件准备清单' : kind === 'invoice' ? '商业发票草稿' : '装箱单草稿';
+  const title = kind === 'summary' ? tr('寄件准备清单', 'Shipping checklist') : kind === 'invoice' ? tr('商业发票草稿', 'Commercial invoice draft') : tr('装箱单草稿', 'Packing list draft');
   $('printable-preview')?.remove();
   const card = document.createElement('article'); card.id = 'printable-preview'; card.className = 'card printable-preview';
-  card.innerHTML = '<div class="card-head"><h2>' + title + '</h2><a class="text-button" target="_blank" rel="noopener" href="' + esc(url) + '">在新标签中打开／打印 ↗</a></div><iframe title="' + title + '" src="' + esc(url) + '"></iframe>';
+  card.innerHTML = '<div class="card-head"><h2>' + title + '</h2><a class="text-button" target="_blank" rel="noopener" href="' + esc(url) + '">' + tr('在新标签中打开／打印 ↗', 'Open or print in a new tab ↗') + '</a></div><iframe title="' + title + '" src="' + esc(url) + '"></iframe>';
   $(kind === 'summary' ? 'summary-output' : 'document-output').append(card);
   card.scrollIntoView({block:'start',behavior:'smooth'});
 }
@@ -1558,8 +1642,8 @@ document.addEventListener('click', event => {
   const goButton = event.target.closest('[data-go]');
   if (goButton) { go(goButton.dataset.go, true); return; }
   const choose = event.target.closest('[data-select]');
-  if (choose) run('正在保存参考方案…', async () => {
-    if (dirty('rates')) throw new Error('请先保存包裹修改并重新估算。');
+  if (choose) run(tr('正在保存参考方案…', 'Saving your choice…'), async () => {
+    if (dirty('rates')) throw new Error(tr('请先保存包裹修改并重新估算。', 'Save the parcel changes and compare rates again first.'));
     await action('/api/select', {service:choose.dataset.select}); go('documents', true);
   });
   const issueButton = event.target.closest('[data-issue]');
@@ -1567,8 +1651,8 @@ document.addEventListener('click', event => {
     const element = issueElement(task.checks.issues[Number(issueButton.dataset.issue)]);
     if (element) { element.focus(); element.scrollIntoView({block:'center',behavior:'smooth'}); }
   }
-  if (event.target.closest('#print-summary')) run('正在打开准备清单…', async () => {
-    if (dirty('documents')) throw new Error('单证有未保存修改，请先保存并检查。');
+  if (event.target.closest('#print-summary')) run(tr('正在打开准备清单…', 'Opening the checklist…'), async () => {
+    if (dirty('documents')) throw new Error(tr('单证有未保存修改，请先保存并检查。', 'You have unsaved changes; save and check first.'));
     openPrintable('summary');
   });
 });
@@ -1604,8 +1688,9 @@ $('rate-form').onsubmit = event => {
   }
   run(tr('正在比较运费…', 'Comparing rates…'), async () => { await action('/api/quote', {fields:fieldsForSave('rates')}, 'rates'); revealResult('quote-output'); }, 'rates'); };
 // When everything checks out, go straight on to the checklist; otherwise stay so the marked fields can be fixed.
-$('document-form').onsubmit = event => { event.preventDefault(); run('正在保存并核对文件…', async () => {
+$('document-form').onsubmit = event => { event.preventDefault(); run(tr('正在保存并核对文件…', 'Saving and checking…'), async () => {
   await saveDocuments();
+  rememberParties();
   if (task.checks && !task.checks.issues?.length) { go('summary', true); toast(tr('信息已保存，请确认准备清单', 'Saved. Please review your checklist')); }
 }, 'documents'); };
 $('discard-rates').onclick = () => { if (!busy) discardDraft('rates'); };
@@ -1613,7 +1698,7 @@ $('discard-documents').onclick = () => { if (!busy) discardDraft('documents'); }
 $('add-item').onclick = () => { itemRow(); rememberDraft('documents'); };
 // "几件衣服，还有点零食和一瓶面霜" → three invoice lines, since customs wants one kind of item per line.
 $('use-goods').onclick = () => {
-  if (!task.fields.goods) { toast('请先在需求中填写货品描述。', true); return; }
+  if (!task.fields.goods) { toast(tr('请先在需求中填写货品描述。', 'Add the parcel contents on the shipping page first.'), true); return; }
   const rows = () => [...$('item-rows').rows];
   const existing = new Set(rows().map(row => row.querySelector('[data-field="description"]').value.trim()).filter(Boolean));
   const parts = suggestedItems().filter(item => !existing.has(item.description));
@@ -1628,16 +1713,16 @@ $('use-goods').onclick = () => {
     : tr('已带入货品，请填写数量和单价。', 'Item added; add the quantity and price.'));
 };
 for (const kind of ['invoice','packing']) {
-  $('export-' + kind).onclick = () => run('正在保存并准备文件预览…', async () => {
+  $('export-' + kind).onclick = () => run(tr('正在保存并准备文件预览…', 'Saving and preparing the preview…'), async () => {
     documentReadyToExport(); await saveDocuments(); openPrintable(kind);
-    if (task.checks?.issues.length) toast('草稿含未完成项，已在预览中列出。');
+    if (task.checks?.issues.length) toast(tr('草稿含未完成项，已在预览中列出。', 'The draft has open items; they are listed in the preview.'));
   }, 'documents');
   $('import-' + kind).onchange = event => {
     const file = event.target.files[0]; event.target.value = ''; if (!file) return;
-    run('正在导入 CSV 明细…', async () => {
-      if (file.size > 100000) throw new Error('CSV 请控制在100KB内。');
+    run(tr('正在导入 CSV 明细…', 'Importing the CSV…'), async () => {
+      if (file.size > 100000) throw new Error(tr('CSV 请控制在100KB内。', 'Keep the CSV under 100 KB.'));
       await action('/api/import', {kind, text:await file.text(), fields:fieldsForSave('documents')}, 'documents');
-      toast('明细已导入，请检查数量和价格。');
+      toast(tr('明细已导入，请检查数量和价格。', 'Items imported; check the quantities and prices.'));
     }, 'documents');
   };
 }
@@ -1677,9 +1762,9 @@ function showTrackingPreview() {
   revealResult('tracking-output');
 }
 if ($('track-preview')) $('track-preview').onclick = showTrackingPreview;
-$('search-form').onsubmit = event => { event.preventDefault(); run('正在检索资料…', async () => { renderCards((await api('/api/search', {query:$('search-query').value, method:$('search-method').value})).results); knowledgeLoaded = true; }); };
-$('new-task').onclick = () => run('正在新建寄件任务…', async () => { await switchTo(await api('/api/tasks', {})); go('rates', true); toast(tr('新寄件已创建', 'New shipment created')); });
-$('task-history').onchange = () => run('正在载入已有任务…', async () => { const id = $('task-history').value; try { if (id !== task.id) await switchTo(await api('/api/task?id=' + encodeURIComponent(id))); go('rates', true); } catch (error) { $('task-history').value = task.id; throw error; } });
+$('search-form').onsubmit = event => { event.preventDefault(); run(tr('正在检索资料…', 'Searching…'), async () => { renderCards((await api('/api/search', {query:$('search-query').value, method:$('search-method').value})).results); knowledgeLoaded = true; }); };
+$('new-task').onclick = () => run(tr('正在新建寄件任务…', 'Starting a new shipment…'), async () => { await switchTo(await api('/api/tasks', {})); go('rates', true); toast(tr('新寄件已创建', 'New shipment created')); });
+$('task-history').onchange = () => run(tr('正在载入已有任务…', 'Loading the shipment…'), async () => { const id = $('task-history').value; try { if (id !== task.id) await switchTo(await api('/api/task?id=' + encodeURIComponent(id))); go('rates', true); } catch (error) { $('task-history').value = task.id; throw error; } });
 
 function renderModelSettings() {
   const configured = !!modelSettings?.configured;
@@ -1740,9 +1825,10 @@ function renderDirection() {
       ? {name:[['英文或拼音', 'In English'], ['例如 Wang Xiaoming', 'e.g. Wang Xiaoming']],
          phone:[null, ['例如 617-555-0123', 'e.g. 617-555-0123']],
          address:[['英文', 'In English'], ['例如 1 Main St, Apt 2B, Boston, MA 02110', 'e.g. 1 Main St, Apt 2B, Boston, MA 02110']]}
-      : {name:[['中文就行', 'Chinese is fine'], ['例如 李华', 'e.g. 李华']], phone:[null, ['例如 13800000000', 'e.g. 13800000000']],
-         address:[['中文就行', 'Chinese is fine'], ['例如 上海市浦东新区示例路 88 号 301 室', 'e.g. 上海市浦东新区示例路 88 号 301 室']]};
+      : {name:[['中文就行', 'Chinese or pinyin'], ['例如 李华', 'e.g. Li Hua']], phone:[null, ['例如 13800000000', 'e.g. 13800000000']],
+         address:[['中文就行', 'Chinese or pinyin'], ['例如 上海市浦东新区示例路 88 号 301 室', 'e.g. Room 301, 88 Example Rd, Pudong, Shanghai']]};
     document.querySelector('[data-phone="' + who + '_phone"]').dataset.defaultCode = kind === 'us' ? '+1' : '+86';
+    renderSavedParties();
     syncPhoneViews();
     for (const [field, [label, example]] of Object.entries(hints)) {
       const input = field === 'phone' ? document.querySelector('[data-phone="' + who + '_phone"] .phone-number') : forms.documents.elements[who + '_' + field];
@@ -2080,6 +2166,8 @@ function openModelSettings() {
   $('model-name').focus();
 }
 $('open-model-settings').onclick = openModelSettings;
+$('open-model-settings').hidden = !SETTINGS_MODE;
+if (SETTINGS_MODE) addEventListener('load', () => { if ($('assistant-drawer').hidden) document.querySelector('[data-ask]')?.click(); openModelSettings(); });
 $('close-model-settings').onclick = () => {
   $('model-setup').hidden = true;
   $('open-model-settings').focus();
@@ -2088,7 +2176,7 @@ $('model-settings-form').onsubmit = event => {
   event.preventDefault();
   const error = $('model-settings-error'); error.hidden = true; error.textContent = '';
   const values = Object.fromEntries(new FormData($('model-settings-form')));
-  run('正在保存 AI 设置…', async () => {
+  run(tr('正在保存 AI 设置…', 'Saving AI settings…'), async () => {
     try {
       await api('/api/model/settings', values);
       $('model-key').value = '';
@@ -2109,7 +2197,7 @@ $('model-settings-form').onsubmit = event => {
     const id = storageGet('parcel-task-id'); let restored;
     if (id) { try { restored = await api('/api/task?id=' + encodeURIComponent(id)); } catch (error) { if (!error.message.includes('不存在')) throw error; } }
     await switchTo(restored && !restored.is_demo ? restored : await api('/api/tasks', {}));
-  } catch (error) { $('messages').innerHTML = '<div class="form-error">' + esc(error.message) + ' <button class="text-button" onclick="location.reload()">重新连接</button></div>'; toast(error.message, true); }
+  } catch (error) { $('messages').innerHTML = '<div class="form-error">' + esc(error.message) + ' <button class="text-button" onclick="location.reload()">' + tr('重新连接', 'Reconnect') + '</button></div>'; toast(error.message, true); }
 })();
 
 // One complete, made-up shipment people can keep open beside the form and copy the format from.
@@ -2118,7 +2206,7 @@ const EXAMPLE_SHIPMENTS = {
     [['寄件信息', 'Shipment details'], [['寄件方向', 'Direction', ['中国 → 美国', 'China → US']], ['从哪里寄', 'From', ['上海', 'Shanghai']], ['寄到哪里', 'To', 'Boston, MA'],
       ['邮编', 'ZIP', '02110'], ['物品内容', 'Contents', ['衣服、零食', 'Clothes, snacks']], ['包裹重量', 'Weight', '15 kg'], ['包裹尺寸', 'Box size', '50 × 40 × 30 cm']]],
     [['选的渠道', 'Line chosen'], [['渠道', 'Line', ['海运普船敏货（有零食，按敏货）', 'Standard ship, sensitive goods (snacks count as sensitive)']]]],
-    [['寄件人（中国）', 'Sender (China)'], [['姓名', 'Name', '张三'], ['电话', 'Phone', '+86 13800000000'], ['地址', 'Address', '上海市浦东新区示例路 88 号 301 室']]],
+    [['寄件人（中国）', 'Sender (China)'], [['姓名', 'Name', ['张三', 'Zhang San']], ['电话', 'Phone', '+86 13800000000'], ['地址', 'Address', ['上海市浦东新区示例路 88 号 301 室', 'Room 301, 88 Example Rd, Pudong, Shanghai']]]],
     [['收件人（美国）', 'Recipient (US)'], [['姓名', 'Name', 'Wang Xiaoming'], ['电话', 'Phone', '+1 617-555-0123'], ['地址', 'Address', '1 Main St, Apt 2B, Boston, MA 02110']]],
     [['货品清单', 'Item list'], {head:[['品名', 'Item'], ['数量', 'Qty'], ['单价（美元）', 'Unit price (USD)']], rows:[[['T恤', 'T-shirt'], '5', '8'], [['零食', 'Snacks'], '3', '4']]}],
     [['寄往仓库的国内快递单号', 'Courier number to the warehouse'], [['单号', 'Number', ['SF1234567890123（寄出后才填）', 'SF1234567890123 (added after sending)']]]]
@@ -2128,7 +2216,7 @@ const EXAMPLE_SHIPMENTS = {
       ['物品内容', 'Contents', ['旧衣服和书', 'Used clothes and books']], ['包裹重量', 'Weight', '23 kg'], ['包裹尺寸', 'Box size', '60 × 40 × 40 cm']]],
     [['选的渠道', 'Line chosen'], [['渠道', 'Line', ['回国行李·包清关包税', 'Luggage home, customs and duties included']]]],
     [['美国取件人', 'US pickup'], [['姓名', 'Name', 'Li Hua'], ['电话', 'Phone', '+1 213-555-0198'], ['地址', 'Address', '123 Main St, Los Angeles, CA 90012']]],
-    [['国内收件人', 'Recipient in China'], [['姓名', 'Name', '李华'], ['电话', 'Phone', '+86 13800000000'], ['地址', 'Address', '上海市浦东新区示例路 88 号 2 号楼 301 室']]],
+    [['国内收件人', 'Recipient in China'], [['姓名', 'Name', ['李华', 'Li Hua']], ['电话', 'Phone', '+86 13800000000'], ['地址', 'Address', ['上海市浦东新区示例路 88 号 2 号楼 301 室', 'Room 301, Building 2, 88 Example Rd, Pudong, Shanghai']]]],
     [['货品清单', 'Item list'], {head:[['品名', 'Item'], ['数量', 'Qty'], ['每件价值（元）', 'Value each (CNY)']], rows:[[['旧衣服', 'Used clothes'], '20', '50'], [['书', 'Books'], '10', '30']]}]
   ]
 };
@@ -2158,6 +2246,13 @@ document.addEventListener('click', event => {
 });
 $('example-close').onclick = () => { $('example-panel').hidden = true; document.body.classList.remove('example-open'); };
 
+$('continue-card').addEventListener('click', event => {
+  const close = event.target.closest('[data-continue-dismiss]');
+  if (!close) return;
+  storageSet('parcel-continue-dismissed', close.dataset.continueDismiss);
+  $('continue-card').hidden = true;
+});
+
 // Home page flow: switch between the China → US and US → China steps.
 document.querySelectorAll('[data-flow-tab]').forEach(tab => tab.addEventListener('click', () => {
   document.querySelectorAll('[data-flow-tab]').forEach(other => {
@@ -2174,6 +2269,102 @@ $('inbound-toggle').onclick = () => {
   forms.documents.elements.inbound_tracking.focus();
 };
 
+// Home page rates table, from the simulated company's price lists.
+function renderPrices() {
+  const box = document.getElementById('price-body');
+  if (!box || !priceData) return;
+  // Prices are set per kg (and per 斤 = 0.5 kg for luggage home); the English page shows pounds.
+  const en = language === 'en', LB = 2.20462;
+  const lb = kg => String(Math.round(kg * LB * 10) / 10);
+  const weight = kg => en ? lb(kg) + ' lb' : kg + ' kg';
+  // Chinese lists whole kg (12–20 kg, 21–100 kg); in pounds each band runs to where the next one starts.
+  const range = (from, to) => en ? lb(from) + '–' + lb(to + 1) + ' lb' : from + '–' + to + ' kg';
+  const over = kg => en ? tr('', 'Over ' + lb(kg - 1) + ' lb') : kg + ' kg 以上';
+  const andUp = kg => en ? lb(kg) + ' lb and up' : kg + ' kg 以上';
+  const yuan = value => tr(value + ' 元', 'CNY ' + value);
+  const perKg = value => en ? 'CNY ' + (value / LB).toFixed(2) + '/lb' : value + ' 元/kg';
+  const perJin = value => en ? 'CNY ' + (value * 2 / LB).toFixed(2) + '/lb' : value + ' 元/斤';
+  const days = ([a, b]) => tr(a + '–' + b + ' 天', a + '–' + b + ' days');
+  const table = (head, rows) => '<table class="price-table"><thead><tr>' + head.map(cell => '<th scope="col">' + esc(cell) + '</th>').join('') +
+    '</tr></thead><tbody>' + rows.map(row => '<tr>' + row.map((cell, i) => i ? '<td>' + esc(cell) + '</td>' : '<th scope="row">' + esc(cell) + '</th>').join('') + '</tr>').join('') + '</tbody></table>';
+  const card = (title, meta, body, note) => '<article class="price-card"><header><h3>' + esc(title) + '</h3><span class="price-meta">' + esc(meta) +
+    '</span></header>' + body + (note ? '<p class="price-note">' + esc(note) + '</p>' : '') + '</article>';
+  const from = kg => tr(kg + ' kg 起寄', 'From ' + weight(kg));
+  const goods = [tr('普货', 'General'), tr('敏货', 'Sensitive')];
+  let html = '';
+  if (priceTab === 'sea') {
+    const zones = [['east', '美东', 'US East', '0–3'], ['central', '美中', 'US Central', '4–7'], ['west', '美西', 'US West', '8–9']];
+    const tiers = priceData.sea[0].tiers, min = tiers[0].from_kg;
+    const tierLabel = i => i < tiers.length - 1 ? range(tiers[i].from_kg, tiers[i + 1].from_kg - 1) : andUp(tiers[i].from_kg);
+    html = '<div class="price-zones" role="group" aria-label="' + tr('收件地区', 'Delivery region') + '"><span>' + tr('收件地区', 'Delivery region') + '</span>' +
+      zones.map(([key, zh, english, digits]) => '<button type="button" data-price-zone="' + key + '" aria-pressed="' + (priceZone === key) + '">' +
+        tr(zh, english) + ' <small>' + tr('邮编 ', 'ZIP ') + digits + '</small></button>').join('') + '</div>' +
+      '<div class="price-table-wrap">' + table([tr('渠道', 'Service'), ...tiers.map((_, i) => tierLabel(i)), tr('时效', 'Transit')],
+        priceData.sea.map(c => [tr(c.zh, c.en), ...c.tiers.map(t => perKg(t[priceZone])), tr('开船后 ', '') + days(c.transit_days) + tr('', ' after sailing')])) + '</div>' +
+      '<p class="price-note">' + esc(tr('不足 ' + min + ' kg 按 ' + min + ' kg 收；超长超大每项加 ' + priceData.sea_size_fee + ' 元。',
+        'Under ' + weight(min) + ' is charged as ' + weight(min) + '; each oversize limit exceeded adds CNY ' + priceData.sea_size_fee + '.')) + '</p>';
+  } else if (priceTab === 'air') {
+    const pair = line => ['general', 'sensitive'].map(kind => priceData.air.find(c => c.line === line && c.goods === kind));
+    const [eg, es] = pair('express'), [lg, ls] = pair('dedicated');
+    const last = eg.bands[eg.bands.length - 1], topKg = eg.bands[eg.bands.length - 2].up_to_kg;
+    const expressRows = eg.bands.map((band, i) => [
+      band.up_to_kg ? (en ? lb(i ? eg.bands[i - 1].up_to_kg : eg.min_kg) + '–' + lb(band.up_to_kg) + ' lb' : (i ? eg.bands[i - 1].up_to_kg + 1 : eg.min_kg) + '–' + band.up_to_kg + ' kg') : over(eg.bands[i - 1].up_to_kg + 1),
+      perKg(band.per_kg), perKg(es.bands[i].per_kg)]);
+    const lineRows = [
+      [tr('首 0.5 kg', 'First 1.1 lb'), yuan(lg.first_half_kg), yuan(ls.first_half_kg)],
+      [tr('续重每 0.5 kg（到 ' + lg.first_extra_up_to_kg + ' kg）', 'Each extra 1.1 lb (to ' + weight(lg.first_extra_up_to_kg) + ')'), yuan(lg.extra_half_kg), yuan(ls.extra_half_kg)],
+      [over(lg.bulk_min_kg), perKg(lg.bulk_per_kg), perKg(ls.bulk_per_kg)]];
+    html = '<div class="price-cards">' +
+      card(tr('空运快递 · 包税', 'Air express · duties included'), from(eg.min_kg) + ' · ' + days(eg.transit_days),
+        table([tr('计费重', 'Weight'), ...goods], expressRows),
+        tr((topKg + 1) + ' kg 以上另收 ' + last.per_shipment + ' 元/票，不足 ' + last.min_charged_kg + ' kg 按 ' + last.min_charged_kg + ' kg 收。',
+          'Over ' + weight(topKg) + ' adds CNY ' + last.per_shipment + ' per shipment, with at least ' + weight(last.min_charged_kg) + ' charged.')) +
+      card(tr('空派专线', 'Air dedicated line'), from(lg.min_kg) + ' · ' + days(lg.transit_days),
+        table([tr('计费重', 'Weight'), ...goods], lineRows), '') + '</div>';
+  } else {
+    const [own, paid] = priceData.home;
+    const ownRows = own.tiers.map((t, i) => [
+      i === 0 ? tr((own.tiers[1].from_kg - 1) + ' kg 以内', 'Under ' + weight(own.tiers[1].from_kg))
+        : i < own.tiers.length - 1 ? range(t.from_kg, own.tiers[i + 1].from_kg - 1) : andUp(t.from_kg),
+      t.first_jin ? tr('首斤 ' + t.first_jin + ' 元，续斤 ' + t.per_jin + ' 元', 'CNY ' + t.first_jin + ' for the first 1.1 lb, then ' + perJin(t.per_jin)) : perJin(t.per_jin)]);
+    html = '<div class="price-cards">' +
+      card(tr(own.zh, own.en), tr('另收清关费 ' + own.clearance_fee + ' 元', 'Plus CNY ' + own.clearance_fee + ' clearance'),
+        table([tr('计费重', 'Weight'), tr('价格', 'Price')], ownRows), '') +
+      card(tr(paid.zh, paid.en), from(paid.min_kg),
+        table([tr('计费重', 'Weight'), tr('价格', 'Price')], paid.tiers.map(t => [andUp(t.from_kg), perJin(t.per_jin)])), '') + '</div>' +
+      '<p class="price-note">' + esc(tr('1 斤 = 0.5 kg；单箱超长超重每项加 ' + priceData.home_box_fee + ' 元。',
+        'Charged in 1.1 lb (0.5 kg) steps; each box over a size or weight limit adds CNY ' + priceData.home_box_fee + '.')) + '</p>';
+  }
+  box.innerHTML = html;
+}
+document.querySelectorAll('[data-price-tab]').forEach(tab => tab.addEventListener('click', () => {
+  priceTab = tab.dataset.priceTab;
+  document.querySelectorAll('[data-price-tab]').forEach(other => other.setAttribute('aria-selected', String(other === tab)));
+  renderPrices();
+}));
+$('price-body').addEventListener('click', event => {
+  const zone = event.target.closest('[data-price-zone]');
+  if (zone) { priceZone = zone.dataset.priceZone; renderPrices(); }
+});
+// Home page buttons that scroll down to "怎么寄" or the rates table.
+function scrollToSection(id) {
+  requestAnimationFrame(() => $(id).scrollIntoView({behavior:reducedMotion.matches ? 'auto' : 'smooth', block:'start'}));
+}
+for (const link of all('[data-scroll-to]')) {
+  link.addEventListener('click', event => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    scrollToSection(link.dataset.scrollTo);
+  });
+}
+if (location.hash === '#how') scrollToSection('how');
+api('/api/prices').then(data => {
+  priceData = data; renderPrices();
+  if (location.hash === '#prices') scrollToSection('prices');
+}).catch(() => {
+  $('price-body').innerHTML = '<p class="price-note">' + tr('运费表暂时打不开，请重启本地服务后刷新。', 'Rates could not be loaded. Restart the local server and refresh.') + '</p>';
+});
+
 // Home page: the "how it works" section rises in piece by piece as it scrolls into view.
 if ('IntersectionObserver' in window && !reducedMotion.matches) {
   const groups = [
@@ -2181,7 +2372,9 @@ if ('IntersectionObserver' in window && !reducedMotion.matches) {
     ['.flow-steps .flow-step', 110],
     ['.flow-journey', 0],
     ['.journey-track li', 120],
-    ['.landing-flow .flow-cta', 0]
+    ['.landing-flow .flow-cta', 0],
+    ['#prices-title, .landing-prices .flow-tabs', 80],
+    ['.price-body', 0]
   ];
   const revealer = new IntersectionObserver(entries => {
     for (const entry of entries) if (entry.isIntersecting) { entry.target.classList.add('revealed'); revealer.unobserve(entry.target); }
@@ -2199,3 +2392,119 @@ if ('IntersectionObserver' in window && !reducedMotion.matches) {
   }
   document.documentElement.classList.add('reveal-ready');
 }
+
+// Server messages are written in Chinese; in English the page says the same thing itself.
+const ERRORS_EN = {
+  '请选择有效的运输服务。': 'Choose a valid service.',
+  '请先保存包裹需求并计算参考费用，再选择方案。': 'Save the parcel details and compare rates before choosing.',
+  '请先保存包裹信息、看到运费，再选渠道。': 'Save the parcel details and compare rates before choosing a line.',
+  '该方案不在当前估算中，请重新计算。': 'That option is not in the current rates; compare again.',
+  '这个渠道不在当前报价里，请重新比较。': 'That line is not in the current rates; compare again.',
+  '美国邮编应为 5 位，可附加 4 位扩展码。': 'A US ZIP code has 5 digits, optionally plus 4.',
+  '运单号格式无效。': 'That tracking number does not look right.',
+  '请选择微信支付或支付宝。': 'Choose WeChat Pay or Alipay.',
+  '请输入 1–6000 字的问题。': 'Type a question of 1–6,000 characters.',
+  '请先选一个渠道。': 'Choose a line first.',
+  '收件人和货品填好、检查通过后才能付款。': 'You can pay once the recipient and items are filled in and checked.',
+  '已经预付过了。': 'This shipment is already prepaid.',
+  '现在没有需要补的差价。': 'There is no difference to pay.',
+  '日期应为 YYYY-MM-DD。': 'Dates use the form YYYY-MM-DD.',
+  '文本字段过长或格式错误。': 'A text field is too long or not valid.',
+  '最多支持 100 行货品。': 'Up to 100 item lines.',
+  '尚未取得物流事件。': 'No tracking events yet.',
+  '本地尚未配置 Ship24 Key。': 'Live tracking is not set up.',
+  '真实运单请在物流页面启用实时查询；该操作会使用 Ship24 额度。': 'Turn on live tracking on the Track page to look up a real number.',
+  '现有明细含同名货品，请先合并后再导入 CSV。': 'Some items share a name; merge them before importing the CSV.',
+  '发票 CSV 缺少 unit_price 列。': 'The invoice CSV needs a unit_price column.',
+  'CSV 需要 description、quantity 列；发票还需要 unit_price 列。': 'The CSV needs description and quantity columns, and unit_price for an invoice.',
+  'CSV 需要 1–100 行货品。': 'The CSV needs 1–100 item lines.',
+  '运输任务不存在。': 'That shipment no longer exists.',
+  '本地服务处理失败，请检查配置和输入。': 'The local service could not finish this; check the settings and what you entered.',
+  '任务已在其他请求中更新，请刷新后重试。': 'This shipment was updated elsewhere; reload and try again.'
+};
+function errorText(message) {
+  if (language !== 'en' || !message || !/[一-鿿]/.test(message)) return message;
+  if (ERRORS_EN[message]) return ERRORS_EN[message];
+  if (message.includes('寄到哪里')) return 'The city, state and ZIP code do not match; fix them under Ship to.';
+  if (message.includes('从哪里寄')) return 'The city, state and ZIP code do not match; fix them under Ship from.';
+  const line = message.match(/^第 ?(\d+) ?行/);
+  if (line) return 'Line ' + line[1] + ': check the quantity and price.';
+  if (/有效数字|大于零|小于零|超出支持范围/.test(message)) return 'Check the numbers you entered.';
+  return 'That did not go through. Please check what you entered and try again.';
+}
+// Document-check problems, by their code, in English.
+function issueText(issue) {
+  if (language !== 'en') return issue.message;
+  const line = issue.item_index != null ? 'Line ' + (issue.item_index + 1) + ': ' : '';
+  const code = issue.code || '';
+  if (code === 'chinese_us_party') return 'The US side\'s name and address must be in English letters, e.g. Wang Xiaoming.';
+  if (code === 'missing_street') return 'Add the house number and street at the front, e.g. 1 Main St, Boston, MA 02110.';
+  if (code === 'zip_mismatch') { const zips = issue.message.match(/\d{5}/g) || []; return 'The address ZIP code ' + (zips[0] || '') + ' differs from the ZIP used for the price, ' + (zips[1] || '') + '; please check.'; }
+  if (code === 'missing_items') return 'Add the item list.';
+  if (code === 'missing_description') return line + 'say what the item is.';
+  if (code === 'vague_description') return line + 'too vague; say what it is, e.g. T-shirt or snacks.';
+  if (code === 'refused_item') return line + 'this cannot go home; customs destroys the whole shipment if found. Take it out.';
+  if (code === 'non_english_description') return line + 'write the description in English.';
+  if (code === 'zero_value') return line + 'the unit price is zero; enter its value.';
+  if (code === 'quantity_mismatch') return line + 'the invoice and packed quantities differ.';
+  if (code === 'invalid_total_precision') return 'The invoice total takes at most two decimals.';
+  if (code === 'total_mismatch') return 'The invoice total does not match the item lines.';
+  if (code === 'invalid_item') return line + 'check the quantity and price.';
+  if (code.startsWith('missing_')) {
+    const name = String(fieldName(issue.field || code.slice(8)) || code.slice(8)).toLowerCase();
+    return line ? line + 'add the ' + name + '.' : 'Add the ' + name + '.';
+  }
+  return issue.message;
+}
+// Unfinished steps on the checklist, in the page's language.
+function stepText(step, home) {
+  if (language !== 'en') return step.description;
+  return {details:'Fill in the parcel details and compare rates', service:'Choose a line',
+    documents: home ? 'Fill in the pickup address, the recipient in China and the items' : 'Fill in the sender, the US recipient and the items'}[step.id] || step.description;
+}
+
+// Saved senders and recipients: kept in this browser after a successful save, one click fills a card again.
+const SAVED_KEY = 'parcel-saved-parties';
+function savedParties() { try { return JSON.parse(storageGet(SAVED_KEY) || '{}') || {}; } catch { return {}; } }
+const partyKind = who => $('paste-doc-' + who).dataset.parseKind;  // 'cn' or 'us'
+function rememberParties() {
+  const saved = savedParties();
+  for (const who of ['sender', 'recipient']) {
+    const card = document.querySelector('[data-saved-for="' + who + '"]').closest('.party-card');
+    if (!card || !card.offsetParent) continue;
+    const value = name => String(forms.documents.elements[who + '_' + name].value || '').trim();
+    const party = {name:value('name'), phone:value('phone'), address:value('address')};
+    if (!party.name || !party.address) continue;
+    if ((task.checks?.issues || []).some(issue => String(issue.field || '').startsWith(who + '_'))) continue;  // only details that passed the check
+    const kind = partyKind(who);
+    saved[kind] = [party, ...(saved[kind] || []).filter(old => !(old.name === party.name && old.address === party.address))].slice(0, 4);
+  }
+  storageSet(SAVED_KEY, JSON.stringify(saved));
+  renderSavedParties();
+}
+function renderSavedParties() {
+  const saved = savedParties();
+  for (const box of document.querySelectorAll('[data-saved-for]')) {
+    const list = saved[partyKind(box.dataset.savedFor)] || [];
+    box.hidden = !list.length;
+    box.innerHTML = '<span class="saved-label">' + tr('常用：', 'Saved: ') + '</span>' + list.map((party, index) =>
+      '<span class="saved-chip"><button type="button" class="saved-fill" data-saved-index="' + index + '" title="' + esc(party.address) + '">' +
+      esc(party.name) + '<small>' + esc(party.address.split(/[,，]/)[0]) + '</small></button>' +
+      '<button type="button" class="saved-remove" data-saved-remove="' + index + '" aria-label="' + esc(tr('删除 ' + party.name, 'Remove ' + party.name)) + '">×</button></span>').join('');
+  }
+}
+document.addEventListener('click', event => {
+  const fill = event.target.closest('.saved-fill'), remove = event.target.closest('.saved-remove');
+  if (!fill && !remove) return;
+  const who = event.target.closest('[data-saved-for]').dataset.savedFor, kind = partyKind(who);
+  const saved = savedParties(), list = saved[kind] || [];
+  if (remove) {
+    list.splice(Number(remove.dataset.savedRemove), 1); saved[kind] = list;
+    storageSet(SAVED_KEY, JSON.stringify(saved)); renderSavedParties(); return;
+  }
+  const party = list[Number(fill.dataset.savedIndex)]; if (!party) return;
+  for (const name of ['name', 'phone', 'address']) forms.documents.elements[who + '_' + name].value = party[name] || '';
+  syncPhoneViews();
+  forms.documents.elements[who + '_name'].dispatchEvent(new Event('input', {bubbles:true}));
+  toast(tr('已填入 ' + party.name, 'Filled in ' + party.name));
+});
