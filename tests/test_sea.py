@@ -101,8 +101,28 @@ class CompanyRuleReplyTests(unittest.TestCase):
         from parcel.assistant import _company_rule_reply
         return _company_rule_reply(message, False)
 
-    def test_warehouse_address_is_never_invented(self):
-        self.assertEqual(self.reply("你们仓库地址在哪？"), "仓库地址和入库要求由人工客服提供，点“转人工”就能问到。")
+    def test_warehouse_address_comes_from_the_price_list(self):
+        answer = self.reply("你们仓库地址在哪？")
+        self.assertIn(sea.WAREHOUSE["address_zh"], answer); self.assertIn("快递单号", answer)
+
+    def test_process_question_gets_the_sites_real_steps(self):
+        from unittest.mock import patch
+        from parcel.assistant import chat
+        task = {"id": "t", "version": 0, "messages": [], "fields": {}, "quote": None, "checks": None, "tracking": None, "selected_service": None}
+        with patch("parcel.assistant.model.configured", return_value=True), patch("parcel.assistant.model.respond") as respond:
+            answer = chat(task, "我要寄东西流程是什么")
+        respond.assert_not_called()
+        self.assertTrue(answer["text"].startswith("寄美国一共 4 步")); self.assertNotIn("生成单号", answer["text"])
+        self.assertIn("转人工", self.reply_home("寄回国流程是什么"))
+
+    def reply_home(self, message):
+        from parcel.assistant import _company_rule_reply
+        return _company_rule_reply(message, False, "us_cn")
+
+    def test_courier_number_before_sending(self):
+        from parcel.assistant import _company_rule_reply
+        answer = _company_rule_reply("寄往仓库的国内快递单号。 我这个还没有怎么填呀", False)
+        self.assertTrue(answer.startswith("还没寄就先空着")); self.assertIn("收件人写“Parcel Desk 仓”", answer)
 
     def test_goods_questions_follow_the_price_list(self):
         self.assertTrue(self.reply("充电宝可以海运吗？").startswith("充电宝海运不收"))
@@ -117,7 +137,7 @@ class CompanyRuleReplyTests(unittest.TestCase):
         with patch("parcel.assistant.model.configured", return_value=True), patch("parcel.assistant.model.respond") as respond:
             answer = chat(task, "你们仓库地址在哪？")
         respond.assert_not_called()
-        self.assertIn("转人工", answer["text"])
+        self.assertIn(sea.WAREHOUSE["address_zh"], answer["text"])
 
 
 class KnownFieldTests(unittest.TestCase):
@@ -155,7 +175,7 @@ class SeaShippingFlowTests(unittest.TestCase):
         return {"id": "sea-flow", "fields": fields, "quote": full_quote(fields), "checks": None, "selected_service": None}
 
     def documents(self, **changes):
-        return {"recipient_name": "John Smith", "recipient_phone": "617-555-0100",
+        return {"sender_name": "张三", "sender_phone": "+86 13800000000", "sender_address": "上海市浦东新区示例路 88 号", "recipient_name": "John Smith", "recipient_phone": "617-555-0100",
                 "recipient_address": "1 Main St, Boston, MA 02110",
                 "items": [{"description": "Cotton T-shirt", "quantity": 5, "unit_price": 8}], **changes}
 
@@ -173,7 +193,20 @@ class SeaShippingFlowTests(unittest.TestCase):
         with self.assertRaises(ValidationError): select_service(self.task(), "ZIM-S")  # clothes are general goods
         with self.assertRaises(ValidationError): select_service(self.task(goods="电池"), "STD-G")  # refused goods have no lines
 
-    def test_sea_check_needs_only_recipient_and_items(self):
+    def test_sender_in_china_is_required_and_can_be_chinese(self):
+        from parcel.domain import sea_document_check
+        codes = [row["code"] for row in sea_document_check(self.documents(sender_name="", sender_phone=""))["issues"]]
+        self.assertEqual(codes, ["missing_sender_name", "missing_sender_phone"])
+        self.assertEqual(sea_document_check(self.documents())["issues"], [])  # 张三 and a Chinese address are fine
+
+    def test_assistant_fills_the_sender_in_china(self):
+        from parcel.fill import document_fill
+        task = {"fields": {**BOX, "origin_province": "上海"}}
+        patch = document_fill("寄件人张三，13800000000，上海市浦东新区示例路 88 号", task, "sea")["patch"]
+        self.assertEqual((patch["sender_name"], patch["sender_phone"]), ("张三", "13800000000"))
+        self.assertNotIn("recipient_name", patch)
+
+    def test_sea_check_needs_sender_recipient_and_items(self):
         from parcel.domain import sea_document_check
         result = sea_document_check(self.documents())
         self.assertEqual((result["status"], result["calculated_total"], result["currency"]), ("checked", 40, "USD"))
@@ -207,7 +240,7 @@ class SeaShippingFlowTests(unittest.TestCase):
         task["fields"].update(self.documents()); task["checks"] = shipment_check(task)
         self.assertTrue(task_progress(task)["ready_for_summary"])
         page = summary_html(task)
-        self.assertIn("海运寄件清单", page); self.assertIn("海运以星普货", page); self.assertIn("转人工拿仓库地址", page)
+        self.assertIn("海运寄件清单", page); self.assertIn("海运以星普货", page); self.assertIn(sea.WAREHOUSE["address_zh"], page)
         self.assertNotIn("FedEx", page)
 
     def test_fedex_invoice_check_is_not_accepted_for_sea(self):
@@ -228,7 +261,8 @@ class SeaShippingFlowTests(unittest.TestCase):
 class DocumentsPageTests(unittest.TestCase):
     def test_prefilled_place_still_needs_a_street(self):
         from parcel.domain import sea_document_check
-        fields = {"recipient_name": "John Smith", "recipient_phone": "617-555-0100", "recipient_address": "Boston, MA 02110",
+        fields = {"sender_name": "张三", "sender_phone": "+86 13800000000", "sender_address": "上海市浦东新区示例路 88 号",
+                  "recipient_name": "John Smith", "recipient_phone": "617-555-0100", "recipient_address": "Boston, MA 02110",
                   "destination_zip": "02110", "items": [{"description": "Clothing", "quantity": 2, "unit_price": 10}]}
         self.assertEqual([row["code"] for row in sea_document_check(fields)["issues"]], ["missing_street"])
         fields["recipient_address"] = "1 Main St, Boston, MA 02110"
@@ -239,7 +273,7 @@ class DocumentsPageTests(unittest.TestCase):
         task = {"fields": {"goods": "衣服"}, "_page": "documents",
                 "checks": {"status": "needs_correction", "issues": [{"code": "non_english_description", "message": "第 1 行 T恤", "field": "description", "item_index": 0}]}}
         context = shipment_context(task)
-        self.assertIn("收件人与货品页（海运）", context["customer_is_on_page"])
+        self.assertIn("收件人与货品页（寄美国）", context["customer_is_on_page"])
         self.assertEqual(context["document_check"]["issues"], [{"code": "non_english_description", "field": "description", "item_index": 0}])
         self.assertNotIn("customer_is_on_page", shipment_context({"fields": {}}))
         self.assertIn("回国行李空运", shipment_context({"fields": {"direction": "us_cn"}, "_page": "documents"})["customer_is_on_page"])

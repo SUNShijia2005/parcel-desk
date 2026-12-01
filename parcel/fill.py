@@ -86,7 +86,7 @@ def document_fill(message, task, kind):
     us_party = "sender" if us_cn else "recipient"
     for key, value in _us_party(task, message).items():
         patch[us_party + "_" + key] = value
-    if not sea_mode and (kind == "air" or not patch):
+    if kind == "air" or not patch:  # the China-side party: the sender for parcels to the US, the recipient for luggage home
         cn_party = "recipient" if us_cn else "sender"
         for key, value in _cn_party(message).items():
             patch[cn_party + "_" + key] = value

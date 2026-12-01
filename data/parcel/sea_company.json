@@ -236,5 +236,13 @@
       "zh": "偏远邮编以 UPS 公布的偏远地区邮编清单为准",
       "en": "Remote ZIP codes follow UPS's published remote-area ZIP list"
     }
+  },
+  "warehouse": {
+    "name_zh": "Parcel Desk 集运仓（模拟）",
+    "name_en": "Parcel Desk consolidation warehouse (simulated)",
+    "recipient": "Parcel Desk 仓",
+    "phone": "0755-0000-3108",
+    "address_zh": "广东省深圳市宝安区福永街道示例工业园 3 栋 1 楼",
+    "address_en": "1F, Building 3, Example Industrial Park, Fuyong, Bao'an, Shenzhen, Guangdong"
   }
 }

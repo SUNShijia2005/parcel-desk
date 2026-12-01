@@ -113,11 +113,10 @@ def _quote(fields):
                         "total": float(total.quantize(Decimal("0.01"), ROUND_HALF_UP)), "transit_days": channel["transit_days"],
                         "transit_zh": channel["transit_zh"], "transit_en": channel["transit_en"]})
     options.sort(key=lambda o: o["total"])
-    applied.append("remote_zip")
     return {**base, "status": "estimated", "zone": zone, "zone_zh": SEA["zones"][zone]["zh"], "zone_en": SEA["zones"][zone]["en"],
             "zone_basis": basis, "state": state, "goods_class": kind, "goods_words": words,
             "actual_kg": actual, "volume_kg": round(volume, 2), "billable_kg": float(billable), "charged_kg": float(charged),
-            "surcharges": surcharges, "options": options, "remote": SEA["remote"][kind], "compensation_zh": SEA["compensation_zh"],
+            "surcharges": surcharges, "options": options, "compensation_zh": SEA["compensation_zh"],
             "compensation_en": SEA["compensation_en"], "rules_applied": list(dict.fromkeys(applied))}
 
 
@@ -131,3 +130,14 @@ def _with_notes(result):
 def rule_text(key, english=False):
     row = SEA["rules"].get(key) or {}
     return row.get("en" if english else "zh", key)
+
+
+WAREHOUSE = SEA["warehouse"]
+
+
+def warehouse_text(english=False):
+    """Where to send the parcel in China (a simulated address)."""
+    w = WAREHOUSE
+    if english:
+        return f"{w['name_en']}, {w['address_en']}. Recipient: {w['recipient']}, phone {w['phone']}."
+    return f"{w['name_zh']}，{w['address_zh']}，收件人写“{w['recipient']}”，电话 {w['phone']}。"
