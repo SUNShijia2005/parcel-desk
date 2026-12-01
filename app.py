@@ -20,6 +20,7 @@ from parcel.assistant import chat,update
 from parcel.address import parse as parse_address
 from parcel.regions import public_data as region_data,resolve_destination
 from parcel import handoff
+from parcel import payment
 from parcel.knowledge import retrieve,DOCS
 from parcel.storage import Store,TaskNotFound
 from parcel.tracking import track,SAMPLE,configured as tracking_configured
@@ -35,6 +36,14 @@ HELP=json.loads((ROOT/"data/parcel/help.json").read_text())
 REGIONS=region_data()
 CSV_TEMPLATES={"invoice":"description,quantity,unit_price,hs_code\nCotton T-shirt,2,25,\n",
                "packing":"description,quantity\nCotton T-shirt,2\n"}
+
+
+def payment_row(task):
+    """What the warehouse needs to weigh one prepaid shipment."""
+    f=task.get("fields") or {}
+    route=" → ".join(str(x) for x in [f.get("origin_province"),f.get("destination_city") or f.get("destination_state")] if x)
+    return {"id":task["id"],"route":route,"goods":f.get("goods"),"inbound_tracking":f.get("inbound_tracking"),
+            "declared":{k:f.get(k) for k in ["weight_kg","length_cm","width_cm","height_cm"]},"payment":task.get("payment"),"updated_at":task.get("updated_at")}
 
 
 def public_task(task):
@@ -131,6 +140,9 @@ class Handler(BaseHTTPRequestHandler):
                 handoff.agent_seen()
                 return self.send({"conversations":[{**handoff.summary(t),"messages":t.get("messages",[])[-60:],"fields":t.get("fields",{}),
                                                     "quote_status":(t.get("quote") or {}).get("status")} for t in STORE.handoffs()]})
+            if path=="/api/agent/payments":
+                # Prepaid shipments for the warehouse to weigh, and those weighed recently.
+                return self.send({"shipments":[payment_row(t) for t in STORE.recent() if (t.get("payment") or {}).get("deposit")]})
             if path=="/api/sources": return self.send({"documents":DOCS,"rates_metadata":{k:v for k,v in RATES.items() if k!="services"}})
             if path=="/api/evaluation":
                 p=ROOT/"results/evaluation.json"; comparison=ROOT/"results/model_comparison/summary.json"
@@ -191,6 +203,12 @@ class Handler(BaseHTTPRequestHandler):
                 values=[body.get(k) for k in ["city","state","zip"]]
                 if any(v is not None and (not isinstance(v,str) or len(v)>200) for v in values): raise ValidationError("目的地格式无效。")
                 return self.send(resolve_destination(*values))
+            if path=="/api/agent/weigh":
+                with LOCK:
+                    task=STORE.get(body.get("id",""))
+                    payment.weigh(task,body.get("weight_kg"),body.get("length_cm"),body.get("width_cm"),body.get("height_cm"))
+                    STORE.save(task)  # version unchanged: the customer's form edits never conflict with the warehouse
+                    return self.send({"shipment":payment_row(task)})
             if path in {"/api/agent/reply","/api/agent/close"}:
                 text=body.get("text"); agent=body.get("agent") or "客服"
                 if not isinstance(agent,str) or len(agent)>30: raise ValidationError("客服名字太长。")
@@ -204,7 +222,7 @@ class Handler(BaseHTTPRequestHandler):
                     STORE.save(task)  # version unchanged: the customer's form edits never conflict with chat
                     handoff.agent_seen()
                     return self.send({"conversation":{**handoff.summary(task),"messages":task["messages"][-60:]}})
-            if path not in {"/api/task","/api/chat","/api/quote","/api/documents/check","/api/track","/api/import","/api/select","/api/handoff/end"}: return self.send({"error":"Not found"},404)
+            if path not in {"/api/task","/api/chat","/api/quote","/api/documents/check","/api/track","/api/import","/api/select","/api/handoff/end","/api/pay"}: return self.send({"error":"Not found"},404)
             with LOCK:
                 task=STORE.get(body.get("id",""))
                 if body.get("version")!=task["version"]: return self.send({"error":"任务已在其他请求中更新，请刷新后重试。","task":public_task(task)},409)
@@ -221,6 +239,8 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=="/api/import": update(task,{"items":import_csv(task["fields"],body.get("text",""),body.get("kind"))})
                 elif path=="/api/select": output=select_service(task,body.get("service"))
                 elif path=="/api/handoff/end": handoff.close(task,"customer")
+                elif path=="/api/pay":
+                    output=(payment.pay_balance if body.get("kind")=="balance" else payment.pay_deposit)(task,body.get("method"))
                 task["version"]+=1; STORE.save(task)
                 self.send({"task":public_task(task),"output":output})
         except TaskNotFound: self.send({"error":"运输任务不存在。"},404)

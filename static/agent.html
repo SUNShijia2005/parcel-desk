@@ -9,11 +9,12 @@
 <body class="agent-page">
 <header class="agent-top">
   <strong class="agent-brand">Parcel Desk · 客服后台</strong>
+  <nav class="agent-tabs" aria-label="后台页面"><button type="button" data-agent-tab="chat" aria-pressed="true">对话</button><button type="button" data-agent-tab="weigh" aria-pressed="false">仓库称重 <span id="weigh-count" class="agent-unread" hidden></span></button></nav>
   <label class="agent-name-field">你的名字<input id="agent-name" maxlength="30" autocomplete="off"></label>
   <span class="agent-online" id="agent-online">● 在线</span>
   <a class="agent-project-link" href="/project" target="_blank" rel="noopener">项目与评估</a>
 </header>
-<main class="agent-layout">
+<main class="agent-layout" id="chat-view">
   <aside class="agent-list" aria-label="对话列表">
     <div id="conversation-list"><p class="agent-empty">还没有客户转人工。</p></div>
   </aside>
@@ -29,6 +30,11 @@
       <div class="agent-actions"><span id="agent-error" class="hint-error" role="alert"></span><button id="agent-close" class="text-button" type="button">结束会话</button></div>
     </div>
   </section>
+</main>
+<main class="agent-weigh" id="weigh-view" hidden>
+  <h1>仓库称重</h1>
+  <p class="agent-weigh-intro">客户预付以后，包裹到仓库（回国行李是上门取件时）称出实际重量和尺寸，填在这里。系统按同一个渠道重新算运费，客户那边会显示要补多少或退多少。</p>
+  <div id="weigh-list"><p class="agent-empty">还没有预付的寄件。</p></div>
 </main>
 <script src="/agent.js"></script>
 </body>

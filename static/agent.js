@@ -94,3 +94,51 @@ $('agent-close').onclick = async () => {
 };
 refresh();
 setInterval(refresh, 3000);
+
+// Warehouse weighing: prepaid shipments wait here for their measured weight and size.
+let shipments = [], weighView = false;
+const yuan = value => '¥' + Number(value).toLocaleString('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2});
+const payStatus = {deposit_paid:'待称重', balance_due:'待客户补差价', settled:'已结清'};
+function weighRow(row) {
+  const p = row.payment, d = row.declared || {}, w = p.weighed;
+  const head = '<div class="weigh-head"><span class="agent-badge ' + (p.status === 'deposit_paid' ? 'waiting' : p.status === 'settled' ? 'closed' : 'active') + '">' + payStatus[p.status] + '</span>' +
+    '<strong>' + esc([row.route, row.goods].filter(Boolean).join(' · ') || '寄件') + '</strong><time>' + esc(time(row.updated_at)) + '</time></div>' +
+    '<p class="agent-facts">' + esc(p.name || p.service) + ' · 预付 ' + yuan(p.deposit.amount) + '（' + esc(p.deposit.method_zh) + '）' +
+    (row.inbound_tracking ? ' · 国内单号 ' + esc(row.inbound_tracking) : '') + ' · 客户填的：' + esc([d.weight_kg && d.weight_kg + ' kg', [d.length_cm, d.width_cm, d.height_cm].every(Boolean) && [d.length_cm, d.width_cm, d.height_cm].join('×') + ' cm'].filter(Boolean).join('，')) + '</p>';
+  if (w) return '<article class="weigh-row">' + head + '<p class="weigh-result">称出 ' + w.weight_kg + ' kg，' + [w.length_cm, w.width_cm, w.height_cm].join('×') + ' cm，计费 ' + w.charged_kg + ' kg，实际运费 ' + yuan(w.total) + '；' +
+    (p.difference > 0 ? '客户要补 ' + yuan(p.difference) + (p.balance ? '（已补）' : '') : p.difference < 0 ? '退回客户 ' + yuan(-p.difference) : '和预付一样') + '</p></article>';
+  const input = (name, label, value, unit) => '<label>' + label + '<span class="weigh-input"><input name="' + name + '" type="number" min="0" step="0.1" value="' + esc(value ?? '') + '" required><small>' + unit + '</small></span></label>';
+  return '<article class="weigh-row">' + head + '<form class="weigh-form" data-weigh="' + esc(row.id) + '">' +
+    input('weight_kg', '实际重量', d.weight_kg, 'kg') + input('length_cm', '长', d.length_cm, 'cm') + input('width_cm', '宽', d.width_cm, 'cm') + input('height_cm', '高', d.height_cm, 'cm') +
+    '<button class="button primary" type="submit">录入称重</button><span class="hint-error" role="alert"></span></form></article>';
+}
+function renderWeigh() {
+  const order = {deposit_paid:0, balance_due:1, settled:2};
+  const rows = [...shipments].sort((a, b) => (order[a.payment.status] - order[b.payment.status]) || String(b.updated_at).localeCompare(String(a.updated_at)));
+  const waiting = rows.filter(row => row.payment.status === 'deposit_paid').length;
+  $('weigh-count').hidden = !waiting; $('weigh-count').textContent = waiting;
+  if (!weighView || document.activeElement?.closest?.('.weigh-form')) return;  // never redraw under someone typing
+  $('weigh-list').innerHTML = rows.length ? rows.map(weighRow).join('') : '<p class="agent-empty">还没有预付的寄件。客户在准备清单页预付后会出现在这里。</p>';
+}
+async function refreshWeigh() {
+  try { shipments = (await api('/api/agent/payments')).shipments; renderWeigh(); } catch {}
+}
+document.querySelectorAll('[data-agent-tab]').forEach(tab => tab.addEventListener('click', () => {
+  weighView = tab.dataset.agentTab === 'weigh';
+  document.querySelectorAll('[data-agent-tab]').forEach(other => other.setAttribute('aria-pressed', String(other === tab)));
+  $('chat-view').hidden = weighView; $('weigh-view').hidden = !weighView;
+  refreshWeigh();
+}));
+$('weigh-list').addEventListener('submit', async event => {
+  const form = event.target.closest('[data-weigh]'); if (!form) return;
+  event.preventDefault();
+  const values = Object.fromEntries([...form.querySelectorAll('input')].map(input => [input.name, Number(input.value)]));
+  const error = form.querySelector('.hint-error'); error.textContent = '';
+  try {
+    const {shipment} = await api('/api/agent/weigh', {id:form.dataset.weigh, ...values});
+    shipments = shipments.map(row => row.id === shipment.id ? shipment : row);
+    document.activeElement?.blur?.(); renderWeigh();
+  } catch (failure) { error.textContent = failure.message; }
+});
+refreshWeigh();
+setInterval(refreshWeigh, 5000);
