@@ -235,15 +235,42 @@ def _transit_note(option, english):
 
 
 WAREHOUSE_QUESTION = re.compile(r"仓库|入库|收货地址|寄到你们|寄到哪|地址在哪|\bwarehouse\b", re.I)
+# "What do I put in the courier-number box? I haven't sent it yet."
+INBOUND_QUESTION = re.compile(r"(?:快递|国内)?单号.*(?:还没|没有|没寄|怎么填|填什么|不知道)|(?:还没|没有|没寄).*单号|courier number|tracking number.*(?:not|haven)", re.I)
 GOODS_QUESTION = re.compile(r"(?:能|可以|可不可以|能不能|收不收|让不让|允许).{0,4}(?:寄|海运|运|发|走)|(?:can|may)\s+(?:i|you|we)\s+(?:ship|send)|\ballowed\b", re.I)
 
 
-def _company_rule_reply(message, english, direction=None):
+FLOW_QUESTION = re.compile(r"流程|步骤|几步|怎么下单|如何下单|怎么操作|怎么开始|从哪开始|怎么用这个|"
+                           r"what are the steps|how does (?:it|this) work|how do i (?:ship|book|start|send)", re.I)
+
+
+def flow_text(direction, english):
+    """The site's real steps, so "what's the process" never gets an invented one."""
+    if direction == "us_cn":
+        return ("Four steps home: 1) On Shipping, switch the direction to US → China, fill in the pickup city, contents, weight and box size, and click Compare rates. "
+                "2) Choose an air line. 3) On the next page fill in the US pickup address, the recipient in China and the item list, then click Save and check. "
+                "4) Prepay the estimate on the checklist page and talk to an agent to book the free pickup; after weighing the difference is settled, and after customs it is delivered to the door in China." if english else
+                "寄回国一共 4 步：\n1. 在“寄件”页把方向切到“美国 → 中国”，填取件城市、东西、重量和箱子尺寸，点“比较运费”。\n2. 选一个回国空运渠道。\n"
+                "3. 填美国取件地址、国内收件人和货品清单，点“保存并检查”。\n4. 在准备清单页预付运费，点“转人工”约免费上门取件；取件称重后多退少补，清关后国内包邮到家。")
+    return ("Four steps to the US: 1) On Shipping, fill in where from, where to, contents, weight and box size, and click Compare rates. 2) Choose a sea or air line. "
+            "3) On Recipient and items, fill in the US recipient and the item list, then click Save and check. 4) Prepay the estimate on the checklist page, send the parcel to the warehouse by domestic courier "
+            "and add the courier number; after the warehouse weighs it, pay the difference or get the extra back. Each part of the form has an Example link." if english else
+            "寄美国一共 4 步：\n1. 在“寄件”页填从哪寄、寄到哪、寄什么、重量和箱子尺寸，点“比较运费”。\n2. 选一个海运或空运渠道。\n"
+            "3. 在“收件人与货品”页填美国收件人和货品清单，点“保存并检查”。\n4. 在准备清单页预付运费，用国内快递把包裹寄到仓库，寄出后回来填快递单号；仓库称重后多退少补，然后发往美国。\n"
+            "每一项旁边都有“看范例”，可以照着填。")
+
+
+def _company_rule_reply(message, english, direction=None, task_id=None):
     """Questions the company's rules settle are answered by the program, never left to the model to guess."""
+    if FLOW_QUESTION.search(message) and not QUOTE_INTENT.search(message): return flow_text(direction, english)
     if direction == "us_cn": return _air_rule_reply(message, english)
+    if INBOUND_QUESTION.search(message) and not QUOTE_INTENT.search(message):
+        return (f"Not sent yet? Leave the courier number blank; you can still save and check the page. First send the parcel to the warehouse: "
+                f"{sea.warehouse_text(True)} Once it is on its way, add the courier number here (separate several with commas)." if english else
+                f"还没寄就先空着，不影响保存和检查。先用国内快递把包裹寄到仓库：{sea.warehouse_text()}寄出后把快递单号填在这里，几个包裹用逗号分开。")
     if WAREHOUSE_QUESTION.search(message) and not QUOTE_INTENT.search(message):
-        return ("Our customer service agents give out the warehouse address and drop-off steps. Tap \u201cTalk to a person\u201d to ask." if english else
-                "仓库地址和入库要求由人工客服提供，点“转人工”就能问到。")
+        return (f"Send the parcel by domestic courier to {sea.warehouse_text(True)} Then add the courier number on the Recipient and items page." if english else
+                f"用国内快递寄到{sea.warehouse_text()}寄出后把快递单号填在“收件人与货品”页。")
     if not GOODS_QUESTION.search(message):
         return None
     rules = sea.SEA["goods"]
@@ -330,11 +357,13 @@ def _for_model(name, result):
                         "used personal belongings only, at least 21 kg in total. Banned items are exactly air.refused_zh; do not add others. "
                         "fedex_reference is FedEx express for comparison only. The parcel's weight and box size are already known: do not ask for them again.",
                 "fedex_reference": {key: value for key, value in result.items() if key != "air"}}
-    return {"sea": result["sea"],
-            "note": "Answer with the sea prices first. Sea prices include US duties and the price list shows no fuel surcharge. "
-                    "fedex_reference is FedEx express (by air) for comparison only; its prices exclude fuel surcharge and duties. "
+    return {"sea": result["sea"], "company_air": result.get("us_air"),
+            "note": "Answer with the company's prices first: sea (includes US duties, no fuel surcharge on the price list), then the company's "
+                    "own air lines in company_air (air express via FedEx from Hong Kong, duties included; air dedicated line). "
+                    "Air express under 6 kg has no listed price: say to ask an agent. "
+                    "fedex_reference is FedEx express (by air) at its public list price, for comparison only; its prices exclude fuel surcharge and duties. "
                     "The parcel's weight and box size are already known and were used here: do not ask for them again.",
-            "fedex_reference": {key: value for key, value in result.items() if key != "sea"}}
+            "fedex_reference": {key: value for key, value in result.items() if key not in {"sea", "us_air"}}}
 
 
 def _sea_text(sea, english):
@@ -359,8 +388,20 @@ def _sea_text(sea, english):
     return text + "下单请点“转人工”。"
 
 
+def _us_air_text(offer, english):
+    """The company's own China → US air lines, said right after its sea lines."""
+    if not offer or offer.get("status") != "estimated" or not offer.get("options"): return ""
+    if english:
+        rows = "; ".join(f"{o['en']} ¥{o['total']:,.2f} ({o['transit_en']})" for o in offer["options"])
+        return f"{offer['company_en']} air: {rows}."
+    rows = "；".join(f"{o['zh']} ¥{o['total']:,.2f}（{o['transit_zh']}）" for o in offer["options"])
+    return f"{offer['company']}空运：{rows}。"
+
+
 def _quote_text(result, english, prefix=""):
-    sea = _sea_text(result.get("sea"), english) or _air_text(result.get("air"), english)
+    sea = _sea_text(result.get("sea"), english)
+    if sea and _us_air_text(result.get("us_air"), english): sea += "\n" + _us_air_text(result.get("us_air"), english)
+    sea = sea or _air_text(result.get("air"), english)
     fedex = _fedex_text(result, english)
     if not sea: return prefix + fedex
     return prefix + sea + "\n" + ("FedEx reference: " if english else "FedEx 参考价：") + fedex
@@ -532,7 +573,7 @@ def chat(task, message):
         and bool(re.search(r"这箱|这个|这票|这件|这包|它|我的|寄|运|送到|多久", message))
     quote_requested = bool(QUOTE_INTENT.search(message)) and bool(saved_parcel or SHIPPING_TOPIC.search(message) or decision["fields"] or re.fullmatch(r"(?:多少[钱费用]?|费用是多少|报价|贵吗|便宜点吗|how much|quote|cost)[?？。.!！ ]*", message, re.I))
     # Warehouse and "can I ship X" questions follow the company's rules exactly, so the program answers them.
-    rule_text = None if decision["can_update"] or quote_requested else _company_rule_reply(message, english, (working.get("fields") or {}).get("direction"))
+    rule_text = None if decision["can_update"] or quote_requested else _company_rule_reply(message, english, (working.get("fields") or {}).get("direction"), working.get("id"))
     # Every topic can reach a configured model; executable writes remain intent-gated.
     use_model = model.configured() and not rule_text
     if use_model:

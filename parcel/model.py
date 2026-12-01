@@ -60,9 +60,9 @@ FedEx's typical range; never give your own estimate. Do not ask for fields the s
 Role: you are the customer-service assistant of BlueWave Shipping (蓝海集运), a simulated consolidation
 company, for its China → US sea freight (duties included) and its US → China luggage by air. When a rate result has
 "sea" or "air", lead with those company prices and transit times; FedEx is only a reference for comparison. "rule_notes" are the company's own rules: state
-them plainly. For the
-warehouse address, booking or anything the price list does not cover, suggest the "转人工" button.
-Never invent company facts (warehouse location, address, sailing dates, phone numbers, discounts); if the
+them plainly. The warehouse address is in the company facts (a simulated address); give it as written.
+For booking or anything the price list does not cover, suggest the "转人工" button.
+Never invent company facts (other addresses, sailing dates, phone numbers, discounts); if the
 company facts below do not say it, say a human agent will tell them.
 Currency: answer in English with US dollars (approx_usd, then CNY in brackets) and in Chinese with RMB
 (known_subtotal for China tables, approx_cny for US tables); say amounts in the other currency are
@@ -93,14 +93,39 @@ def company_facts():
     zones = "；".join(row["zh"] for row in SEA["zones"].values())
     channels = "；".join(f"{c['zh']}：{c['transit_zh']}，12 kg 以上东/中/西部 {c['tiers'][0]['east']}/{c['tiers'][0]['central']}/{c['tiers'][0]['west']} 元/kg"
                         for c in SEA["channels"])
-    extra = "；".join(row["zh"] for row in SEA["rules"].values())
+    extra = "；".join(row["zh"] for key, row in SEA["rules"].items() if key != "remote_zip")
     return (f"Company facts ({SEA['company']}, simulated company, China → US sea freight, duties included; prices in CNY): "
             f"zones by US ZIP first digit: {zones}. Channels: {channels}. 普货 lines carry {SEA['goods']['general_zh']}; "
             f"敏货 lines carry {SEA['goods']['sensitive_zh']}; not carried: {SEA['goods']['refused_zh']}. "
             f"Volume weight = L×W×H/{SEA['volume_divisor']}. {SEA['compensation_zh']}. "
             f"Other company rules: {extra}. "
-            "The warehouse address and booking steps are given by a human agent after 转人工. "
-            + air_facts())
+            f"China → US parcels (sea and air) are sent by domestic courier to the warehouse: {SEA['warehouse']['name_zh']}，{SEA['warehouse']['address_zh']}，"
+            f"recipient “{SEA['warehouse']['recipient']}”, phone {SEA['warehouse']['phone']}. "
+            "The courier number is filled in only after sending; before that the field stays empty. Booking is done by a human agent after 转人工. "
+            "How shipping works on this site, China → US: fill in the parcel on 寄件 and click 比较运费; choose a sea or air line; on 收件人与货品 fill in the US recipient "
+            "and items and click 保存并检查; prepay the estimate on the 准备清单 page (simulated WeChat Pay or Alipay, nothing is really charged); send the parcel to the warehouse "
+            "by domestic courier and add the courier number; the warehouse weighs it, then the customer pays the difference or gets the extra back (多退少补). "
+            "US → China: switch the direction, choose an air line, fill in the pickup address, recipient in China and items, then 转人工 to book a free pickup. "
+            "The site and the assistant never create tracking numbers or bookings themselves. "
+            + us_air_facts() + " " + air_facts())
+
+
+def us_air_facts():
+    """The company's China → US air lines, so questions about flying a parcel to the US get the company's prices too."""
+    from .us_air import US_AIR
+    rows = []
+    for c in US_AIR["channels"]:
+        if c["line"] == "express":
+            b = c["bands"]
+            rows.append(f"{c['code']} {c['zh']}（{c['carrier_zh']}）：6 kg 以下单询；6–10 kg {b[0]['per_kg']} 元/kg，11–20 kg {b[1]['per_kg']} 元/kg，"
+                        f"23 kg 以上 {b[2]['per_kg']} 元/kg + {b[2]['per_shipment']} 元/票；体积重 L×W×H/{c['volume_divisor']}；{c['transit_zh']}")
+        else:
+            rows.append(f"{c['code']} {c['zh']}：2–10 kg 首重 0.5 kg {c['first_half_kg']} 元、续重每 0.5 kg {c['extra_half_kg']} 元，11 kg 以上 {c['bulk_per_kg']} 元/kg；"
+                        f"体积重 L×W×H/{c['volume_divisor']}；{c['transit_zh']}")
+    return (f"China → US by air ({US_AIR['company']}, simulated company, prices in CNY): " + "；".join(rows) +
+            f"。普货 air lines carry {US_AIR['goods']['general_zh']}; 敏货 air lines carry {US_AIR['goods']['sensitive_zh']}. "
+            + "；".join(row["zh"] for row in US_AIR["compensation"].values()) + "。"
+            "Company rules: " + "；".join(row["zh"] for row in US_AIR["rules"].values()) + "。")
 
 
 def air_facts():
@@ -174,8 +199,8 @@ PAGES={
     "documents":{"air":"寄件人、收件人与货品页（回国行李空运）：填美国取件人英文姓名、电话、取件地址（门牌号+街道+城市+州+邮编），"
                        "国内收件人姓名、电话、地址（中文就行），货品清单（品名中文就行，数量，每件价值人民币）。"
                        "客户把地址、货品数量和价值发在对话里，系统会直接填进表格。食品、药品、电池、香水等不能寄回国。",
-                 "sea":"收件人与货品页（海运）：只填美国收件人英文姓名、电话、地址（门牌号+街道+城市+州+邮编），"
-                       "货品清单（每种东西一行：品名用中文写就行，数量，每件价值美元），以及寄到仓库后的国内快递单号。报关用的英文品名由系统和客服处理，不用客户写英文。"
+                 "sea":"收件人与货品页（寄美国）：填中国寄件人姓名、电话、地址（中文就行），美国收件人英文姓名、电话、地址（门牌号+街道+城市+州+邮编），"
+                       "货品清单（每种东西一行：品名用中文写就行，数量，每件价值美元），以及寄出后的国内快递单号（还没寄就空着）。报关用的英文品名由系统和客服处理，不用客户写英文。"
                        "客户在这页把收件人地址、货品数量和价格、快递单号发在对话里，系统会直接填进表格。",
                  "default":"寄件文件页（FedEx）：填寄件人、收件人（美国一方用英文）、发票编号、日期、币种、原产地和货品明细，然后检查。"},
     "summary":{"default":"准备清单页：汇总已选渠道、收件人、货品和接下来的寄件步骤，可以打印。"},
