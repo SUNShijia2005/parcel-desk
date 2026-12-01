@@ -45,17 +45,17 @@
           "id": "extra-fees",
           "q_zh": "除了基础运费，还可能有哪些费用？",
           "q_en": "What can be charged on top of the base rate?",
-          "a_zh": "蓝海集运的价格里已经包含运费；海运寄美国还包税。可能另外加的有：箱子超尺寸的附加费、收件邮编偏远的费用，以及回国行李自己清关时海关收的仓储费。FedEx 参考价另有燃油、偏远和住宅等附加费。",
-          "a_en": "BlueWave's prices include the freight, and sea freight to the US includes duties. Extra charges can be: oversize box surcharges, remote ZIP fees, and customs storage on the luggage line where you clear customs yourself. The FedEx reference price has its own fuel, remote and residential surcharges.",
+          "a_zh": "价格里已经包含运费；海运寄美国还包税。可能另外加的有：箱子超尺寸的附加费，以及回国行李自己清关时海关收的仓储费。FedEx 参考价另有燃油和住宅等附加费。",
+          "a_en": "Prices include the freight, and sea freight to the US includes duties. Extra charges can be oversize box surcharges and customs storage on the luggage line where you clear customs yourself. The FedEx reference price has its own fuel and residential surcharges.",
           "details_zh": [
-            "海运：最长边超过 120 cm、次长边超过 76 cm、围长达到 260 cm，每项加 180 元，可以叠加。偏远邮编普货每件 30–75 元，敏货每公斤加 2–5 元。",
+            "海运：最长边超过 120 cm、次长边超过 76 cm、围长达到 260 cm，每项加 180 元，可以叠加。",
             "回国空运：最长边达到 118 cm、第二长边达到 74 cm、单箱实重超过 25 kg、体积重超过 30 kg，每项加 280 元；围长超过 260 cm 加 280 元，超过 300 cm 加 780 元。",
-            "FedEx 参考价：寄到美国每票有 19.30 元入境处理费；住宅派送费 24 元；偏远地区费 A 档 23 元，B、C 档按重量算；燃油附加费每周变。"
+            "FedEx 参考价：寄到美国每票有 19.30 元入境处理费；住宅派送费 24 元；燃油附加费每周变。"
           ],
           "details_en": [
-            "Sea: longest side over 120 cm, second side over 76 cm, or girth of 260 cm or more add CNY 180 each, and they add up. Remote ZIPs cost CNY 30–75 per parcel for general goods or CNY 2–5 more per kg for sensitive goods.",
+            "Sea: longest side over 120 cm, second side over 76 cm, or girth of 260 cm or more add CNY 180 each, and they add up.",
             "Air home: longest side 118 cm+, second side 74 cm+, over 25 kg actual or 30 kg volume weight per box add CNY 280 each; girth over 260 cm adds CNY 280, over 300 cm CNY 780.",
-            "FedEx reference: a CNY 19.30 entry fee per shipment to the US, CNY 24 residential delivery, remote area fees (tier A CNY 23, tiers B and C by weight), and a weekly fuel surcharge."
+            "FedEx reference: a CNY 19.30 entry fee per shipment to the US, CNY 24 residential delivery, and a weekly fuel surcharge."
           ],
           "sources": [
             "inbound",
@@ -147,8 +147,8 @@
           "id": "known-subtotal",
           "q_zh": "“已知项目小计”是什么意思？",
           "q_en": "What does \"known subtotal\" mean?",
-          "a_zh": "它只把已经能确定的费用加起来：基础运费和 19.30 元入境处理费；如果你确认了偏远地区档位、住宅地址，或者填了燃油百分比，也会加进去。其他还不能确定的费用列在“待确认项”里，所以它不是最终总价。",
-          "a_en": "It adds up only the charges that are already known: the base charge and the CNY 19.30 inbound fee, plus remote-area or residential fees and a fuel percentage if you confirmed or entered them. Charges that cannot be known yet are listed as pending items, so it is not the final total.",
+          "a_zh": "它只把已经能确定的费用加起来：基础运费和 19.30 元入境处理费；如果你选了住宅地址，住宅派送费也会加进去。其他还不能确定的费用列在“价格里还没算的费用”里，所以它不是最终总价。",
+          "a_en": "It adds up only the charges that are already known: the base charge and the CNY 19.30 inbound fee, plus the residential fee if you chose a residential address. Charges that cannot be known yet are listed under Charges not included yet, so it is not the final total.",
           "keywords_zh": "小计 总价 已知",
           "keywords_en": "subtotal total known",
           "sources": [
@@ -161,8 +161,8 @@
           "id": "pending-items",
           "q_zh": "“待确认项”是什么，要怎么确认？",
           "q_en": "What are pending items and how do I confirm them?",
-          "a_zh": "这些是估算时还无法确定的费用和条件，比如关税和清关费用、当周燃油附加费、偏远地区或住宅派送费、账户价格资格，以及能否在你的期望日期前送到。这些都要向承运人确认；地址档位和燃油百分比确认后，可以填回“寄件”页重新比较。",
-          "a_en": "They are charges and conditions the estimate cannot settle: duties and clearance fees, the current fuel surcharge, remote-area or residential fees, account price eligibility and whether your preferred date can be met. Confirm them with the carrier; once you know the address tier or fuel percentage, enter it on the Shipping page and compare again.",
+          "a_zh": "这些是估算时还无法确定的费用和条件，比如关税和清关费用、当周燃油附加费、住宅派送费、账户价格资格，以及能否在你的期望日期前送到。这些都要向承运人确认。",
+          "a_en": "They are charges and conditions the estimate cannot settle: duties and clearance fees, the current fuel surcharge, residential fees, account price eligibility and whether your preferred date can be met. Confirm them with the carrier.",
           "keywords_zh": "待确认 未确认 确认",
           "keywords_en": "pending unconfirmed confirm",
           "sources": [
@@ -237,8 +237,8 @@
           "id": "zip",
           "q_zh": "不知道收件邮编能估算吗？邮编和城市对不上怎么办？",
           "q_en": "Can I estimate without a ZIP code? What if it does not match the city?",
-          "a_zh": "能。“寄到哪里”只要填城市或州（中文、英文都行，比如“洛杉矶”“加州”“TX”），就能先按分区比价；邮编可以以后再补。补邮编是为了确认偏远地区费和住宅费。常见城市会给一个常见邮编，只用来估算，寄件前请向收件人要或用 USPS 按地址查准。邮编和州、城市对不上时，表单会直接标出来，点“以邮编为准”就能改好。",
-          "a_en": "Yes. Under Ship to, a city or state is enough (e.g. Los Angeles, California, TX) to compare rates by zone; add the ZIP code later. The ZIP code confirms remote-area and residential charges. For common cities you get a typical ZIP code for estimating only; before shipping, ask the recipient or look it up by address on USPS. If the ZIP code disagrees with the state or city, the form marks it and \"Use the ZIP code\" fixes it.",
+          "a_zh": "能。“寄到哪里”只要填城市或州（中文、英文都行，比如“洛杉矶”“加州”“TX”），就能先按分区比价；邮编可以以后再补。常见城市会给一个常见邮编，只用来估算，寄件前请向收件人要或用 USPS 按地址查准。邮编和州、城市对不上时，表单会直接标出来，点“以邮编为准”就能改好。",
+          "a_en": "Yes. Under Ship to, a city or state is enough (e.g. Los Angeles, California, TX) to compare rates by zone; add the ZIP code later. For common cities you get a typical ZIP code for estimating only; before shipping, ask the recipient or look it up by address on USPS. If the ZIP code disagrees with the state or city, the form marks it and \"Use the ZIP code\" fixes it.",
           "example_zh": "只写“西雅图”：按华盛顿州算 1 区；写了洛杉矶却填 10001（纽约），会提示不一致。",
           "example_en": "Just \"Seattle\" is estimated as zone 1 (Washington); Los Angeles with 10001 (New York) is flagged as a mismatch.",
           "keywords_zh": "邮编 ZIP 城市 州 不知道邮编 估算 分区",
@@ -259,22 +259,10 @@
           "id": "residential",
           "q_zh": "住宅地址和公司地址有什么区别？",
           "q_en": "Does a home address cost more than a business address?",
-          "a_zh": "可能会。寄到美国住宅，非重货每票有 24 元住宅派送费；如果这个地址已经收偏远地区费，就不再另收住宅费。在“更多选项”里选“住宅地址？”，不确定就选“不确定”，费用会列为待确认。",
-          "a_en": "It can. Non-freight delivery to a US home adds a CNY 24 residential fee, which is not added when the address already has a remote-area fee. Set \"Residential address?\" under More options; choose Unsure if you do not know and it stays pending.",
+          "a_zh": "可能会。寄到美国住宅，非重货每票有 24 元住宅派送费。在“更多选项”里选“住宅地址？”，不确定就选“不确定”，费用会列为待确认。",
+          "a_en": "It can. Non-freight delivery to a US home adds a CNY 24 residential fee. Set \"Residential address?\" under More options; choose Unsure if you do not know and it stays pending.",
           "keywords_zh": "住宅 公司 地址 住宅费",
           "keywords_en": "residential home business address",
-          "sources": [
-            "remote"
-          ]
-        },
-        {
-          "id": "remote-tier",
-          "q_zh": "怎么知道是不是偏远地区？",
-          "q_en": "How do I know if the address is a remote area?",
-          "a_zh": "偏远地区是按具体地址判断的，邮编本身不能确定，所以需要向承运人确认档位。确认后在“承运人确认的偏远地区档位”里选 A、B 或 C；如果承运人确认不是偏远地区，选“不适用”。",
-          "a_en": "Remote status depends on the exact address, not just the ZIP code, so the tier must come from the carrier. Once confirmed, choose A, B or C under the carrier-confirmed remote area tier, or Not applicable if it is not remote.",
-          "keywords_zh": "偏远 地区 ODA 档位",
-          "keywords_en": "remote area oda tier",
           "sources": [
             "remote"
           ]
@@ -825,8 +813,8 @@
           "id": "pickup",
           "q_zh": "能上门取件吗？",
           "q_en": "Can a courier pick up the parcel?",
-          "a_zh": "美国寄回国的行李是免费上门取件，选好渠道后点“转人工”约时间。中国寄美国的海运要自己用国内快递寄到蓝海集运的仓库，仓库地址由人工客服发给你。",
-          "a_en": "Luggage going home is picked up free at your US address; choose a line and talk to an agent to book a time. For sea freight to the US, send the parcel to BlueWave's warehouse by domestic courier; an agent gives you the address.",
+          "a_zh": "美国寄回国的行李是免费上门取件，选好渠道后点“转人工”约时间。中国寄美国（海运或空运）要自己用国内快递寄到仓库，仓库地址在“收件人与货品”页。",
+          "a_en": "Luggage going home is picked up free at your US address; choose a line and talk to an agent to book a time. For parcels to the US (sea or air), send them to the warehouse by domestic courier; the address is on the Recipient and items page.",
           "keywords_zh": "上门取件 取件 寄到仓库 仓库地址",
           "keywords_en": "pickup collect warehouse address",
           "sources": []
@@ -842,17 +830,17 @@
           "id": "steps",
           "q_zh": "一票寄件从头到尾要走哪几步？",
           "q_en": "What are the steps from start to finish?",
-          "a_zh": "四步：在“寄件”页填包裹信息并比较运费；选一个蓝海集运的渠道；填收件人和货品（回国行李还要填美国取件地址），点“保存并检查”；最后看准备清单，打印或存成 PDF，再点“转人工”下单。页面顶部的进度条会显示你在哪一步。",
-          "a_en": "Four steps: fill in the parcel on the Shipping page and compare rates; choose a BlueWave line; fill in the recipient and items (and the US pickup address for luggage home) and click Save and check; then open the checklist, print it or save a PDF, and talk to an agent to book. The progress bar at the top shows where you are.",
+          "a_zh": "寄美国四步：在“寄件”页填包裹信息、点“比较运费”；选一个海运或空运渠道；在“收件人与货品”页填美国收件人和货品清单，点“保存并检查”；最后在准备清单页预付运费，用国内快递把包裹寄到仓库，寄出后回来填快递单号；仓库称重后多退少补，然后发出。页面顶部的进度条会显示你在哪一步。",
+          "a_en": "Four steps to the US: fill in the parcel on the Shipping page and click Compare rates; choose a sea or air line; on the Recipient and items page, fill in the US recipient and the item list and click Save and check; then prepay the estimate on the checklist page, send the parcel to the warehouse by domestic courier and add the courier number; after the warehouse weighs it, pay the difference or get the extra back. The progress bar at the top shows where you are.",
           "details_zh": [
-            "想先看看效果，可以点页面底部的“体验寄件示例”，会新建一票虚构的示例。",
+            "每一项要填的旁边都有“看范例”，点开能看到填好的示例。",
             "收件人、货品和快递单号可以直接在右边的 AI 对话里说，会自动填进表格。",
-            "从美国寄回中国：在寄件页顶部切换“寄件方向”，其余步骤一样。"
+            "从美国寄回中国：在寄件页顶部切换“寄件方向”，选好回国空运渠道、填好取件地址后点“转人工”约免费上门取件。"
           ],
           "details_en": [
-            "To see how it works first, click “Sample shipment” at the bottom of the page for a made-up example.",
-            "You can also type the recipient, items and courier numbers in the AI chat on the right; they go straight into the form.",
-            "US → China: switch Direction at the top of the Shipping page; the steps are the same."
+            "Every part of the form has an “Example” link showing a filled-in sample.",
+            "You can tell the AI assistant the recipient, items and courier numbers, and it fills in the form.",
+            "US → China: switch the direction at the top of the Shipping page; after choosing an air line and adding the pickup address, talk to an agent to book a free pickup."
           ],
           "keywords_zh": "步骤 流程 怎么用 开始",
           "keywords_en": "steps process how to start",
@@ -884,8 +872,8 @@
           "id": "not-booking",
           "q_zh": "选了方案是不是就下单了？",
           "q_en": "Does choosing a service book the shipment?",
-          "a_zh": "不是。选渠道只是记下你想走哪条线，不会订舱或付款。要下单，看完准备清单后点“转人工”，客服会告诉你仓库地址（海运）或约上门取件（回国行李）。改了重量、尺寸、目的地后，原来的选择会失效，需要重新比较再选。",
-          "a_en": "No. Choosing a line only records which one you want; nothing is booked or paid. To book, open the checklist and talk to an agent, who gives you the warehouse address (sea) or books the pickup (luggage home). Changing the weight, size or destination clears the choice; compare and choose again.",
+          "a_zh": "不是。选渠道只是记下你想走哪条线，不会订舱或付款。要下单，看完准备清单后点“转人工”：寄美国的把包裹寄到清单上的仓库地址，回国行李由客服约上门取件。改了重量、尺寸、目的地后，原来的选择会失效，需要重新比较再选。",
+          "a_en": "No. Choosing a line only records which one you want; nothing is booked or paid. To book, open the checklist and talk to an agent: parcels to the US go to the warehouse address on the checklist, and the agent books the pickup for luggage home. Changing the weight, size or destination clears the choice; compare and choose again.",
           "keywords_zh": "下单 订舱 付款 预订",
           "keywords_en": "book order pay reserve",
           "sources": []
@@ -961,20 +949,10 @@
           "id": "can-do",
           "q_zh": "AI 助手能做什么，不能做什么？",
           "q_en": "What can the AI assistant do, and not do?",
-          "a_zh": "它能回答寄件问题，按价目表算运费，在你明确要求时修改包裹信息；在“收件人与货品”页，你直接把收件人、货品和单号发给它，它会填进表格。它不能下单、付款，也不会编造仓库地址等公司信息，这些要转人工。",
-          "a_en": "It answers shipping questions, prices parcels from the price lists, and changes your parcel details when you ask. On the recipient and items page, send it the recipient, items and courier numbers and it fills in the form. It cannot book or pay and will not make up company details such as the warehouse address; ask an agent for those.",
+          "a_zh": "它能回答寄件问题，按价目表算运费，在你明确要求时修改包裹信息；在“收件人与货品”页，你直接把收件人、货品和单号发给它，它会填进表格。它不能下单、付款，也不会编造价目表以外的公司信息，这些要转人工。",
+          "a_en": "It answers shipping questions, prices parcels from the price lists, and changes your parcel details when you ask. On the recipient and items page, send it the recipient, items and courier numbers and it fills in the form. It cannot book or pay and will not make up company details beyond the price lists; ask an agent for those.",
           "keywords_zh": "AI 助手 功能 能做什么",
           "keywords_en": "ai assistant can do features",
-          "sources": []
-        },
-        {
-          "id": "connect",
-          "q_zh": "怎么接通 AI 助手？",
-          "q_en": "How do I connect the AI assistant?",
-          "a_zh": "打开右侧的 AI 助手，点“启用 AI 对话”或“设置”，填写模型名称、API 密钥，需要时再填 API 地址和接口格式，然后点“保存并启用”。使用费用由你选择的模型服务商收取。没接通时，助手仍能算运费、检查单证，但回答不了开放的问题。",
-          "a_en": "Open the assistant, choose Connect AI chat or Settings, enter the model name and API key (and the API URL and format if needed), then Save and connect. The model provider bills its own usage. Without a model it can still calculate rates and check documents, but cannot answer open-ended questions.",
-          "keywords_zh": "接通 设置 API 密钥 模型",
-          "keywords_en": "connect settings api key model",
           "sources": []
         },
         {

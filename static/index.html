@@ -45,7 +45,7 @@
       <h1 id="landing-title" tabindex="-1" data-en="China and the US, shipped with ease.">中美寄件，轻松一点。</h1>
       <p data-en="Sea freight to the US with duties included, and luggage home by air with free pickup.">寄美国走海运包税，寄回国行李空运免费上门取件。</p>
       <div class="landing-actions">
-        <a class="landing-action landing-action-primary" href="/shipping" data-view="rates">
+        <a class="landing-action landing-action-primary" href="/shipping" data-view="rates" data-start-new>
           <span class="landing-action-face">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8.2 4.5v9L12 21l-8.2-4.5v-9L12 3ZM4 7.5l8 4.5 8-4.5M12 12v9M8 5l8 4.5"/></svg>
             <span data-en="Start shipping">开始寄件</span><span class="landing-action-arrow" aria-hidden="true">→</span>
@@ -152,6 +152,22 @@
         </g>
       </svg>
     </div>
+    <div class="landing-flow" aria-labelledby="flow-title">
+      <div class="container">
+        <p class="flow-kicker" data-en="How it works">怎么寄</p>
+        <h2 id="flow-title" data-en="Four steps, all online">四步寄出，网上就能填好</h2>
+        <div class="flow-tabs" role="tablist" aria-label="寄件方向" data-aria-en="Direction">
+          <button type="button" role="tab" aria-selected="true" aria-controls="flow-cn-us" data-flow-tab="flow-cn-us" data-en="China → US">寄美国</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="flow-us-cn" data-flow-tab="flow-us-cn" data-en="US → China">寄回国</button>
+        </div>
+        <div id="flow-cn-us" role="tabpanel"><ol class="flow-steps"><li class="flow-step"><div class="flow-badge"><span class="flow-num">1</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8.2 4.5v9L12 21l-8.2-4.5v-9L12 3ZM4 7.5l8 4.5 8-4.5M12 12v9M8 5l8 4.5"/></svg></div><h3 data-en="Describe the parcel">填包裹信息</h3><p data-en="Where from, where to, what's inside, plus the weight and box size.">从哪寄、寄到哪、寄什么，再量一下重量和箱子尺寸。</p><span class="flow-where" data-en="Shipping page">寄件页</span></li><li class="flow-step"><div class="flow-badge"><span class="flow-num">2</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h6"/><path d="m17 14 3 3-3 3"/></svg></div><h3 data-en="Compare and choose">比价选渠道</h3><p data-en="Sea is cheaper, air is faster: pick one by price and transit time.">海运便宜、空运更快，看好价格和时效选一个。</p><span class="flow-where" data-en="Compare rates">比较方案</span></li><li class="flow-step"><div class="flow-badge"><span class="flow-num">3</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg></div><h3 data-en="Recipient and items">填收件人和货品</h3><p data-en="The US recipient's address in English, and one line per kind of item.">填美国收件人的英文地址，箱子里每样东西写一行。</p><span class="flow-where" data-en="Recipient and items page">收件人与货品页</span></li><li class="flow-step"><div class="flow-badge"><span class="flow-num">4</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10 12 4.5l8.5 5.5V20h-17V10Z"/><path d="M8 20v-6h8v6M8 17h8"/></svg></div><h3 data-en="Send to the warehouse">寄到仓库</h3><p data-en="Prepay the estimate, send it to the warehouse by domestic courier and add the number; after weighing, pay the difference or get the extra back.">先预付运费，用国内快递寄到仓库、填上单号；仓库称重后多退少补，再发往美国。</p><details class="flow-address"><summary data-en="Warehouse address">查看仓库地址</summary><div class="flow-address-body"><strong data-en="Parcel Desk warehouse (simulated)">Parcel Desk 集运仓（模拟）</strong><span data-en="1F, Building 3, Example Industrial Park, Fuyong, Bao'an, Shenzhen, Guangdong">广东省深圳市宝安区福永街道示例工业园 3 栋 1 楼</span><span data-en="Recipient: Parcel Desk 仓 · 0755-0000-3108">收件人：Parcel Desk 仓 · 0755-0000-3108</span></div></details></li></ol><div class="flow-journey"><p class="journey-kicker" data-en="After it ships">寄出之后</p><ol class="journey-track"><li><span class="journey-dot" aria-hidden="true"></span><strong data-en="Weighed at the warehouse">仓库收货称重</strong><span data-en="Pay the difference or get it back, then it is packed">按实际重量多退少补，再打包</span></li><li><span class="journey-dot" aria-hidden="true"></span><strong data-en="Off to the US">发往美国</strong><span data-en="It sails or flies">海运开船，空运起飞</span></li><li><span class="journey-dot" aria-hidden="true"></span><strong data-en="Arrives in the US">到达美国</strong><span data-en="Sea 16–26 days after sailing, air line 9–12 days, express 5–7 days">海运开船后 16–26 天，空派 9–12 天，快递 5–7 天</span></li><li><span class="journey-dot" aria-hidden="true"></span><strong data-en="Customs">清关</strong><span data-en="Cleared for you; sea and air express include duties">公司代为报关，海运和空运快递包税</span></li><li><span class="journey-dot" aria-hidden="true"></span><strong data-en="Delivered">送到门口</strong><span data-en="A US courier delivers it; track the number on the Track page">美国快递派送，凭尾程单号在“追踪”页查</span></li></ol></div></div>
+        <div id="flow-us-cn" role="tabpanel" hidden><ol class="flow-steps"><li class="flow-step"><div class="flow-badge"><span class="flow-num">1</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8.2 4.5v9L12 21l-8.2-4.5v-9L12 3ZM4 7.5l8 4.5 8-4.5M12 12v9M8 5l8 4.5"/></svg></div><h3 data-en="Describe the parcel">填包裹信息</h3><p data-en="Switch the direction to US → China, then the pickup city, contents, weight and size.">把方向切到“美国 → 中国”，填取件城市、寄什么、重量和尺寸。</p><span class="flow-where" data-en="Shipping page">寄件页</span></li><li class="flow-step"><div class="flow-badge"><span class="flow-num">2</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h6"/><path d="m17 14 3 3-3 3"/></svg></div><h3 data-en="Choose a line home">选回国渠道</h3><p data-en="Clear customs yourself, or have customs and duties handled for you.">自己清关或包清关包税，按你的情况选一个。</p><span class="flow-where" data-en="Compare rates">比较方案</span></li><li class="flow-step"><div class="flow-badge"><span class="flow-num">3</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg></div><h3 data-en="Pickup and recipient">填取件和收件人</h3><p data-en="The US pickup address, the recipient in China and the item list.">填美国取件地址、国内收件人和货品清单。</p><span class="flow-where" data-en="Recipient and items page">收件人与货品页</span></li><li class="flow-step"><div class="flow-badge"><span class="flow-num">4</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg></div><h3 data-en="Book a pickup">约上门取件</h3><p data-en="Prepay, then book a free pickup with an agent; after weighing the difference is settled, and it's delivered to the door after customs.">先预付运费，再转人工约免费上门取件；称重后多退少补，清关后国内包邮到家。</p><span class="flow-where" data-en="Talk to an agent">转人工</span></li></ol><div class="flow-journey"><p class="journey-kicker" data-en="After it ships">寄出之后</p><ol class="journey-track"><li><span class="journey-dot" aria-hidden="true"></span><strong data-en="Pickup">上门取件</strong><span data-en="Free pickup in the US, weighed on the spot">美国免费上门，取件时称重</span></li><li><span class="journey-dot" aria-hidden="true"></span><strong data-en="Settle up">多退少补</strong><span data-en="Pay the difference or get it back">按称出的重量补差价或退回</span></li><li><span class="journey-dot" aria-hidden="true"></span><strong data-en="Flies home">空运回国</strong><span data-en="1–3 days to Chinese customs">1–3 天到国内海关</span></li><li><span class="journey-dot" aria-hidden="true"></span><strong data-en="Customs">清关</strong><span data-en="About 10 days">大约 10 天</span></li><li><span class="journey-dot" aria-hidden="true"></span><strong data-en="Delivered">送到家</strong><span data-en="A domestic courier brings it home; track it on the Track page">国内快递包邮到家，可在“追踪”页查</span></li></ol></div></div>
+        <div class="flow-cta">
+          <a class="landing-action landing-action-primary" href="/shipping" data-view="rates" data-start-new><span class="landing-action-face"><span data-en="Start shipping">开始寄件</span><span class="landing-action-arrow" aria-hidden="true">→</span></span></a>
+          <p class="flow-hint"><span data-en="Have a question?">有问题？</span><button type="button" class="text-button flow-ask" data-ask aria-controls="assistant-drawer" aria-expanded="false" data-en="Ask the AI assistant">问问 AI 助手 →</button></p>
+        </div>
+      </div>
+    </div>
   </section>
   <section id="view-rates" class="view tool-page shipping-page" aria-labelledby="shipping-title">
     <div class="container tool-inner">
@@ -173,6 +189,7 @@
       <div class="shipping-workspace">
       <div class="service-panel panel-body" id="service-panel">
           <div id="rate-error" class="form-error" role="alert" hidden></div>
+          <p class="example-row"><button class="text-button example-link" type="button" data-example-open data-en="See a complete filled-in example">看完整填写范例</button></p>
           <form id="rate-form" class="form-grid rate-grid" novalidate>
             <div class="direction-row span-2">
               <span class="field-title" id="direction-label" data-en="Direction">寄件方向</span>
@@ -257,8 +274,6 @@
                 <label><span data-en="Budget (CNY)">预算（人民币）</span><input name="budget_cny" type="number" step="0.01" min="0"></label>
                 <label><span data-en="Preferred arrival date">期望送达日期</span><input name="deadline" type="date"></label>
                 <label data-cn-us-only><span data-en="Residential address?">住宅地址？</span><select name="residential"><option value="" data-en="Unsure">不确定</option><option value="true" data-en="Yes">是</option><option value="false" data-en="No">否</option></select></label>
-                <label data-cn-us-only><span data-en="Remote delivery area (FedEx tells you the tier)">收件地址是偏远地区吗？（FedEx 会告诉你档位）</span><select name="oda_tier"><option value="unknown" data-en="Not sure">不知道</option><option value="none" data-en="No">不是</option><option value="A" data-en="Yes, tier A">是，A 档</option><option value="B" data-en="Yes, tier B">是，B 档</option><option value="C" data-en="Yes, tier C">是，C 档</option></select></label>
-                <label><span data-en="Fuel surcharge % (if you know this week's rate)">燃油附加费比例 %（知道当周比例再填）</span><input name="fuel_percent" type="number" min="0" max="100" step="0.1"></label>
               </div>
             </details>
             <button class="button primary form-submit span-2" type="submit" data-mutation><span data-en="Compare rates">比较运费</span><span aria-hidden="true">→</span></button>
@@ -306,9 +321,6 @@
             </div>
           </form>
           <div class="form-error" id="tracking-error" role="alert" hidden></div>
-          <div class="tracking-samples">
-            <button class="sample-token" type="button" id="track-preview" data-mutation><span data-en="Demo">演示数据</span><strong>DEMO-2048</strong></button>
-          </div>
         </div>
         <svg class="tool-hero-art tracking-art" viewBox="0 0 330 120" fill="none" aria-hidden="true">
           <path d="M15 87C105 27 137 111 215 68" stroke="#be8791" stroke-width="1.7" stroke-dasharray="5 5" stroke-linecap="round"/>
@@ -325,10 +337,10 @@
     <button type="button" class="text-button back-link" id="back-to-shipping" data-go="rates" data-en="← Back to shipping details" hidden>← 返回寄件信息</button>
     <h1 id="page-title" tabindex="-1" hidden></h1>
     <div id="task-progress" aria-label="寄件准备进度" data-aria-en="Shipping preparation progress" hidden></div>
-    <section class="view" id="view-documents"><div class="shipping-workspace documents-workspace"><div class="documents-main"><article class="card"><div class="card-head"><div><h2 data-en="Commercial invoice and packing list" data-modes="fedex">商业发票与装箱单</h2><h2 data-en="US recipient and item list" data-modes="sea">美国收件人与货品清单</h2><p class="card-note" data-en="The sea line needs only these: who receives it in the US, and what is in the box." data-modes="sea">海运只要这些：美国谁收件，箱子里有什么。</p><h2 data-en="Pickup, recipient and item list" data-modes="air">美国取件、国内收件与货品清单</h2><p class="card-note" data-en="Luggage home needs only these: where to pick it up in the US, who receives it in China, and what is in the box." data-modes="air">回国行李只要这些：在美国从哪取件，国内谁收，箱子里有什么。</p></div></div>
+    <section class="view" id="view-documents"><div class="shipping-workspace documents-workspace"><div class="documents-main"><article class="card"><div class="card-head"><div><h2 data-en="Commercial invoice and packing list" data-modes="fedex">商业发票与装箱单</h2><h2 data-en="Sender, recipient and item list" data-modes="sea">寄件人、收件人与货品清单</h2><h2 data-en="Pickup, recipient and item list" data-modes="air">美国取件、国内收件与货品清单</h2></div><button class="text-button example-link" type="button" data-example-open data-en="See a complete filled-in example">看完整填写范例</button></div>
       <div class="draft-status" id="document-draft-status" role="status"></div><div class="form-error" id="document-error" role="alert" hidden></div><p class="shipment-reference" id="document-shipment"></p>
       <form id="document-form" novalidate><div class="party-cards">
-        <section class="party-card" data-modes="fedex air">
+        <section class="party-card" data-modes="fedex air sea">
           <div class="party-head"><h3 data-party-title="sender">寄件人（中国）</h3><button class="text-button paste-toggle" type="button" data-paste-toggle="doc-sender" aria-expanded="false" data-en="Paste and recognise">粘贴整段地址识别</button></div>
           <div class="paste-box" id="paste-doc-sender" data-parse-kind="cn" data-parse-context="documents" hidden>
             <textarea rows="3" aria-label="寄件人（中国）地址" data-aria-en="Sender (China) address" placeholder="例如：张三，13800000000，浙江省杭州市西湖区文三路 123 号" data-placeholder-en="e.g. Zhang San, 13800000000, Hangzhou, Zhejiang"></textarea>
@@ -336,9 +348,9 @@
             <div class="paste-result" aria-live="polite"></div>
           </div>
           <div class="party-fields">
-            <label><span data-en="Name">姓名</span><b class="req" aria-hidden="true">*</b><input name="sender_name" autocomplete="off"></label>
-            <label><span data-en="Phone">电话</span><b class="req" aria-hidden="true">*</b><input name="sender_phone" autocomplete="off" inputmode="tel"></label>
-            <label class="party-address"><span data-en="Address">地址</span><b class="req" aria-hidden="true">*</b><textarea name="sender_address" rows="2"></textarea></label>
+            <label><span data-en="Name">姓名</span><b class="req" aria-hidden="true">*</b><small class="lang-hint" data-lang-hint="sender_name"></small><input name="sender_name" autocomplete="off"></label>
+            <label><span data-en="Phone">电话</span><b class="req" aria-hidden="true">*</b><span class="phone-field" data-phone="sender_phone"><select class="phone-code" aria-label="区号" data-aria-en="Country code"><option value="+1" data-en="+1 US">+1 美国</option><option value="+86" data-en="+86 China">+86 中国</option></select><input class="phone-number" type="tel" autocomplete="off" inputmode="tel" aria-label="手机号" data-aria-en="Phone number"></span></label><input type="hidden" name="sender_phone">
+            <label class="party-address"><span data-en="Address">地址</span><b class="req" aria-hidden="true">*</b><small class="lang-hint" data-lang-hint="sender_address"></small><textarea name="sender_address" rows="2"></textarea></label>
             <p class="items-note party-address" data-en="City, state and ZIP come from your shipment details; add the house number and street in front. Pickup here is free." data-modes="air">城市、州和邮编已从寄件信息带入，请在前面补上门牌号和街道。这里是免费上门取件的地址。</p>
           </div>
         </section>
@@ -350,20 +362,23 @@
             <div class="paste-result" aria-live="polite"></div>
           </div>
           <div class="party-fields">
-            <label><span data-en="Name">姓名</span><b class="req" aria-hidden="true">*</b><input name="recipient_name" autocomplete="off"></label>
-            <label><span data-en="Phone">电话</span><b class="req" aria-hidden="true">*</b><input name="recipient_phone" autocomplete="off" inputmode="tel"></label>
-            <label class="party-address"><span data-en="Address">地址</span><b class="req" aria-hidden="true">*</b><textarea name="recipient_address" rows="2"></textarea></label>
+            <label><span data-en="Name">姓名</span><b class="req" aria-hidden="true">*</b><small class="lang-hint" data-lang-hint="recipient_name"></small><input name="recipient_name" autocomplete="off"></label>
+            <label><span data-en="Phone">电话</span><b class="req" aria-hidden="true">*</b><span class="phone-field" data-phone="recipient_phone"><select class="phone-code" aria-label="区号" data-aria-en="Country code"><option value="+1" data-en="+1 US">+1 美国</option><option value="+86" data-en="+86 China">+86 中国</option></select><input class="phone-number" type="tel" autocomplete="off" inputmode="tel" aria-label="手机号" data-aria-en="Phone number"></span></label><input type="hidden" name="recipient_phone">
+            <label class="party-address"><span data-en="Address">地址</span><b class="req" aria-hidden="true">*</b><small class="lang-hint" data-lang-hint="recipient_address"></small><textarea name="recipient_address" rows="2"></textarea></label>
             <p class="items-note party-address" data-en="City, state and ZIP come from your shipment details; add the house number and street in front." data-modes="sea">城市、州和邮编已从寄件信息带入，请在前面补上门牌号和街道。</p>
           </div>
         </section>
       </div><div class="inbound-box" data-modes="sea">
+        <p class="warehouse-address" id="warehouse-address"></p>
+        <button type="button" class="text-button inbound-toggle" id="inbound-toggle" aria-expanded="false" aria-controls="inbound-field" data-en="Already sent? Add the courier number">已经寄出了？填快递单号</button>
+        <div id="inbound-field" hidden>
         <label><span data-en="Domestic courier numbers to the warehouse">寄往仓库的国内快递单号</span><textarea name="inbound_tracking" rows="2" placeholder="例如 SF1234567890123，几个包裹用逗号分开" data-placeholder-en="e.g. SF1234567890123; separate several with commas"></textarea></label>
-        <p class="items-note" data-en="Fill this in after you send the parcel to the warehouse; the warehouse uses it to recognise your parcel. Ask an agent for the warehouse address.">寄到仓库后再填，仓库靠这个单号认出你的包裹。仓库地址请转人工问客服。</p>
+        </div>
       </div><div class="form-grid three document-meta" data-modes="fedex">
         <label><span data-en="Invoice number">发票编号</span><b class="req" aria-hidden="true">*</b><input name="invoice_number" placeholder="INV-001"></label><label><span data-en="Ship date">寄件日期</span><b class="req" aria-hidden="true">*</b><input name="ship_date" type="date"></label><label><span data-en="Declared currency">申报币种</span><b class="req" aria-hidden="true">*</b><select name="currency"><option value="" data-en="Choose currency">请选择</option><option>USD</option><option>CNY</option><option>EUR</option></select></label>
         <label><span data-en="Country of origin">货品原产地</span><b class="req" aria-hidden="true">*</b><input name="country_of_origin" placeholder="例如 CN" data-placeholder-en="e.g. CN"></label><label><span data-en="Invoice total (optional)">发票合计（选填）</span><input name="invoice_total" type="number" min="0" step="0.01"></label>
       </div><div class="section-row"><h3 data-en="Items" data-modes="fedex">货品明细</h3><h3 data-en="Item list" data-modes="sea air">货品清单</h3><div><button class="text-button" type="button" id="use-goods" data-en="Use shipment contents">带入当前货品描述</button><button class="button secondary compact" type="button" id="add-item" data-en="+ Add item">＋ 添加货品</button></div></div>
-      <p class="items-note" data-en="One line per kind of item, in your own words. Unit price is the value of one piece in US dollars. We handle the English names for customs." data-modes="sea">每种东西写一行，比如 T恤、零食分开写，用中文写就行。单价是每件的价值，用美元填。报关用的英文品名由我们处理。</p>
+      <p class="items-note" data-en="Example: T-shirt · 5 · USD 8 each; snacks · 3 packs · USD 4 each." data-modes="sea">例：T恤 · 5 件 · 每件 8 美元；零食 · 3 包 · 每包 4 美元。</p>
       <p class="items-note" data-en="One line per kind of item, in your own words. Value is per piece in RMB; on the line where you clear customs, up to CNY 5,000 in total is duty-free. Food, medicine, batteries, perfume and similar items cannot go home." data-modes="air">每种东西写一行，用中文写就行。价值填每件多少钱（人民币），自己清关的渠道申报总值 5000 元以内免税。食品、药品、电池、香水这类不能寄回国。</p>
       <p class="items-note" data-en="One line per kind of item. Invoice and packing quantities are usually the same. Leave the HS code blank if you don't know it." data-modes="fedex">每种东西写一行，比如衣服、零食分开写。发票数量和装箱数量一般相同；HS 编码不知道可以不填。</p>
       <div class="table-scroll"><table class="items-table"><thead><tr><th data-en="Description" data-modes="fedex">具体描述</th><th data-en="Item" data-modes="sea air">品名</th><th data-en="Invoice quantity" data-modes="fedex">发票数量</th><th data-en="Quantity" data-modes="sea air">数量</th><th data-en="Packing quantity" data-modes="fedex">装箱数量</th><th data-en="Unit price" data-modes="fedex">单价</th><th data-en="Unit price (USD)" data-modes="sea">单价（美元）</th><th data-en="Value each (CNY)" data-modes="air">每件价值（元）</th><th data-en="HS code (optional)" data-modes="fedex">HS 编码（选填）</th><th></th></tr></thead><tbody id="item-rows"></tbody></table></div>
@@ -374,7 +389,11 @@
         <div class="shipping-assistant-slot" id="documents-assistant"></div>
         <button class="button secondary" id="documents-ask" type="button" data-ask aria-controls="assistant-drawer" aria-expanded="false"><svg class="line-icon" aria-hidden="true"><use href="#icon-assistant"/></svg><span data-en="Ask AI">询问 AI</span></button>
       </div></div></section>
-    <section class="view" id="view-summary"><div id="summary-output"></div></section>
+    <section class="view" id="view-summary"><div class="shipping-workspace documents-workspace"><div class="documents-main"><div id="summary-output"></div></div>
+      <div class="shipping-side">
+        <div class="shipping-assistant-slot" id="summary-assistant"></div>
+        <button class="button secondary" id="summary-ask" type="button" data-ask aria-controls="assistant-drawer" aria-expanded="false"><svg class="line-icon" aria-hidden="true"><use href="#icon-assistant"/></svg><span data-en="Ask AI">询问 AI</span></button>
+      </div></div></section>
     <section class="view" id="view-knowledge">
       <article class="card help-intro">
         <div class="card-head"><h2 data-en="What do you want to know?">你想了解什么？</h2><button type="button" class="text-button" id="carrier-support" data-human data-en="Talk to an agent">转人工客服</button></div>
@@ -405,9 +424,14 @@
 <footer class="site-footer">
   <div class="container footer-inner">
     <span>Parcel Desk</span>
-    <div><button class="text-button" id="load-demo" data-mutation data-en="Sample shipment">体验寄件示例</button></div>
   </div>
 </footer>
+<aside id="example-panel" class="example-panel" aria-labelledby="example-title" hidden>
+  <div class="example-head"><h2 id="example-title" data-en="Complete example">完整填写范例</h2><button type="button" class="text-button" id="example-close" data-en="Close">关闭</button></div>
+  <div class="example-tabs" role="tablist"><button type="button" role="tab" data-example-dir="cn_us" data-en="China → US">寄美国</button><button type="button" role="tab" data-example-dir="us_cn" data-en="US → China">寄回国</button></div>
+  <p class="example-note" data-en="Someone else's made-up shipment. Keep this open and fill in your own details the same way.">别人填好的一票虚构寄件。可以一直开着，照着填你自己的。</p>
+  <div id="example-body"></div>
+</aside>
 <aside id="assistant-drawer" class="assistant-drawer" role="complementary" aria-labelledby="assistant-title" hidden>
   <div class="drawer-header">
     <div class="assistant-heading"><svg class="line-icon" aria-hidden="true"><use href="#icon-assistant"/></svg><h2 id="assistant-title" data-en="AI shipping assistant">AI 寄件助手</h2><span id="task-short" class="demo-label" hidden></span></div>
