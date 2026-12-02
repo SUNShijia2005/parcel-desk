@@ -93,3 +93,21 @@ class AirChatFillTests(unittest.TestCase):
         self.assertIn("免费上门取件", _company_rule_reply("仓库在哪", False, "us_cn"))
         self.assertIn("不能寄回国", _company_rule_reply("零食能寄吗", False, "us_cn"))
         self.assertIn("一般可以", _company_rule_reply("衣服能寄吗", False, "us_cn"))
+
+
+class LineRuleQuestionTests(unittest.TestCase):
+    """“包税那个有什么限制” is answered word for word from the company's rules, never by the model."""
+    def test_conditions_come_from_the_rules(self):
+        from unittest.mock import patch
+        from parcel.assistant import chat
+        task = {"id": "x", "fields": {"direction": "us_cn", "origin_province": "Shanghai", "destination_city": "Boston", "destination_state": "MA",
+                                      "destination_country": "US", "goods": "旧衣服", "weight_kg": 20, "length_cm": 60, "width_cm": 40, "height_cm": 40},
+                "messages": [], "quote": None, "checks": None, "tracking": None, "selected_service": None}
+        with patch("parcel.assistant.model.configured", return_value=True), patch("parcel.assistant.model.respond") as respond:
+            answer = chat(task, "哪个更划算？包税那个有什么限制？")
+        respond.assert_not_called()
+        self.assertIn("满 21 kg", answer["text"])
+        self.assertTrue(answer["text"].startswith("最便宜的是"))
+        self.assertIn("只能寄个人旧行李", answer["text"])
+        with patch("parcel.assistant.model.configured", return_value=False):
+            self.assertIn("21 kg", chat(task, "What are the conditions of the customs-included line?")["text"])

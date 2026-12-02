@@ -312,9 +312,29 @@ def _company_rule_reply(message, english, direction=None, task_id=None):
             f"一般可以，按普货寄，12 kg 以上每公斤 {first['STD-G']['west']}–{first['ZIM-G']['east']} 元（看寄到美国哪个区）。如果是食品、化妆品、液体这类，要按敏货寄。拿不准的可以点“转人工”问客服。")
 
 
+# "包税那个有什么限制": the conditions of each luggage-home line, read out from the company's rules.
+LINE_RULE_QUESTION = re.compile(r"(?:包税|包清关|自己清关|这两个|两个渠道|两种|渠道|AIR-?[12]).{0,20}(?:限制|条件|要求|规定|区别|不同|门槛)|"
+                                r"(?:限制|条件|要求|区别).{0,10}(?:包税|包清关|自己清关|渠道)|"
+                                r"\b(?:customs-included|duties-included|self-clearance|line)\b.{0,30}\b(?:limit|condition|requirement|rule|difference)|"
+                                r"\b(?:limit|condition|requirement|rule|difference)s?\b.{0,40}\b(?:customs|duties|clearance|lines?)\b", re.I)
+
+
+def _air_line_rules(english):
+    rules = air.AIR
+    if english:
+        lines = " ".join(f"{c.get('en', c['code'])}: {c.get('needs_en', '')}" for c in rules["channels"])
+        return (lines + " " + rules["rules"]["min_21kg"]["en"] + " " + " ".join(row["en"] for key, row in rules["rules"].items() if "new" in key) +
+                " " + rules.get("box_rule_en", "")).strip()
+    lines = "；".join(f"{c['zh']}：{c['needs_zh'].rstrip('。')}" for c in rules["channels"])
+    extra = "".join(row["zh"] for key, row in rules["rules"].items() if key == "min_21kg" or "new" in key)
+    return f"{lines}。{extra}{rules['box_rule_zh']}"
+
+
 def _air_rule_reply(message, english):
     """The same, for luggage going home by air: free pickup, and China's list of banned items."""
     rules = air.AIR
+    if LINE_RULE_QUESTION.search(message):
+        return _air_line_rules(english)
     if PICKUP_QUESTION.search(message) and not QUOTE_INTENT.search(message):
         return ("Pickup in the US is free. Prepay the estimate on the checklist page first, then tap \u201cTalk to a person\u201d and give a time that suits you; "
                 "the parcel is weighed at pickup and the difference is settled afterwards." if english else
@@ -630,7 +650,7 @@ def _cheapest_text(result, english):
     options = [o for key in ("sea", "us_air", "air") for o in ((result.get(key) or {}).get("options") or []) if o.get("total") is not None]
     if not options: return ""
     best = min(options, key=lambda o: o["total"])
-    name = best.get("name_en" if english else "name") or best.get("name") or best.get("service")
+    name = best.get("name_en" if english else "name") or best.get("en" if english else "zh") or best.get("name") or best.get("service") or best.get("code")
     return f"The cheapest is {name}, ¥{best['total']:,.2f}. " if english else f"最便宜的是{name}，¥{best['total']:,.2f}。"
 
 
@@ -748,6 +768,9 @@ def chat(task, message):
     status_question = bool(STATUS_QUESTION.search(message)) and not decision["allow_demo"] and not decision["can_update"] \
         and bool(company_kind(working)) and bool((working.get("selected_service") or {}).get("service"))
     if status_question: rule_text = None
+    # "哪个更划算？包税那个有什么限制？": the line conditions, led by which line is cheaper for this parcel.
+    if rule_text and LINE_RULE_QUESTION.search(message) and re.search(r"划算|便宜|省钱|\b(?:cheaper|cheapest|better deal)\b", message, re.I):
+        rule_text = _cheapest_text(_safe_quote(working["fields"]), english) + rule_text
     # Every topic can reach a configured model; executable writes remain intent-gated.
     use_model = model.configured() and not rule_text
     if use_model:
