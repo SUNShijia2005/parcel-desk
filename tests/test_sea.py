@@ -335,3 +335,12 @@ class FillThenCheckTests(unittest.TestCase):
         self.assertNotIn("请添加货品清单", out["text"])
         self.assertIn("第 1 行（衣服）还没填数量。", [row["message"] for row in task["checks"]["issues"]])
         self.assertEqual([c["field"] for c in out["changes"]], ["recipient_address", "recipient_name", "recipient_phone"])
+
+
+class EnglishBatteryTests(unittest.TestCase):
+    def test_loose_batteries_in_english_are_refused(self):
+        self.assertEqual(sea.goods_class("Lithium battery")[0], "refused")
+        self.assertEqual(sea.goods_class("AA batteries")[0], "refused")
+
+    def test_built_in_batteries_in_english_are_carried(self):
+        self.assertNotEqual(sea.goods_class("Phone with built-in battery")[0], "refused")

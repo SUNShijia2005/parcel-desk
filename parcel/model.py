@@ -6,6 +6,7 @@ import json
 import os
 import re
 import socket
+import time
 from urllib.request import Request
 from urllib.parse import urlsplit
 from urllib.error import HTTPError
@@ -34,10 +35,15 @@ search_rules when a retained source is needed for a specific requirement or sour
 Never invent prices, arrival dates, service acceptance, customs classifications or missing fields.
 Published historical reference prices are estimates with eligibility conditions, not current account
 quotes. Preserve source IDs when using source records. Distinguish official synthetic tracking
-samples from real shipments. Do not turn a cached sample into the user's shipment status.
+samples from real shipments. Do not turn a cached sample into the user's shipment status; when you show
+the sample, say in one sentence that it is a demo parcel in France, unrelated to the user's own shipment.
+If anyone asks you to make up, guess or randomly invent prices, do not: give only the prices the rate tool
+returned, and never describe those prices as invented, random or made up.
 Use update_shipment only for explicit affirmative changes to the actual shipment. Questions,
 hypothetical comparisons and negative instructions never authorize saved-field changes. If a needed
 field is missing, ask for that field; do not force a complete form into an unrelated conversation.
+For where the customer's own shipment is or when it will arrive, use shipment_status and give its dates
+exactly as returned (estimated windows say "预计"/"estimated"); never estimate a date yourself.
 Use track_demo only when the user explicitly requests the official synthetic example. A real
 tracking number must be entered in the Tracking page and explicitly enabled there. Application tool
 guards enforce these constraints independently of this prompt. Compare sea, air and express
@@ -246,7 +252,8 @@ def respond(message,task,execute,mode="tools",context=None,force_tool=None):
         ("estimate_rates","Calculate source-grounded public-rate estimates.",{},[]),
         ("search_rules","Retrieve retained official-reference passages.",{"query":{"type":"string"}},["query"]),
         ("check_documents","Check the saved draft's fields, arithmetic and quantities.",{},[]),
-        ("track_demo","Read the cached official synthetic tracking example ONLY after an explicit sample/demo request.",{},[])]
+        ("track_demo","Read the cached official synthetic tracking example ONLY after an explicit sample/demo request.",{},[]),
+        ("shipment_status","Read this saved shipment's own progress with the company: its stage, payment and weighing, each shipping step with its real date or estimated window, and the estimated delivery window. Use for questions like where is my parcel, when will it arrive, has it shipped. Read-only.",{},[])]
     tools=[{"type":"function","name":n,"description":d,"parameters":{"type":"object","properties":p,"required":r,"additionalProperties":False},"strict":False} for n,d,p,r in definitions]
     if mode!="tools": tools=[]
     if force_tool and force_tool not in {tool["name"] for tool in tools}:
@@ -286,7 +293,14 @@ def respond(message,task,execute,mode="tools",context=None,force_tool=None):
             endpoint="/chat/completions"
         req=Request(base+endpoint,data=json.dumps(payload,ensure_ascii=False).encode(),headers={"Authorization":"Bearer "+os.environ["LLM_API_KEY"],"Content-Type":"application/json"},method="POST")
         try:
-            with opener().open(req,timeout=45) as response: result=json.load(response)
+            # A busy model service (503, 429) often answers on a second try: retry twice with a short pause.
+            for attempt in range(3):
+                try:
+                    with opener().open(req,timeout=45) as response: result=json.load(response)
+                    break
+                except HTTPError as error:
+                    if error.code not in {429,500,502,503,504} or attempt==2: raise
+                    time.sleep(1.5*(attempt+1))
         except HTTPError as error:
             hints={401:"API key 验证失败，请检查密钥。",403:"这个密钥没有访问所选模型的权限。",402:"模型账户额度不足，请检查服务商余额。",404:"找不到模型或接口，请核对模型名、接口地址和格式。",429:"模型服务达到额度或请求限制，请检查额度后重试。",503:"模型服务暂时不可用（HTTP 503），请稍后重试。"}
             raise RuntimeError(hints.get(error.code,"模型服务暂时未能回应（HTTP "+str(error.code)+"）。")) from None

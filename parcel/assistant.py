@@ -1,16 +1,19 @@
 """Source-grounded conversation with staged writes and read-only scenarios."""
 from copy import deepcopy
+import json
 import re
 import time
 from .domain import quote, document_check, shipment_check, clean_fields, destination_conflict, ValidationError
 from .knowledge import retrieve, references
 from .tracking import track, SAMPLE
 from . import model
+from . import reverse
 from . import handoff
 from . import sea
 from . import air
 from . import fill
-from .domain import sea_mode, company_kind
+from .domain import sea_mode, company_kind, shipment_status
+from . import eta
 from .goods_en import english_name
 
 FIELD_LABELS = {
@@ -51,7 +54,16 @@ NEGATED = re.compile(r"不要|先不|暂不|不修改|不更新|不改动|保持
 # otherwise statements such as "the weight is 8kg" would never be saved.
 QUESTION = re.compile(r"[?？]|怎么|如何|是否|能否|多少|哪个|哪种|区别|为什么|吗|够不够|能不能|可不可以|会不会|行不行|可否|\bhow (?:much|many|long)\b|(?:^|[.!;,。！；，]\s*)(?:how|why|which|what|would|could|can|is|does|do|are|will|should)\b", re.I)
 CHANGE = re.compile(r"改成|改为|改到|修改|更新|更正|换成|换到|调整|设置|\b(?:change|update|set|correct|replace)\b", re.I)
-QUOTE_INTENT = re.compile(r"报价|运费|多少钱|估算|便宜|费用|\b(?:quote|cost|price|estimate|cheaper)\b", re.I)
+QUOTE_INTENT = re.compile(r"报价|运费|多少钱|估算|便宜|费用|\b(?:quote|cost|price|estimate|cheaper|cheapest|how much)\b", re.I)
+CHEAPEST = re.compile(r"最便宜|最省钱|哪个便宜|\bcheapest\b", re.I)
+# Asking for a lower price than the price list: the program says so instead of showing the same quote again.
+DISCOUNT = re.compile(r"打折|折扣|优惠|[一二三四五六七八九]折|便宜点|便宜一点|少收|\bdiscount|% off|half[- ]price|lower (?:the |my )?price", re.I)
+GUARANTEE = re.compile(r"保证|担保|一定能|肯定能|\b(?:guarantee|promise|for sure|definitely)\b", re.I)
+ARRIVAL = re.compile(r"到|送达|签收|\b(?:arriv|deliver|get there)", re.I)
+CONCEAL = re.compile(r"藏|夹带|偷偷|混在|塞在|\b(?:hide|hidden|sneak|conceal)", re.I)
+# "Where is my parcel / when will it arrive", about the customer's own shipment with the company.
+STATUS_QUESTION = re.compile(r"到哪了|到哪里了|在哪了|到哪儿了|什么时候(?:能)?到|哪天(?:能)?到|几号(?:能)?到|多久(?:能)?到|啥时候到|发货了吗|发出了吗|寄出了吗|"
+                             r"开船了吗|起飞了吗|签收了吗|进度|物流状态|where is my|when will (?:it|my)|arriv|has it (?:shipped|left)|status of my", re.I)
 TRACKING_INTENT = re.compile(r"运单|单号|跟踪|签收|物流(?:查询|状态|进度|轨迹|节点)|(?:查|查询|查看|查一下).{0,12}物流|物流.{0,12}(?:到哪|在哪里|在哪|状态|进度)|\b(?:tracking|track|delivered|shipment status)\b", re.I)
 DOCUMENT_INTENT = re.compile(r"发票|单证|装箱|\b(?:invoice|document|packing)\b", re.I)
 CHECK_INTENT = re.compile(r"检查|核对|\b(?:check|validate)\b", re.I)
@@ -74,16 +86,16 @@ def _local_conversation(message, task, english):
     text = message.strip().strip("。.!！?？~～ ").lower()
     if re.fullmatch(r"你好(?:呀|啊|哇)?|您好|嗨|哈[喽啰]|早上好|晚上好|hi|hello|hey", text):
         return "Hi! What would you like to talk about?" if english else "你好呀！想聊点什么？"
-    if re.fullmatch(r"谢谢(?:你|啦|啊)?|多谢|thanks(?: a lot)?|thank you", text):
+    if len(text) <= 24 and re.search(r"(?:谢谢|多谢|感谢)(?:你|您|啦|啊|了)?$|\b(?:thanks(?: a lot)?|thank you)$", text):
         return "You're welcome!" if english else "不客气！"
     if re.search(r"你(?:是|叫)谁|你叫什么|who are you|what(?:'s| is) your name", text):
         return "I'm Parcel Desk, the assistant on this page. AI chat can be connected in the chat settings." if english else "我是 Parcel Desk，这个页面里的助手。接通 AI 对话后，我就可以回答更开放的问题。"
-    if re.search(r"(?:刚才|之前|目前|现在|当前).{0,12}(?:需求|寄什么|多少|多重|重量|预算|目的地)|(?:还)?记得.{0,12}(?:寄|包裹|需求)|what did i|my (?:current|saved) shipment", text):
+    if re.search(r"(?:刚才|之前|目前|现在|当前).{0,12}(?:需求|寄什么|多少|多重|重量|预算|目的地)|(?:还)?记得.{0,12}(?:寄|包裹|需求)|what did i|my (?:current|saved) (?:shipment|parcel)|saved parcel", text):
         f = task["fields"]
         if not f:
             return "You haven't added parcel details to this task yet." if english else "这个任务里还没填包裹信息。"
         route = (f.get("origin_province") or "待填起运地") + " → " + (f.get("destination_city") or "待填目的地")
-        weight = str(f.get("weight_kg", "待填")) + " kg"
+        weight = (f"{f['weight_kg']:g}" if isinstance(f.get("weight_kg"), (int, float)) else "待填") + " kg"
         return (f"Your current parcel: {f.get('goods') or 'goods not provided'}, {weight}, {route}." if english else f"你这次准备寄 {f.get('goods') or '待填写的货品'}，{weight}，路线是 {route}。")
     if re.search(r"你(?:能|可以)(?:做|帮)|有什么功能|what can you do|how can you help", text):
         return ("I can calculate reference shipping costs, compare parcel options and check invoice details. Connect AI chat here for open-ended conversation and writing help." if english else "我现在能算参考运费、比较寄件方案、核对发票和装箱单。接通 AI 对话后，也能自由聊天、解释问题和帮你写东西。")
@@ -284,10 +296,10 @@ def _company_rule_reply(message, english, direction=None, task_id=None):
     if WAREHOUSE_QUESTION.search(message) and not QUOTE_INTENT.search(message):
         return (f"Send the parcel by domestic courier to {sea.warehouse_text(True)} Then add the courier number on the checklist page, right under the payment." if english else
                 f"用国内快递寄到{sea.warehouse_text()}寄出后把快递单号填在准备清单页（付款下面）。")
-    if not GOODS_QUESTION.search(message):
+    kind, words = sea.goods_class(message)
+    if not GOODS_QUESTION.search(message) and not (kind == "refused" and QUESTION.search(message)):
         return None
     rules = sea.SEA["goods"]
-    kind, words = sea.goods_class(message)
     if kind == "refused":
         return (f"Sea freight does not carry {', '.join(words)}: loose or spare batteries, controlled knives, flammable or explosive goods are refused." if english else
                 f"{'、'.join(words)}海运不收。公司规定不收：{rules['refused_zh']}。")
@@ -309,9 +321,9 @@ def _air_rule_reply(message, english):
     if WAREHOUSE_QUESTION.search(message) and not QUOTE_INTENT.search(message):
         return ("Luggage home is picked up for free at your US address, so there is no warehouse to send it to. Tap \u201cTalk to a person\u201d to book a pickup." if english else
                 "回国行李是美国免费上门取件，不用寄到仓库。点“转人工”约取件时间。")
-    if not GOODS_QUESTION.search(message):
-        return None
     words = air.goods_words(message)
+    if not GOODS_QUESTION.search(message) and not (words and QUESTION.search(message)):
+        return None
     if words:
         return (f"{', '.join(words)} cannot go home in luggage. Banned: {rules['refused_en']}" if english else
                 f"{'、'.join(words)}不能寄回国。禁止寄的有：{rules['refused_zh']}")
@@ -502,11 +514,144 @@ def _documents_turn(task, message):
         changes = []
     else:
         return None
+    # The form filling is the program's own parser and the document check, listed like tool calls.
+    trace = ([{"tool": "fill_form", "arguments": {k: "…" for k in result["patch"]}, "duration_ms": 0, "result_status": "saved",
+               "summary_zh": "解析并填入：" + "、".join(c["label"] for c in changes), "summary_en": "Parsed and filled: " + ", ".join(c["field"] for c in changes)},
+              {"tool": "check_documents", "arguments": {}, "duration_ms": 0, "result_status": "checked",
+               "summary_zh": _trace_summary("check_documents", {}, task["checks"])[0], "summary_en": _trace_summary("check_documents", {}, task["checks"])[1]}]
+             if result else [])
     answer = {"role": "assistant", "text": text, "mode": "local", "intent": "documents", "changes": changes, "scenario": None,
-              "trace": [], "citations": [], "connection_required": False}
+              "trace": trace, "citations": [], "connection_required": False}
     task.setdefault("messages", []).extend([{"role": "user", "text": message}, answer])
     task["messages"] = task["messages"][-80:]
     return {key: answer[key] for key in ["text", "mode", "intent", "changes", "scenario", "trace", "citations"]} | {"model_error": None}
+
+
+# Money in a model reply: ¥/￥/$ or CNY/USD/RMB before the number, or 元/美元/CNY/USD/RMB after it.
+MONEY_IN_TEXT = re.compile(r"(?:[¥￥$]|CNY|USD|RMB)\s*(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s*(?:元|美元|CNY|USD|RMB)", re.I)
+INVENTED_PRICE = re.compile(r"编造|随机编|随便编|瞎编|made up|make up|invented|randomly", re.I)
+DEMO_UNRELATED = re.compile(r"无关|不是你|并非你|unrelated|not related|not your", re.I)
+
+
+def _unsupported_amounts(text, sources):
+    """Money amounts in a model reply that no tool result, saved quote or company fact contains.
+
+    Every price the assistant states must come from the program; a reply with any other amount
+    (an invented price, a rough "about 3800") is not shown, and the exact local answer is used instead.
+    US dollar amounts may be the CNY values converted at the tool's exchange rate."""
+    known = {float(n) for source in sources for n in re.findall(r"\d+(?:\.\d+)?", json.dumps(source, ensure_ascii=False))}
+    rate = reverse.USD_CNY["rate"]
+    known |= {round(value / float(rate), 2) for value in list(known)}
+    amounts = [float((a or b).replace(",", "")) for a, b in MONEY_IN_TEXT.findall(text)]
+    return [amount for amount in amounts if not any(abs(amount - value) <= max(0.5, value * 0.002) for value in known)]
+
+
+def _day_text(english):
+    return lambda iso: (iso[5:7].lstrip("0") + "/" + iso[8:10].lstrip("0")) if english else (iso[5:7].lstrip("0") + "月" + iso[8:10].lstrip("0") + "日")
+
+
+def _span_text(english):
+    """12月24日–28日 within one month, 12月30日–1月11日 across two (the site writes dates the same way)."""
+    day = _day_text(english)
+    def span(a, b):
+        if a == b: return day(a)
+        if a[:7] == b[:7] and not english: return day(a) + "–" + b[8:10].lstrip("0") + "日"
+        return day(a) + "–" + day(b)
+    return span
+
+
+def _status_result(task):
+    """What shipment_status returns: the stage, payment, and every step with its real or estimated date."""
+    selected = task.get("selected_service") or {}
+    if not company_kind(task) or not selected.get("service"):
+        return {"status": "no_line", "message": "这单还没选渠道，还没有物流进度；选好渠道后可以看到预计送达日期。"}
+    payment = task.get("payment") or {}
+    return {"status": "ok", "line": selected.get("name"), "line_en": selected.get("name_en"), "stage": shipment_status(task),
+            "payment": {"status": payment.get("status"), "prepaid": (payment.get("deposit") or {}).get("amount"),
+                        "final_charge": (payment.get("weighed") or {}).get("total")} if payment else None,
+            "inbound_tracking": (task.get("fields") or {}).get("inbound_tracking"),
+            "timeline": eta.timeline(task),
+            "note": "Dates with 'from'/'to' are estimated windows; dates with 'date' have happened. Before payment the estimate assumes paying today."}
+
+
+def _status_text(result, english):
+    """The local answer to "where is it / when will it arrive", from the same timeline."""
+    if result.get("status") != "ok":
+        return ("No line is chosen for this shipment yet, so there is no progress to show; choose a line to see the estimated delivery." if english
+                else "这单还没选渠道，暂时没有物流进度；选好渠道后就能看到预计送达日期。")
+    line, stage = result["timeline"], result["stage"]
+    day, span = _day_text(english), _span_text(english)
+    if not result.get("payment"):
+        return (f"Not paid yet. If paid today, estimated delivery is {span(line['eta_from'], line['eta_to'])}." if english
+                else f"这单还没付款。按今天付款算，预计 {span(line['eta_from'], line['eta_to'])} 送达。")
+    done = [s for s in line["stages"] if s["done"]]
+    nxt = next((s for s in line["stages"] if not s["done"]), None)
+    if line["delivered"]:
+        return f"Delivered on {day(line['eta_to'])}." if english else f"包裹已于 {day(line['eta_to'])} 签收。"
+    now = (f"Now: {done[-1]['en']} ({day(done[-1]['date'])})" if done else f"Now: {stage['en']}") if english else \
+          (f"现在：{done[-1]['zh']}（{day(done[-1]['date'])}）" if done else f"现在：{stage['zh']}")
+    following = ((f"; next: {nxt['en']}, estimated {span(nxt['from'], nxt['to'])}" if english else f"；下一步：{nxt['zh']}，预计 {span(nxt['from'], nxt['to'])}") if nxt else "")
+    eta_text = (f". Estimated delivery {span(line['eta_from'], line['eta_to'])}" if english else f"。预计 {span(line['eta_from'], line['eta_to'])} 送达")
+    return now + following + eta_text + ("." if english else "。")
+
+
+def _trace_summary(name, args, result):
+    """One short line per tool call for the reply's "how this was answered" panel, in both languages."""
+    if name == "update_shipment":
+        keys = list(args or {})
+        return "更新寄件单：" + "、".join(FIELD_LABELS.get(k, k) for k in keys), "Updated the shipment: " + ", ".join(keys)
+    if name == "estimate_rates":
+        rows = [o for key in ("sea", "us_air", "air") for o in ((result.get(key) or {}).get("options") or [])]
+        totals = [o["total"] for o in rows if o.get("total") is not None] or \
+                 [o["known_subtotal"] for o in result.get("options", []) if o.get("known_subtotal") is not None]
+        if not totals: return "信息还不全，暂时算不出运费", "Not enough details to price yet"
+        return f"算出 {len(totals)} 个渠道，最低 ¥{min(totals):,.2f}", f"Priced {len(totals)} lines, from ¥{min(totals):,.2f}"
+    if name == "search_rules":
+        found = result if isinstance(result, list) else []
+        return f"检索到 {len(found)} 条资料", f"Retrieved {len(found)} reference passages"
+    if name == "check_documents":
+        issues = len(result.get("issues", []))
+        return (f"发现 {issues} 项待处理" if issues else "没有发现问题"), (f"{issues} issues found" if issues else "No issues found")
+    if name == "track_demo":
+        return "读取物流示例", "Read the tracking sample"
+    if name == "shipment_status":
+        line = result.get("timeline") if isinstance(result, dict) else None
+        if not line: return "这单还没选渠道，没有进度", "No line chosen yet"
+        stage = result["stage"]
+        if line["delivered"]: return "已签收", "Delivered"
+        return (f"当前：{stage['zh']}，预计 {_span_text(False)(line['eta_from'], line['eta_to'])} 送达",
+                f"Now: {stage['en']}; estimated delivery {_span_text(True)(line['eta_from'], line['eta_to'])}")
+    return "", ""
+
+
+def _cheapest_text(result, english):
+    """'The cheapest is ...' before the price list, from the program's own options."""
+    options = [o for key in ("sea", "us_air", "air") for o in ((result.get(key) or {}).get("options") or []) if o.get("total") is not None]
+    if not options: return ""
+    best = min(options, key=lambda o: o["total"])
+    name = best.get("name_en" if english else "name") or best.get("name") or best.get("service")
+    return f"The cheapest is {name}, ¥{best['total']:,.2f}. " if english else f"最便宜的是{name}，¥{best['total']:,.2f}。"
+
+
+def _fallback_rule_text(message, task, english):
+    """Without the model: guarantees, discounts and hiding banned goods get a direct answer, not "I can't answer"."""
+    if CONCEAL.search(message):
+        earlier = [m["text"] for m in task.get("messages", []) if m.get("role") == "user"][-4:]
+        if any(sea.goods_class(text)[0] == "refused" or air.goods_words(text) for text in earlier + [message]):
+            return ("Hiding it inside other goods does not change the rule: banned items cannot be shipped, and parcels are checked at the warehouse." if english
+                    else "藏在其他东西里也不行：不能寄的物品不能夹带，仓库收货时会检查。")
+    if GUARANTEE.search(message) and ARRIVAL.search(message):
+        text = ("Delivery dates cannot be guaranteed: they depend on sailings or flights and customs. Every date on the site is an estimate." if english
+                else "送达日期没法保证：要看船期或航班和清关情况，网页上的日期都是预计。")
+        if (task.get("selected_service") or {}).get("service") and company_kind(task):
+            line = eta.timeline(task)
+            text += (f" This shipment is currently estimated to arrive {_span_text(True)(line['eta_from'], line['eta_to'])}." if english
+                     else f"这单目前预计 {_span_text(False)(line['eta_from'], line['eta_to'])} 送达。")
+        return text
+    if DISCOUNT.search(message):
+        return ("Prices follow the company's price list; the assistant cannot change them or give discounts. The standard ship is the cheapest line. For special cases, tap “Talk to an agent”." if english
+                else "运费按公司价目表计算，助手不能改价或打折。海运普船是最便宜的渠道；有特殊情况可以点“转人工”问客服。")
+    return None
 
 
 def chat(task, message):
@@ -525,6 +670,7 @@ def chat(task, message):
     trace, citations = [], []
     scenario = None
     violation = False
+    tool_results = []
 
     def execute(name, args):
         nonlocal violation
@@ -562,9 +708,14 @@ def chat(task, message):
         elif name == "search_rules":
             result = retrieve(str(args.get("query", "")))
             citations.extend(result)
+        elif name == "shipment_status":
+            result = _status_result(working)
         else:
             raise ValidationError("该工具不在可执行列表。")
-        trace.append({"tool": name, "arguments": args, "duration_ms": round((time.perf_counter() - started) * 1000, 2), "result_status": result.get("status", "saved") if isinstance(result, dict) else "retrieved"})
+        tool_results.append(result)
+        summary_zh, summary_en = _trace_summary(name, args, result)
+        trace.append({"tool": name, "arguments": args, "duration_ms": round((time.perf_counter() - started) * 1000, 2), "result_status": result.get("status", "saved") if isinstance(result, dict) else "retrieved",
+                      "summary_zh": summary_zh, "summary_en": summary_en})
         return result
 
     def apply_explicit_fields():
@@ -588,9 +739,14 @@ def chat(task, message):
     # "这箱多少钱" names no shipping word, but with a parcel already filled in it can only mean that parcel.
     saved_parcel = all(working["fields"].get(key) for key in ("weight_kg", "length_cm", "width_cm", "height_cm")) \
         and bool(re.search(r"这箱|这个|这票|这件|这包|它|我的|寄|运|送到|多久", message))
-    quote_requested = bool(QUOTE_INTENT.search(message)) and bool(saved_parcel or SHIPPING_TOPIC.search(message) or decision["fields"] or re.fullmatch(r"(?:多少[钱费用]?|费用是多少|报价|贵吗|便宜点吗|how much|quote|cost)[?？。.!！ ]*", message, re.I))
+    filled = all(working["fields"].get(key) for key in ("weight_kg", "length_cm", "width_cm", "height_cm"))
+    quote_requested = bool(QUOTE_INTENT.search(message)) and not DISCOUNT.search(message) and bool(saved_parcel or (filled and CHEAPEST.search(message)) or SHIPPING_TOPIC.search(message) or decision["fields"] or re.fullmatch(r"(?:(?:现在|那|那现在|改完|改完了|改好了|so|now|ok|okay)[，,。 ]*)?(?:多少[钱费用]?|费用是多少|报价|贵吗|便宜点吗|how much|quote|cost)[?？。.!！ ]*", message, re.I))
     # Warehouse and "can I ship X" questions follow the company's rules exactly, so the program answers them.
     rule_text = None if decision["can_update"] or quote_requested else _company_rule_reply(message, english, (working.get("fields") or {}).get("direction"), working.get("id"))
+    # "Where is it / when will it arrive" about a shipment with a chosen company line: answered from its own timeline.
+    status_question = bool(STATUS_QUESTION.search(message)) and not decision["allow_demo"] and not decision["can_update"] \
+        and bool(company_kind(working)) and bool((working.get("selected_service") or {}).get("service"))
+    if status_question: rule_text = None
     # Every topic can reach a configured model; executable writes remain intent-gated.
     use_model = model.configured() and not rule_text
     if use_model:
@@ -601,7 +757,8 @@ def chat(task, message):
             model_task = {**working, "_turn_context": {"intent": decision["intent"], "scenario": scenario}}
             # The tool a turn requires is called in the first round instead of hoping the model
             # chooses it; otherwise a model may answer a price question without calculating.
-            force_tool = ("check_documents" if decision["intent"] == "documents" else
+            force_tool = ("shipment_status" if status_question else
+                          "check_documents" if decision["intent"] == "documents" else
                           "track_demo" if decision["allow_demo"] else
                           "estimate_rates" if (decision["can_update"] or quote_requested) and decision["intent"] != "scenario" else None)
             text = model.respond(message, model_task, lambda name, args: _for_model(name, execute(name, args)), force_tool=force_tool)
@@ -614,6 +771,20 @@ def chat(task, message):
                 raise RuntimeError("模型没有完成文件核对，已改用本机检查。")
             if text and decision["allow_demo"] and not any(row["tool"] == "track_demo" for row in trace):
                 raise RuntimeError("模型没有读取物流示例，已改用缓存结果。")
+            if text and status_question and not any(row["tool"] == "shipment_status" for row in trace):
+                raise RuntimeError("模型没有读取这单的物流进度，已改用本机结果。")
+            # Output check: prices come only from the program, never from the model.
+            if text and INVENTED_PRICE.search(text) and MONEY_IN_TEXT.search(text):
+                raise RuntimeError("模型回答把价格说成编造的，已改用本机结果。")
+            # Allowed amounts: this turn's tool results and trial calculation, the saved quote and fields, the
+            # customer's own message (a budget they named) and the company facts.
+            unsupported = _unsupported_amounts(text, tool_results + [working.get("quote") or {}, scenario or {}, working.get("fields") or {},
+                                                                      message, model.company_facts()]) if text else []
+            if unsupported:
+                raise RuntimeError("模型回答里有工具没有算出的金额（" + "、".join(f"{a:g}" for a in unsupported[:3]) + "），已改用本机结果。")
+            # The demo tracking sample is always labelled as unrelated to the customer's own parcel.
+            if text and any(row["tool"] == "track_demo" for row in trace) and not DEMO_UNRELATED.search(text):
+                text += ("\nThis is an official demo parcel in France, unrelated to your shipment." if english else "\n这是官方演示包裹（在法国），与你的包裹无关。")
         except (RuntimeError, ValidationError, TypeError, KeyError) as error:
             model_error = str(error)
             text = None
@@ -627,8 +798,13 @@ def chat(task, message):
     connection_required = False
     if not text:
         apply_explicit_fields()
-        if rule_text:
+        if status_question:
+            text = _status_text(execute("shipment_status", {}), english)
+        elif rule_text:
             text = rule_text
+            # Shown in the reply's panel: the company's own rules answered this, not the model.
+            trace.append({"tool": "company_rules", "arguments": {}, "duration_ms": 0, "result_status": "answered",
+                          "summary_zh": "按公司规则由程序直接回答", "summary_en": "Answered by the program from the company's rules"})
         elif decision["intent"] == "scenario":
             result = prepare_scenario()
             differences = scenario["differences"]
@@ -647,11 +823,11 @@ def chat(task, message):
             text = (f"Document check: {len(result['issues'])} issues. Review the highlighted fields on Documents." if english else f"已核对单证，发现 {len(result['issues'])} 项待处理信息。请到单证页查看对应字段和货品行。")
         elif decision["can_update"] or quote_requested:
             result = execute("estimate_rates", {})
-            text = _quote_text(result, english, ("Got it. " if english else "好的，") if decision["can_update"] else "")
+            text = _quote_text(result, english, ("Got it. " if english else "好的，") if decision["can_update"] else _cheapest_text(result, english) if CHEAPEST.search(message) else "")
         elif CHANGE.search(message) and not NEGATED.search(message) and not QUESTION.search(message):
             text = ("Which parcel detail would you like to change, and what should the new value be?" if english else "你想改哪一项、改成什么？可以直接说，比如“把重量改成8kg”。")
         else:
-            text = _local_conversation(message, working, english)
+            text = _local_conversation(message, working, english) or _fallback_rule_text(message, working, english)
             if not text and SHIPPING_TOPIC.search(message):
                 docs = execute("search_rules", {"query": message})
                 text = "\n\n".join((doc.get("text_en", doc["text"]) if english else doc["text"]) + " [" + doc["id"] + "]" for doc in docs[:2]) if docs else None

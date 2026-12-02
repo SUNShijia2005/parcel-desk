@@ -488,6 +488,25 @@ function renderAssistantShipment() {
   $('assistant-shipment-values').innerHTML = values.map(([label, value]) =>
     '<dt>' + label + '</dt><dd>' + esc(value || '—') + '</dd>').join('');
 }
+// Under each AI reply: which tools the agent called this turn, with what, and what came back.
+const TOOL_NAMES = {update_shipment:['修改寄件单', 'Update shipment'], estimate_rates:['计算运费', 'Estimate rates'], search_rules:['检索资料', 'Search rules'],
+  check_documents:['核对单证', 'Check documents'], track_demo:['查询物流', 'Track parcel'], company_rules:['公司规则', 'Company rules'], fill_form:['填写表格', 'Fill the form'], shipment_status:['查寄件进度', 'Shipment status']};
+function argText(args) {
+  return Object.entries(args || {}).map(([key, value]) => key + '=' + (typeof value === 'string' ? '"' + value + '"' : value)).join(', ');
+}
+function traceHtml(m) {
+  const steps = m.trace || [];
+  const who = m.mode === 'model' ? tr('AI 模型', 'AI model') : tr('本机流程', 'Local workflow');
+  // A model answer with no tool call is shown too, so it is clear nothing was looked up or calculated.
+  if (!steps.length) return m.mode === 'model' ? '<p class="agent-trace solo"><span class="trace-who">' + esc(who) + '</span>' +
+    tr('直接回答，未调用工具', 'Answered directly, no tool called') + '</p>' : '';
+  const chain = steps.map(step => tr(...(TOOL_NAMES[step.tool] || [step.tool, step.tool]))).join(' → ');
+  return '<details class="agent-trace"><summary><span class="trace-who">' + esc(who) + '</span>' + esc(chain) + '</summary><ol>' +
+    steps.map(step => '<li><code>' + esc(step.tool) + '(' + esc(argText(step.arguments)) + ')</code>' +
+      (step.summary_zh ? '<span>' + esc(tr(step.summary_zh, step.summary_en)) + '</span>' : '') +
+      (step.duration_ms ? '<small>' + Math.round(step.duration_ms) + ' ms</small>' : '') + '</li>').join('') +
+    '</ol>' + (m.model_error ? '<p class="trace-note">' + tr('模型这轮没有完成，已改用本机流程。', 'The model did not finish this turn; the local workflow answered.') + '</p>' : '') + '</details>';
+}
 function refs(rows) {
   return rows?.length ? '<details class="references"><summary>' + tr('查看依据（' + rows.length + '）', 'Sources (' + rows.length + ')') + '</summary><div class="source-chips">' + rows.map(d => '<a target="_blank" rel="noopener noreferrer" href="' + esc(d.source_url) + '">' + esc(d.title || d.id) + (d.page ? ' · p.' + esc(d.page) : '') + ' ↗</a>').join('') + '</div></details>' : '';
 }
@@ -524,7 +543,7 @@ function renderMessages() {
     const connection = m.role === 'assistant' && m.model_error && !handoffOpen()
       ? '<div class="message-connection" title="' + esc(m.model_error) + '"><span>' + tr('AI 助手这次没答好，上面是系统的简要结果。可以换个说法再问，或者', 'The AI assistant could not answer fully; above is the basic result. Try asking another way, or') + ' </span><button class="text-button" type="button" data-human>' + tr('转人工', 'talk to a person') + '</button></div>'
       : m.role === 'assistant' && m.connection_required && SETTINGS_MODE ? '<div class="message-connection"><button class="text-button" type="button" data-model-settings>' + tr('启用 AI 对话', 'Turn on AI chat') + '</button></div>' : '';
-    return '<div class="message ' + (m.role === 'user' ? 'user' : '') + '"><div class="message-body"><div class="message-text">' + (m.role === 'user' ? esc(m.text) : replyHtml(m.text)) + '</div>' + connection + changes + scenario + refs(m.citations) + '</div></div>';
+    return '<div class="message ' + (m.role === 'user' ? 'user' : '') + '"><div class="message-body"><div class="message-text">' + (m.role === 'user' ? esc(m.text) : replyHtml(m.text)) + '</div>' + connection + changes + scenario + (m.role === 'assistant' ? traceHtml(m) : '') + refs(m.citations) + '</div></div>';
   }).join('') : '<div class="message"><div class="message-body"><div class="message-text">' + (currentView === 'documents'
     ? (companyMode() === 'air'
       ? tr('把美国取件地址、国内收件人，或者货品的数量和每件价值（人民币）直接发给我，我帮你填进表格。', 'Send me the US pickup address, the recipient in China, or your items with quantities and values in RMB, and I will fill in the form.')

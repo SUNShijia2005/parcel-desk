@@ -20,7 +20,7 @@ SENSITIVE = re.compile(r"食|零食|吃|茶|糖|饼干|坚果|辣条|火锅|调�
                        r"food|snack|tea|candy|cosmetic|skincare|cream|lotion|lipstick|perfume|liquid|powder|medicine|supplement|vitamin|wine|liquor|knife", re.I)
 # 内置电池/内电 (built-in batteries) are carried; loose, spare or pure batteries are not.
 REFUSED = re.compile(r"纯电|配套电池|(?<!内置)(?<!内)(?<!自带)电池|充电宝|移动电源|管制刀具|易燃|易爆|打火机|烟花|火药|"
-                     r"power\s*bank|spare batter|loose batter|lighter|firework|explosive|flammable", re.I)
+                     r"power\s*bank|spare batter|loose batter|(?<!built-in )(?<!built in )(?<!internal )\bbatter(?:y|ies)\b|lighter|firework|explosive|flammable", re.I)
 
 
 def _zone_from_digit(digit):

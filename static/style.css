@@ -1366,3 +1366,17 @@ a.flow-where:hover { background: var(--blush); color: var(--rose-strong); }
 .ship-track li.done span { color: var(--rose-strong); }
 .ship-action { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 .ship-note { margin-top: 8px; color: var(--muted); font-size: 13px; }
+
+/* Under each AI reply: the agent's tool calls this turn */
+.agent-trace { margin-top: 8px; border-top: 1px dashed #e6d6d9; padding-top: 6px; font-size: 12.5px; color: var(--muted); }
+.agent-trace summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.agent-trace summary::-webkit-details-marker { display: none; }
+.agent-trace summary::before { content: "▸"; color: var(--rose); }
+.agent-trace[open] summary::before { content: "▾"; }
+.trace-who { padding: 1px 7px; border-radius: 999px; background: #f2e6e7; color: var(--rose-strong); font-size: 11.5px; font-weight: 650; }
+.agent-trace ol { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 6px; }
+.agent-trace li { display: grid; gap: 1px; }
+.agent-trace code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: var(--landing-ink); word-break: break-all; }
+.agent-trace li small { color: #a3969a; }
+.trace-note { margin-top: 6px; color: #8a5a1f; }
+.agent-trace.solo { display: flex; align-items: center; gap: 6px; }
