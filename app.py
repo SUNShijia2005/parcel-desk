@@ -22,6 +22,8 @@ from parcel.regions import public_data as region_data,resolve_destination
 from parcel import handoff
 from parcel import payment
 from parcel.sea import SEA
+from parcel import sea as sea_lines,us_air as us_air_lines,air as home_lines
+from parcel import eta
 from parcel.us_air import US_AIR
 from parcel.air import AIR
 from parcel.knowledge import retrieve,DOCS
@@ -46,7 +48,8 @@ def payment_row(task):
     f=task.get("fields") or {}
     route=" → ".join(str(x) for x in [f.get("origin_province"),f.get("destination_city") or f.get("destination_state")] if x)
     return {"id":task["id"],"route":route,"goods":f.get("goods"),"inbound_tracking":f.get("inbound_tracking"),
-            "declared":{k:f.get(k) for k in ["weight_kg","length_cm","width_cm","height_cm"]},"payment":task.get("payment"),"updated_at":task.get("updated_at")}
+            "declared":{k:f.get(k) for k in ["weight_kg","length_cm","width_cm","height_cm"]},"payment":task.get("payment"),"updated_at":task.get("updated_at"),
+            "kind":company_kind(task),"timeline":eta.timeline(task),"next_stage":eta.next_staff_stage(task)}
 
 
 def public_task(task):
@@ -54,8 +57,16 @@ def public_task(task):
     result.setdefault("selected_service",None)
     result.setdefault("is_demo",False)
     result["progress"]=task_progress(task)
+    # Delivery windows count from today, so a saved quote gets fresh ones every time it is shown.
+    if task.get("quote"):
+        result["quote"]=json.loads(json.dumps(task["quote"]))
+        for key,kind,by_air in [("sea","sea",False),("us_air","sea",True),("air","air",False)]:
+            if result["quote"].get(key): eta.add_windows(result["quote"][key],kind,by_air)
     result["status"]=shipment_status(task)
-    if company_kind(task): result["company_steps"]=company_steps(task)
+    if company_kind(task):
+        result["company_steps"]=company_steps(task)
+        # The journey with its real and estimated dates, once there is a chosen line to plan it from.
+        if (task.get("selected_service") or {}).get("service"): result["timeline"]=eta.timeline(task)
     # Item lines made from the contents: the starting item list, and the "use shipment contents" button.
     result["suggested_items"]=suggested_items((task.get("fields") or {}).get("goods"))
     return result
@@ -203,6 +214,17 @@ class Handler(BaseHTTPRequestHandler):
                 result.pop("volumetric_exact")
                 result["company"]=company_weights(body.get("weight_kg"),body.get("length_cm"),body.get("width_cm"),body.get("height_cm"))
                 return self.send(result)
+            if path=="/api/estimate":
+                # Home-page calculator: prices every line for a weight and box size without creating a shipment.
+                size={k:body.get(k) for k in ["weight_kg","length_cm","width_cm","height_cm"]}
+                if any(isinstance(v,bool) or not isinstance(v,(int,float)) or not 0<v<=1000 for v in size.values()):
+                    raise ValidationError("请填写重量和长宽高，都要大于 0。")
+                if body.get("direction")=="us_cn": return self.send({"home":eta.add_windows(home_lines.quote(size),"air")})
+                # A ZIP in the chosen region and a typical item of the chosen class stand in for a real address and item list.
+                zip_code={"east":"10001","central":"60601","west":"98101"}.get(body.get("zone"),"10001")
+                goods="零食" if body.get("goods_kind")=="sensitive" else "衣服"
+                fields={**size,"destination_zip":zip_code,"goods":goods}
+                return self.send({"sea":eta.add_windows(sea_lines.quote(fields),"sea"),"air":eta.add_windows(us_air_lines.quote(fields),"sea",by_air=True)})
             if path=="/api/parse-address":
                 kind=body.get("kind")
                 if kind not in {"cn","us"}: raise ValidationError("地址类型应为 cn 或 us。")
@@ -216,6 +238,13 @@ class Handler(BaseHTTPRequestHandler):
                     task=STORE.get(body.get("id",""))
                     payment.weigh(task,body.get("weight_kg"),body.get("length_cm"),body.get("width_cm"),body.get("height_cm"))
                     STORE.save(task)  # version unchanged: the customer's form edits never conflict with the warehouse
+                    return self.send({"shipment":payment_row(task)})
+            if path=="/api/agent/ship":
+                # Staff record each step of the journey after the payment is settled: shipped, arrived, (cleared), out for delivery, delivered.
+                with LOCK:
+                    task=STORE.get(body.get("id",""))
+                    eta.advance(task,body.get("stage"))
+                    STORE.save(task)
                     return self.send({"shipment":payment_row(task)})
             if path in {"/api/agent/reply","/api/agent/close"}:
                 text=body.get("text"); agent=body.get("agent") or "客服"

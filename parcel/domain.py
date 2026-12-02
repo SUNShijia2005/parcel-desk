@@ -10,6 +10,7 @@ from . import reverse
 from . import sea
 from . import air
 from . import us_air
+from . import eta
 from .transit import transit
 from .goods_en import suggested_items, customs_name
 
@@ -163,9 +164,9 @@ def quote(fields):
     f = clean_fields(fields)
     kind, offer = ("air", air.quote(f)) if f.get("direction") == "us_cn" else ("sea", sea.quote(f))
     if offer["status"] != "needs_input" or result.get("status") == "estimated":
-        result = {**result, kind: offer}
+        result = {**result, kind: eta.add_windows(offer, kind)}
         # China → US: the company also flies (air express and an air dedicated line), next to its sea lines.
-        if kind == "sea": result["us_air"] = us_air.quote(f)
+        if kind == "sea": result["us_air"] = eta.add_windows(us_air.quote(f), "sea", by_air=True)
         if "exchange" not in result:
             result["exchange"] = {"usd_cny": float(reverse.USD_CNY["rate"]), "date": reverse.USD_CNY["date"], "source": reverse.USD_CNY["source"]}
     return result
@@ -550,7 +551,7 @@ def _select_company(task, code, kind, offer_key=None):
     task["selected_service"] = {"service": code, "kind": kind, "name": option["zh"], "name_en": option["en"],
         "known_subtotal": option["total"], "currency": "CNY", "approx_usd": round(option["total"] / rate, 2) if rate else None,
         "per_kg": option.get("per_kg"), "per_jin": option.get("per_jin"), "charged_kg": option.get("charged_kg") or offer.get("charged_kg") or offer.get("billable_kg"),
-        "by_air": offer_key == "us_air",
+        "by_air": offer_key == "us_air", "transit_days": option.get("transit_days"),
         "transit_zh": option["transit_zh"], "transit_en": option["transit_en"],
         "duties_included": bool(option.get("duties_included", offer.get("duties_included")))}
     return task["selected_service"]
@@ -600,28 +601,30 @@ def company_steps(task):
 
 def air_steps(task):
     channel = (task.get("selected_service") or {}).get("service")
-    customs = ({"zh": "入境中国、把护照原件寄给海关", "en": "Enter China and mail your passport to customs",
-                "detail_zh": "落地时在机场拿行李申报单，申报价值 5000 元以内免税。行李到海关第 4 个工作日起收仓储费 0.5 元/kg/天，由海关出账单。",
+    customs = ({"zh": "入境中国并向海关寄送护照原件", "en": "Enter China and mail your passport to customs",
+                "detail_zh": "入境时在机场领取行李申报单，申报价值 5000 元以内免税。行李到达海关第 4 个工作日起按 0.5 元/kg/天收取仓储费，由海关出具账单。",
                 "detail_en": "Pick up a baggage declaration at the airport; up to CNY 5,000 is duty-free. Storage of CNY 0.5/kg/day starts on the 4th working day, billed by customs."}
                if channel == "AIR-1" else
-               {"zh": "包清关包税，什么都不用管", "en": "Customs and duties are handled for you",
-                "detail_zh": "只能寄个人旧行李；全新物品不包税。", "detail_en": "Used personal belongings only; brand-new items are not covered."})
+               {"zh": "包清关包税", "en": "Customs and duties included",
+                "detail_zh": "仅限个人旧行李，全新物品不在包税范围内。", "detail_en": "Used personal belongings only; brand-new items are not covered."})
     return [
         {"id": "pay", "zh": "预付运费", "en": "Prepay the estimate",
-         "detail_zh": "按网页估算先付，微信或支付宝都行。", "detail_en": "Pay the estimate first, by WeChat Pay or Alipay.",
+         "detail_zh": "按估算运费预付，支持微信支付和支付宝。", "detail_en": "Prepay the estimated cost by WeChat Pay or Alipay.",
          "done": bool((task.get("payment") or {}).get("deposit"))},
         {"id": "pickup", "zh": "转人工约上门取件", "en": "Book a free pickup with an agent",
-         "detail_zh": "美国免费上门取件，客服会跟你约时间。", "detail_en": "Pickup in the US is free; an agent arranges the time.", "done": False},
-        {"id": "pack", "zh": "用纸箱打包", "en": "Pack in cartons",
-         "detail_zh": "最长边小于 118 cm、第二长边小于 74 cm，单箱实重不超过 25 kg、体积重不超过 30 kg，超了每项加 280 元。",
+         "detail_zh": "美国境内免费上门取件，具体时间由客服与你确认。", "detail_en": "Pickup in the US is free; an agent arranges the time.",
+         "done": bool((task.get("payment") or {}).get("weighed"))},
+        {"id": "pack", "zh": "使用纸箱包装", "en": "Pack in cartons",
+         "detail_zh": "单箱最长边小于 118 cm、次长边小于 74 cm，实重不超过 25 kg、体积重不超过 30 kg；每超出一项加收 280 元。",
          "detail_en": "Longest side under 118 cm, second under 74 cm, at most 25 kg actual and 30 kg volume weight per box; each limit exceeded adds CNY 280.", "done": False},
         {"id": "weigh", "zh": "取件称重，多退少补", "en": "Weighed at pickup; the difference is settled",
-         "detail_zh": "按取件时称出的重量和尺寸算实际运费，比预付多就补差价，少了就退回。", "detail_en": "The final charge uses the weight and size measured at pickup: pay the difference, or get the extra back.",
+         "detail_zh": "按取件时实测的重量和尺寸计算实际运费，与预付金额多退少补。", "detail_en": "The final charge uses the weight and size measured at pickup: pay the difference, or get the extra back.",
          "done": (task.get("payment") or {}).get("status") == "settled"},
-        {"id": "customs", **customs, "done": False},
-        {"id": "home", "zh": "清关后包邮到家", "en": "Delivered to your door in China",
-         "detail_zh": "空运 1–3 天到海关，清关大约 10 天，之后国内快递送到家；单号可以在“追踪”页查。",
-         "detail_en": "1–3 days by air, about 10 days for customs, then a domestic courier delivers it; track the number on the Track page.", "done": False},
+        {"id": "customs", **customs, "done": "cleared" in eta.happened(task)},
+        {"id": "home", "zh": "清关后配送到家", "en": "Delivered to your door in China",
+         "detail_zh": "空运 1–3 天抵达海关，清关约 10 天，之后由国内快递配送到家，可在“追踪”页查询物流。",
+         "detail_en": "1–3 days by air, about 10 days for customs, then a domestic courier delivers it; track the number on the Track page.",
+         "done": "delivered" in eta.happened(task)},
     ]
 
 
@@ -633,19 +636,20 @@ def sea_steps(task):
     paid = task.get("payment") or {}
     return [
         {"id": "pay", "zh": "预付运费", "en": "Prepay the estimate",
-         "detail_zh": "在准备清单页按估算先付，微信或支付宝都行。", "detail_en": "Pay the estimate on the checklist page, by WeChat Pay or Alipay.", "done": bool(paid.get("deposit"))},
+         "detail_zh": "按估算运费预付，支持微信支付和支付宝。", "detail_en": "Prepay the estimated cost by WeChat Pay or Alipay.", "done": bool(paid.get("deposit"))},
         {"id": "warehouse", "zh": "用国内快递寄到仓库", "en": "Send the parcel to the warehouse by domestic courier",
          "detail_zh": sea.warehouse_text(), "detail_en": sea.warehouse_text(english=True), "done": bool(inbound)},
-        {"id": "inbound", "zh": "寄出后填上快递单号", "en": "Add the courier number once sent",
-         "detail_zh": ("已填：" + "、".join(inbound)) if inbound else "寄出后在本页填上，仓库靠这个单号认出你的包裹。",
+        {"id": "inbound", "zh": "填写国内快递单号", "en": "Add the courier number once sent",
+         "detail_zh": ("已填：" + "、".join(inbound)) if inbound else "寄出后在本页填写，仓库将据此识别你的包裹。",
          "detail_en": ("Added: " + ", ".join(inbound)) if inbound else "Once sent, add it on this page; the warehouse uses it to recognise your parcel.",
          "done": bool(inbound)},
         {"id": "weigh", "zh": "仓库称重，多退少补", "en": "The warehouse weighs it; the difference is settled",
-         "detail_zh": "按仓库量出的重量和尺寸算实际运费，比预付多就补差价，少了就退回。", "detail_en": "The final charge uses the warehouse's measured weight and size: pay the difference, or get the extra back.",
+         "detail_zh": "按仓库实测的重量和尺寸计算实际运费，与预付金额多退少补。", "detail_en": "The final charge uses the warehouse's measured weight and size: pay the difference, or get the extra back.",
          "done": paid.get("status") == "settled"},
-        {"id": "ship", **({"zh": "空运发出，拿尾程单号查物流", "en": "It flies; track it with the US tracking number"} if by_air else
-                          {"zh": "上船发出，拿尾程单号查物流", "en": "It ships; track it with the US tracking number"}),
-         "detail_zh": "到美国后会给你尾程快递单号，可以在“追踪”页查。", "detail_en": "Once in the US you get a last-mile tracking number to use on the Track page.", "done": False},
+        {"id": "ship", **({"zh": "空运发出，凭尾程单号查询物流", "en": "It flies; track it with the US tracking number"} if by_air else
+                          {"zh": "装船发出，凭尾程单号查询物流", "en": "It ships; track it with the US tracking number"}),
+         "detail_zh": "到达美国后提供尾程快递单号，可在“追踪”页查询。", "detail_en": "Once in the US you get a last-mile tracking number to use on the Track page.",
+         "done": "departed" in eta.happened(task)},
     ]
 
 
@@ -777,6 +781,9 @@ STATUS = {
     "weighing_home": ("待取件称重", "Awaiting pickup", "转人工约上门取件，取件时称重", "Book the pickup; it is weighed then", "summary"),
     "balance_due": ("待补差价", "Difference to pay", "补交称重后的差价", "Pay the difference after weighing", "summary"),
     "settled": ("已结清", "Paid in full", "运费已结清，等待发出", "Paid in full; on its way soon", "summary"),
+    "in_transit": ("运输中", "In transit", "包裹运输中，可查看物流进度", "On its way; see the progress", "summary"),
+    "out_for_delivery": ("派送中", "Out for delivery", "包裹正在派送", "Your parcel is out for delivery", "summary"),
+    "delivered": ("已签收", "Delivered", "包裹已签收", "Your parcel has been delivered", "summary"),
 }
 
 
@@ -786,7 +793,10 @@ def shipment_status(task):
     progress = task_progress(task)
     steps = {step["id"]: step["status"] for step in progress.get("steps", [])}
     home = (task.get("fields") or {}).get("direction") == "us_cn"
-    if pay.get("status") == "settled": key = "settled"
+    events = eta.happened(task)
+    if pay.get("status") == "settled":
+        key = ("delivered" if "delivered" in events else "out_for_delivery" if "out_for_delivery" in events
+               else "in_transit" if "departed" in events else "settled")
     elif pay.get("status") == "balance_due": key = "balance_due"
     elif pay.get("status") == "deposit_paid": key = "weighing_home" if home else "weighing"
     elif progress.get("ready_for_summary"): key = "pay" if kind else "ready"
@@ -795,4 +805,10 @@ def shipment_status(task):
     else: key = "draft"
     if key == "weighing" and inbound_numbers((task.get("fields") or {}).get("inbound_tracking")): key = "weighing_sent"
     zh, en, next_zh, next_en, view = STATUS[key]
-    return {"key": key.replace("_home", "").replace("_sent", ""), "zh": zh, "en": en, "next_zh": next_zh, "next_en": next_en, "view": view, "done": key == "settled"}
+    result = {"key": key.replace("_home", "").replace("_sent", ""), "zh": zh, "en": en, "next_zh": next_zh, "next_en": next_en, "view": view,
+              "done": key in {"settled", "in_transit", "out_for_delivery", "delivered"}}
+    # Once paid, the estimated delivery window (or the delivery day) goes with the status.
+    if pay.get("deposit") and kind:
+        line = eta.timeline(task)
+        if line: result.update(eta_from=line["eta_from"], eta_to=line["eta_to"], delivered=line["delivered"])
+    return result
