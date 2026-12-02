@@ -91,10 +91,10 @@
           "id": "cheaper",
           "q_zh": "怎么让运费便宜一点？",
           "q_en": "How can I pay less?",
-          "a_zh": "几个办法：海运选普船（比以星慢几天、便宜一点）；凑到 21 kg 或 101 kg 以上，每公斤单价更低；用刚好装得下的箱子，减少体积重；箱子别超过尺寸限制，免得加附加费。回国行李满 21 kg 可以选包清关包税，每斤 27.5 元。",
-          "a_en": "A few ways: by sea, the standard ship is a few days slower than ZIM and a little cheaper; at 46.3 lb (21 kg) or 222.7 lb (101 kg) and up the price per pound drops; use the smallest box that fits to cut the volume weight; and stay within the size limits to avoid surcharges. Luggage home of 21 kg or more can go on the customs-included line at about CNY 24.95/lb.",
-          "example_zh": "寄到美国西部的 20 kg 普货：普船按 24.5 元/kg，以星按 25.5 元/kg；再多 1 kg 到 21 kg，普船降到 23.5 元/kg。",
-          "example_en": "20 kg of general goods to the US West: CNY 24.5/kg on the standard ship, 25.5 on ZIM; one more kilo to 21 kg drops the standard ship to CNY 23.5/kg.",
+          "a_zh": "几个办法：海运选普船（比快船慢几天、便宜一点）；凑到 21 kg 或 101 kg 以上，每公斤单价更低；用刚好装得下的箱子，减少体积重；箱子别超过尺寸限制，免得加附加费。回国行李满 21 kg 可以选包清关包税，每斤 27.5 元。",
+          "a_en": "A few ways: by sea, the standard ship is a few days slower than the fast ship and a little cheaper; at 46.3 lb (21 kg) or 222.7 lb (101 kg) and up the price per pound drops; use the smallest box that fits to cut the volume weight; and stay within the size limits to avoid surcharges. Luggage home of 21 kg or more can go on the customs-included line at about CNY 24.95/lb.",
+          "example_zh": "寄到美国西部的 20 kg 普货：普船按 24.5 元/kg，快船按 25.5 元/kg；再多 1 kg 到 21 kg，普船降到 23.5 元/kg。",
+          "example_en": "20 kg of general goods to the US West: CNY 24.5/kg on the standard ship, 25.5 on the fast ship; one more kilo to 21 kg drops the standard ship to CNY 23.5/kg.",
           "details_zh": [
             "一箱里只要有一样敏货（食品、化妆品、液体等），整箱按敏货收，敏货比普货贵；能分开寄就分开。",
             "整票不到 12 kg 也按 12 kg 收，小件可以攒一攒再寄。"
@@ -103,7 +103,7 @@
             "One sensitive item (food, cosmetics, liquids…) makes the whole box sensitive goods, which cost more; ship them separately if you can.",
             "Under 12 kg is charged as 12 kg, so small parcels are worth combining."
           ],
-          "keywords_zh": "便宜 省钱 降价 普船 以星 档位 体积重",
+          "keywords_zh": "便宜 省钱 降价 普船 快船 档位 体积重",
           "keywords_en": "cheaper save money cheaper line tiers volume weight",
           "sources": [
             "weight"
@@ -113,17 +113,17 @@
           "id": "services",
           "q_zh": "有哪些渠道？海运和空运有什么区别？",
           "q_en": "What lines are there? How do sea and air differ?",
-          "a_zh": "中国寄美国走蓝海集运的海运，包税，有四个渠道：以星普货、以星敏货（开船后 16–20 天提取），普船普货（22–26 天）、普船敏货（22–25 天）。普货是一般东西和自带电池的电子产品，敏货是食品、化妆品、液体、粉末这类。美国寄回中国走回国行李空运：1–3 天到国内海关，清关大约 10 天。FedEx 国际快递（IE、IP、IPE）是空运门到门，只列出来做参考。",
-          "a_en": "China → US goes by BlueWave sea freight, duties included, on four lines: ZIM general and ZIM sensitive (picked up 16–20 days after sailing), standard general (22–26 days) and standard sensitive (22–25 days). General goods are ordinary items and electronics with built-in batteries; sensitive goods are food, cosmetics, liquids, powders and the like. US → China goes as luggage by air: 1–3 days to Chinese customs, about 10 days to clear. FedEx express (IE, IP, IPE) is door-to-door air, listed for reference only.",
-          "example_zh": "10 kg 普货寄美国东部按 12 kg 收：普船约 324 元，以星约 336 元。",
-          "example_en": "10 kg of general goods to the US East is charged as 12 kg: about CNY 324 on the standard ship, 336 on ZIM.",
+          "a_zh": "中国寄美国走蓝海集运的海运，包税，有四个渠道：快船普货、快船敏货（开船后 16–20 天提取），普船普货（22–26 天）、普船敏货（22–25 天）。普货是一般东西和自带电池的电子产品，敏货是食品、化妆品、液体、粉末这类。美国寄回中国走回国行李空运：1–3 天到国内海关，清关大约 10 天。FedEx 国际快递（IE、IP、IPE）是空运门到门，只列出来做参考。",
+          "a_en": "China → US goes by BlueWave sea freight, duties included, on four lines: fast ship general and fast ship sensitive (picked up 16–20 days after sailing), standard general (22–26 days) and standard sensitive (22–25 days). General goods are ordinary items and electronics with built-in batteries; sensitive goods are food, cosmetics, liquids, powders and the like. US → China goes as luggage by air: 1–3 days to Chinese customs, about 10 days to clear. FedEx express (IE, IP, IPE) is door-to-door air, listed for reference only.",
+          "example_zh": "10 kg 普货寄美国东部按 12 kg 收：普船约 324 元，快船约 336 元。",
+          "example_en": "10 kg of general goods to the US East is charged as 12 kg: about CNY 324 on the standard ship, 336 on the fast ship.",
           "details_zh": [
             "FedEx 参考时效：国际优先特快（IPE）通常 1–3 个工作日，国际优先（IP）通常 1–2 个工作日，国际经济（IE）通常 4–5 个工作日。"
           ],
           "details_en": [
             "FedEx reference times: International Priority Express usually 1–3 business days, International Priority 1–2, International Economy 4–5."
           ],
-          "keywords_zh": "渠道 海运 空运 以星 普船 普货 敏货 时效 IE IP IPE",
+          "keywords_zh": "渠道 海运 空运 快船 普船 普货 敏货 时效 IE IP IPE",
           "keywords_en": "lines sea air zim standard general sensitive transit ie ip ipe",
           "sources": [
             "transit",
@@ -738,8 +738,8 @@
           "id": "arrival",
           "q_zh": "能保证哪天送到吗？",
           "q_en": "Can a delivery date be guaranteed?",
-          "a_zh": "不能保证具体哪天。海运以星开船后 16–20 天可以提取，普船 22–26 天；回国行李空运 1–3 天到国内海关，正常清关大约 10 天，再由国内快递送到家。节假日和清关都可能耽误时间。",
-          "a_en": "No exact date can be promised. Sea: ZIM is ready 16–20 days after sailing, the standard ship 22–26 days. Luggage home: 1–3 days by air to Chinese customs, about 10 days to clear, then a domestic courier delivers it. Holidays and customs can add time.",
+          "a_zh": "不能保证具体哪天。海运快船开船后 16–20 天可以提取，普船 22–26 天；回国行李空运 1–3 天到国内海关，正常清关大约 10 天，再由国内快递送到家。节假日和清关都可能耽误时间。",
+          "a_en": "No exact date can be promised. Sea: the fast ship is ready 16–20 days after sailing, the standard ship 22–26 days. Luggage home: 1–3 days by air to Chinese customs, about 10 days to clear, then a domestic courier delivers it. Holidays and customs can add time.",
           "sources": [
             "transit"
           ],

@@ -43,8 +43,8 @@
   "channels": [
     {
       "code": "ZIM-G",
-      "zh": "海运以星普货",
-      "en": "ZIM sea, general goods",
+      "zh": "海运快船普货",
+      "en": "Fast ship, general goods",
       "goods": "general",
       "transit_days": [
         16,
@@ -75,8 +75,8 @@
     },
     {
       "code": "ZIM-S",
-      "zh": "海运以星敏货",
-      "en": "ZIM sea, sensitive goods",
+      "zh": "海运快船敏货",
+      "en": "Fast ship, sensitive goods",
       "goods": "sensitive",
       "transit_days": [
         16,

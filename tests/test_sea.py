@@ -240,7 +240,7 @@ class SeaShippingFlowTests(unittest.TestCase):
         task["fields"].update(self.documents()); task["checks"] = shipment_check(task)
         self.assertTrue(task_progress(task)["ready_for_summary"])
         page = summary_html(task)
-        self.assertIn("海运寄件清单", page); self.assertIn("海运以星普货", page); self.assertIn(sea.WAREHOUSE["address_zh"], page)
+        self.assertIn("海运寄件清单", page); self.assertIn("海运快船普货", page); self.assertIn(sea.WAREHOUSE["address_zh"], page)
         self.assertNotIn("FedEx", page)
 
     def test_fedex_invoice_check_is_not_accepted_for_sea(self):
