@@ -136,7 +136,11 @@ const payStatus = key => tr(...payStatuses[key]);
 function weighRow(row) {
   const p = row.payment, d = row.declared || {}, w = p.weighed;
   const declared = [d.weight_kg && d.weight_kg + ' kg', [d.length_cm, d.width_cm, d.height_cm].every(Boolean) && [d.length_cm, d.width_cm, d.height_cm].join('×') + ' cm'].filter(Boolean);
-  const head = '<div class="weigh-head"><span class="agent-badge ' + (p.status === 'deposit_paid' ? 'waiting' : p.status === 'settled' ? 'closed' : 'active') + '">' + payStatus(p.status) + '</span>' +
+  // Once it has left, the badge shows where it is rather than the payment.
+  const moving = row.timeline && ['departed', 'arrived', 'cleared', 'out_for_delivery', 'delivered'].includes(row.timeline.current)
+    ? row.timeline.stages.find(stage => stage.key === row.timeline.current) : null;
+  const badge = moving ? tr(moving.zh, moving.en) : payStatus(p.status);
+  const head = '<div class="weigh-head"><span class="agent-badge ' + (p.status === 'deposit_paid' ? 'waiting' : p.status === 'settled' ? 'closed' : 'active') + '">' + esc(badge) + '</span>' +
     '<strong>' + esc([row.route, row.goods].filter(Boolean).join(' · ') || tr('寄件', 'Shipment')) + '</strong><time>' + esc(time(row.updated_at)) + '</time></div>' +
     '<p class="agent-facts">' + esc(tr(p.name || p.service, p.name_en || p.name || p.service)) + tr(' · 预付 ', ' · prepaid ') + yuan(p.deposit.amount) +
     tr('（', ' (') + esc(tr(p.deposit.method_zh, p.deposit.method_en)) + tr('）', ')') +
@@ -147,13 +151,27 @@ function weighRow(row) {
       : p.difference < 0 ? tr('退回客户 ', 'refund to customer ') + yuan(-p.difference) : tr('和预付一样', 'same as prepaid');
     return '<article class="weigh-row">' + head + '<p class="weigh-result">' + tr('称出 ', 'Weighed ') + w.weight_kg + ' kg' + tr('，', ', ') +
       [w.length_cm, w.width_cm, w.height_cm].join('×') + ' cm' + tr('，计费 ', ', charged ') + w.charged_kg + ' kg' +
-      tr('，实际运费 ', ', final charge ') + yuan(w.total) + tr('；', '; ') + outcome + '</p></article>';
+      tr('，实际运费 ', ', final charge ') + yuan(w.total) + tr('；', '; ') + outcome + '</p>' + shippingHtml(row) + '</article>';
   }
   const input = (name, label, value, unit) => '<label>' + label + '<span class="weigh-input"><input name="' + name + '" type="number" min="0" step="0.1" value="' + esc(value ?? '') + '" required><small>' + unit + '</small></span></label>';
   return '<article class="weigh-row">' + head + '<form class="weigh-form" data-weigh="' + esc(row.id) + '">' +
     input('weight_kg', tr('实际重量', 'Actual weight'), d.weight_kg, 'kg') + input('length_cm', tr('长', 'Length'), d.length_cm, 'cm') +
     input('width_cm', tr('宽', 'Width'), d.width_cm, 'cm') + input('height_cm', tr('高', 'Height'), d.height_cm, 'cm') +
     '<button class="button primary" type="submit">' + tr('录入称重', 'Save weighing') + '</button><span class="hint-error" role="alert"></span></form></article>';
+}
+// After weighing: the journey so far, and one button for the next step (only once the payment is settled).
+const shortDate = value => new Date(value + 'T00:00:00').toLocaleDateString(tr('zh-CN', 'en-US'), {month:'numeric', day:'numeric'});
+function shippingHtml(row) {
+  const line = row.timeline;
+  if (!line) return '';
+  const track = '<ol class="ship-track">' + line.stages.map(stage => '<li class="' + (stage.done ? 'done' : '') + '"><span>' + esc(tr(stage.zh, stage.en)) + '</span><small>' +
+    (stage.done ? shortDate(stage.date) : tr('预计 ', 'est. ') + shortDate(stage.from)) + '</small></li>').join('') + '</ol>';
+  const next = line.stages.find(stage => stage.key === row.next_stage);
+  const action = next ? '<div class="ship-action"><button class="button primary compact" type="button" data-ship="' + esc(row.id) + '" data-stage="' + esc(next.key) + '">' +
+      tr('标记：', 'Mark: ') + esc(tr(next.zh, next.en)) + '</button><span class="hint-error" role="alert"></span></div>'
+    : line.delivered ? '<p class="ship-note">' + tr('已签收，物流结束。', 'Delivered; the journey is complete.') + '</p>'
+    : row.payment.status === 'balance_due' ? '<p class="ship-note">' + tr('客户补完差价后才能发货。', 'Ship once the customer has paid the difference.') + '</p>' : '';
+  return track + action;
 }
 function renderWeigh(force = false) {
   const order = {deposit_paid:0, balance_due:1, settled:2};
@@ -174,6 +192,16 @@ document.querySelectorAll('[data-agent-tab]').forEach(tab => tab.addEventListene
   renderWeigh(true);
   refreshWeigh();
 }));
+$('weigh-list').addEventListener('click', async event => {
+  const button = event.target.closest('[data-ship]'); if (!button) return;
+  const error = button.parentElement.querySelector('.hint-error'); error.textContent = '';
+  button.disabled = true;
+  try {
+    const {shipment} = await api('/api/agent/ship', {id:button.dataset.ship, stage:button.dataset.stage});
+    shipments = shipments.map(row => row.id === shipment.id ? shipment : row);
+    renderWeigh(true);
+  } catch (failure) { error.textContent = failure.message; button.disabled = false; }
+});
 $('weigh-list').addEventListener('submit', async event => {
   const form = event.target.closest('[data-weigh]'); if (!form) return;
   event.preventDefault();

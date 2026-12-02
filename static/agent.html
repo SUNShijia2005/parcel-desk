@@ -9,7 +9,7 @@
 <body class="agent-page">
 <header class="agent-top">
   <strong class="agent-brand">Parcel Desk · <span data-en="Staff console">客服后台</span></strong>
-  <nav class="agent-tabs" aria-label="后台页面" data-aria-en="Console pages"><button type="button" data-agent-tab="chat" aria-pressed="true"><span data-en="Chats">对话</span></button><button type="button" data-agent-tab="weigh" aria-pressed="false"><span data-en="Warehouse weighing">仓库称重</span> <span id="weigh-count" class="agent-unread" hidden></span></button></nav>
+  <nav class="agent-tabs" aria-label="后台页面" data-aria-en="Console pages"><button type="button" data-agent-tab="chat" aria-pressed="true"><span data-en="Chats">对话</span></button><button type="button" data-agent-tab="weigh" aria-pressed="false"><span data-en="Weighing and shipping">称重与物流</span> <span id="weigh-count" class="agent-unread" hidden></span></button></nav>
   <label class="agent-name-field"><span data-en="Your name">你的名字</span><input id="agent-name" maxlength="30" autocomplete="off"></label>
   <span class="agent-online" id="agent-online">● 在线</span>
   <button class="language agent-language" id="agent-language" type="button" lang="en" aria-label="Switch to English">EN</button>
@@ -34,8 +34,8 @@
   </section>
 </main>
 <main class="agent-weigh" id="weigh-view" hidden>
-  <h1 data-en="Warehouse weighing">仓库称重</h1>
-  <p class="agent-weigh-intro" data-en="Once a customer prepays, enter the parcel's measured weight and size here when it reaches the warehouse (for luggage home, at pickup). The same line is priced again, and the customer sees how much to pay or get back.">客户预付以后，包裹到仓库（回国行李是上门取件时）称出实际重量和尺寸，填在这里。系统按同一个渠道重新算运费，客户那边会显示要补多少或退多少。</p>
+  <h1 data-en="Weighing and shipping">称重与物流</h1>
+  <p class="agent-weigh-intro" data-en="Once a customer prepays, enter the parcel's measured weight and size here when it reaches the warehouse (for luggage home, at pickup). The same line is priced again, and the customer sees how much to pay or get back. After the payment is settled, mark each step of the journey; the customer's progress updates with it.">客户预付以后，包裹到仓库（回国行李是上门取件时）称出实际重量和尺寸，填在这里。系统按同一个渠道重新算运费，客户那边会显示要补多少或退多少。运费结清后，按实际进度逐步标记物流，客户那边的进度会同步更新。</p>
   <div id="weigh-list"></div>
 </main>
 <script src="/agent.js"></script>
