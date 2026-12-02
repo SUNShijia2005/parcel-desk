@@ -17,13 +17,29 @@ NAME_LABEL = re.compile(r"(?:收件人|收货人|寄件人|名字|姓名|name)\s
 SEGMENTS = re.compile(r"[，,；;。\n]+|还有|以及|(?<!和)和(?!服)")
 
 
-def _us_party(task, message):
-    """A US name, phone and street address in the message."""
-    if not (address.STREET.search(message) and address.US_ZIP.search(message)): return {}
+# Who the US party is: the recipient for parcels to the US, the pickup sender for luggage home.
+US_LABEL = {"recipient": re.compile(r"(?:收件人|收货人|名字|姓名|recipient|name)\s*(?:是|叫|为|:|：)?\s*([A-Za-z][A-Za-z .'-]{1,58}[A-Za-z.])", re.I),
+            "sender": re.compile(r"(?:寄件人|取件人|发件人|名字|姓名|sender|name)\s*(?:是|叫|为|:|：)?\s*([A-Za-z][A-Za-z .'-]{1,58}[A-Za-z.])", re.I)}
+
+
+def _us_party(task, message, role="recipient"):
+    """A US name, phone and street address in the message; a labelled name and a phone on their own also count."""
+    label = US_LABEL[role]
+    if not (address.STREET.search(message) and address.US_ZIP.search(message)):
+        # "收件人叫 Li Hua，电话 213-555-0100": the address can come in a later message.
+        labelled = label.search(message)
+        phone = address.US_PHONE.search(message) if not address.CN_PHONE.search(message) else None
+        if not (labelled or phone and re.search(r"电话|手机|号码|phone|tel|mobile", message, re.I)): return {}
+        parsed = address.parse(message, "us") if phone else {}
+        out = {}
+        if labelled and not address.STREET.search(labelled.group(1)): out["name"] = labelled.group(1).strip()
+        if parsed.get("phone"): out["phone"] = parsed["phone"]
+        return out
     parsed = address.parse(message, "us")
     if not parsed.get("address") or not parsed.get("street"): return {}
-    out = {"address": parsed["address"]}
-    labelled = NAME_LABEL.search(message)
+    # "地址是 123 Main St, ..." : the words before the house number are not part of the address.
+    out = {"address": re.sub(r"^[^A-Za-z0-9]+", "", parsed["address"])}
+    labelled = label.search(message)
     name = labelled.group(1).strip() if labelled else re.sub(r"^[^A-Za-z]+", "", parsed.get("name") or "").strip()
     if name and re.fullmatch(r"[A-Za-z][A-Za-z .'-]{1,59}", name) and not address.STREET.search(name): out["name"] = name
     if parsed.get("phone"): out["phone"] = parsed["phone"]
@@ -84,7 +100,7 @@ def document_fill(message, task, kind):
     us_cn = fields.get("direction") == "us_cn"
     patch = {}
     us_party = "sender" if us_cn else "recipient"
-    for key, value in _us_party(task, message).items():
+    for key, value in _us_party(task, message, us_party).items():
         patch[us_party + "_" + key] = value
     if kind == "air" or not patch:  # the China-side party: the sender for parcels to the US, the recipient for luggage home
         cn_party = "recipient" if us_cn else "sender"
@@ -98,7 +114,13 @@ def document_fill(message, task, kind):
     lines = _item_lines(message, PRICE_CNY if kind == "air" else PRICE)
     if lines:
         base = fields.get("items") or [{key: row[key] for key in ("description", "quantity", "unit_price")} for row in suggested_items(fields.get("goods"))]
-        patch["items"] = _merge_items(base, lines)
+        merged = _merge_items(base, lines)
+        # The starting row made from the contents ("Cotton clothing", no count or price) gives way once the
+        # customer lists their own items.
+        starting = {row["description"] for row in suggested_items(fields.get("goods"))}
+        listed = {line["description"] for line in lines}
+        patch["items"] = [row for row in merged if not (row.get("description") in starting and row.get("description") not in listed
+                                                        and row.get("quantity") is None and row.get("unit_price") is None)] or merged
     patch = {key: value for key, value in patch.items() if fields.get(key) != value}
     if not patch: return None
     # The page shows an item list made from the contents; save it too, so the check sees what the customer sees.

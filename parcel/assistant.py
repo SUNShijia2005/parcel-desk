@@ -65,7 +65,7 @@ CONCEAL = re.compile(r"藏|夹带|偷偷|混在|塞在|\b(?:hide|hidden|sneak|co
 STATUS_QUESTION = re.compile(r"到哪了|到哪里了|在哪了|到哪儿了|什么时候(?:能)?到|哪天(?:能)?到|几号(?:能)?到|多久(?:能)?到|啥时候到|发货了吗|发出了吗|寄出了吗|"
                              r"开船了吗|起飞了吗|签收了吗|进度|物流状态|where is my|when will (?:it|my)|arriv|has it (?:shipped|left)|status of my", re.I)
 TRACKING_INTENT = re.compile(r"运单|单号|跟踪|签收|物流(?:查询|状态|进度|轨迹|节点)|(?:查|查询|查看|查一下).{0,12}物流|物流.{0,12}(?:到哪|在哪里|在哪|状态|进度)|\b(?:tracking|track|delivered|shipment status)\b", re.I)
-DOCUMENT_INTENT = re.compile(r"发票|单证|装箱|\b(?:invoice|document|packing)\b", re.I)
+DOCUMENT_INTENT = re.compile(r"发票|单证|装箱|收件人|寄件人|货品清单|货品信息|填的(?:信息|内容|表)|表格|\b(?:invoice|document|packing|recipient|sender|item list|form)\b", re.I)
 CHECK_INTENT = re.compile(r"检查|核对|\b(?:check|validate)\b", re.I)
 CHECK_REQUEST = re.compile(r"^(?:检查|核对)|(?:请|帮我|替我|现在|立即|重新|再).{0,10}(?:检查|核对)|\b(?:please|can you|could you|would you).{0,20}(?:check|validate)\b|^(?:check|validate)\b", re.I)
 # A request for a person opens a handoff to the staff console instead of asking the model.
@@ -123,7 +123,7 @@ def extract_fields(message):
     new_budget = re.search(r"(?:预算|budget).{0,25}?(?:改成|改为|调整为|\bto\b)\s*(-?\d+(?:\.\d+)?)", text)
     if new_budget:
         fields["budget_cny"] = float(new_budget.group(1))
-    dims = re.search(r"(?<![\d.])(-?\d+(?:\.\d+)?)\s*[x×*]\s*(-?\d+(?:\.\d+)?)\s*[x×*]\s*(-?\d+(?:\.\d+)?)\s*(cm|厘米|inches?|英寸|mm|毫米|m|米)?", target)
+    dims = re.search(r"(?<![\d.])(-?\d+(?:\.\d+)?)\s*(?:[x×*]|by|乘)\s*(-?\d+(?:\.\d+)?)\s*(?:[x×*]|by|乘)\s*(-?\d+(?:\.\d+)?)\s*(cm|厘米|inches?|英寸|mm|毫米|m|米)?", target)
     if dims and dims.group(4) in {None, "cm", "厘米"}:
         fields.update(dict(zip(["length_cm", "width_cm", "height_cm"], map(float, dims.groups()[:3]))))
     match = re.search(r"(?:邮编|zip(?:\s*code)?)[\s:：]*(\d{5}(?:-\d{4})?)", text)
@@ -151,7 +151,7 @@ def extract_fields(message):
                 fields.update(destination_city=city, destination_state=state, destination_country="US")
                 break
     # "寄回国 / 从美国寄到上海 / from the US to China" means the parcel goes the other way.
-    if re.search(r"寄回(?:国|中国|国内)|从(?:美国|洛杉矶|纽约|西雅图|旧金山|芝加哥|波士顿).{0,20}寄|美国寄(?:回|到|往)?(?:中国|国内)|(?:from|out of) the (?:us|u\.s\.|united states).{0,30}to (?:china|shanghai|beijing)|ship(?:ping)? (?:back )?to china", text):
+    if re.search(r"寄回(?:国|中国|国内|家|上海|北京|广州|深圳|杭州|南京|成都|武汉|西安|天津|重庆|苏州)|从(?:美国|洛杉矶|纽约|西雅图|旧金山|芝加哥|波士顿).{0,20}寄|美国寄(?:回|到|往)?(?:中国|国内)|(?:from|out of) the (?:us|u\.s\.|united states).{0,30}to (?:china|shanghai|beijing)|ship(?:ping)? (?:back )?to china", text):
         fields["direction"] = "us_cn"
     for words, goods in [
         (["衣服", "衣物", "t-shirt", "cotton", "clothes"], "Cotton clothing"),
@@ -226,17 +226,18 @@ def _classify(message, task):
     tracking = bool(TRACKING_INTENT.search(message) or SAMPLE in message or demo)
     if tracking:
         return {"intent": "tracking", "fields": {}, "can_update": False, "allow_demo": demo and not negated and not hypothetical}
-    if DOCUMENT_INTENT.search(message) and CHECK_INTENT.search(message):
+    # On the recipient/items page or the checklist, "帮我检查一下" means the form on that page.
+    if (DOCUMENT_INTENT.search(message) or task.get("_page") in {"documents", "summary"}) and CHECK_INTENT.search(message):
         procedural = bool(re.search(r"怎么|如何|怎样|哪些|什么|\b(?:how|what|which)\b", message, re.I))
         execute_check = not negated and not hypothetical and not procedural and bool(CHECK_REQUEST.search(message))
         return {"intent": "documents" if execute_check else "consultation", "fields": {}, "can_update": False, "allow_demo": False}
-    measure = bool(re.search(r"\d\s*(?:kg|公斤|千克)|\d\s*[x×*]\s*\d", message, re.I))
-    shipment_topic = bool(SHIPPING_TOPIC.search(message) or re.search(r"(?:我想|我要|准备|需要)寄|寄.{0,25}(?:到|往)|从.{0,25}寄|\b(?:ship|send a parcel)\b", message, re.I))
+    measure = bool(re.search(r"\d\s*(?:kg|公斤|千克)|\d\s*(?:[x×*]|by|乘)\s*\d", message, re.I))
+    shipment_topic = bool(SHIPPING_TOPIC.search(message) or re.search(r"寄回|把.{0,15}寄|(?:我想|我要|准备|需要)寄|寄.{0,25}(?:到|往)|从.{0,25}寄|\b(?:ship|send a parcel)\b", message, re.I))
     if proposed and (hypothetical or (question and QUOTE_INTENT.search(message))) and (shipment_topic or measure):
         return {"intent": "scenario", "fields": proposed, "can_update": False, "allow_demo": False}
     if negated or question:
         return {"intent": "consultation", "fields": {}, "can_update": False, "allow_demo": False}
-    declaration = bool(re.search(r"我想|我要|我需要|寄往|寄到|从.+寄|重量(?:是|为)|尺寸(?:是|为)|预算(?:是|为|[\s:：]*\d)|\b(?:i want|i need|send|ship|weight is|dimensions are|budget is)\b", message, re.I))
+    declaration = bool(re.search(r"我想|我要|我需要|想把|要把|准备把|寄回|寄往|寄到|从.+寄|重量(?:是|为)|尺寸(?:是|为)|预算(?:是|为|[\s:：]*\d)|\b(?:i want|i need|send|ship|weight is|dimensions are|budget is)\b", message, re.I))
     can_update = bool(proposed and (follow_up or CHANGE.search(message) and (shipment_topic or measure) or declaration and shipment_topic))
     return {"intent": "update" if can_update else "consultation", "fields": proposed if can_update else {}, "can_update": can_update, "allow_demo": False}
 
@@ -820,7 +821,10 @@ def chat(task, message):
                 text = ("Open Tracking, enter your tracking number and click Track." if english else "到「追踪」页输入运单号，点「查询」就能看到轨迹。")
         elif decision["intent"] == "documents":
             result = execute("check_documents", {})
-            text = (f"Document check: {len(result['issues'])} issues. Review the highlighted fields on Documents." if english else f"已核对单证，发现 {len(result['issues'])} 项待处理信息。请到单证页查看对应字段和货品行。")
+            issues = result.get("issues") or []
+            listed = "；".join(str(row.get("message", "")).rstrip("。") for row in issues[:3])
+            text = (f"Document check: {len(issues)} issues. Review the highlighted fields on Documents." if english else
+                    (f"已核对，发现 {len(issues)} 项要处理：{listed}" + ("；其余见单证页。" if len(issues) > 3 else "。") if issues else "已核对，没有发现问题。"))
         elif decision["can_update"] or quote_requested:
             result = execute("estimate_rates", {})
             text = _quote_text(result, english, ("Got it. " if english else "好的，") if decision["can_update"] else _cheapest_text(result, english) if CHEAPEST.search(message) else "")

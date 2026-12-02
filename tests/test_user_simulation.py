@@ -98,6 +98,26 @@ class OfflineAnswerTests(unittest.TestCase):
     def test_thanks_after_words(self):
         self.assertEqual(self.ask(sim.blank(), "那就这样吧，谢谢"), "不客气！")
 
+    def test_ship_home_sets_the_direction(self):
+        task = sim.blank()
+        self.ask(task, "我在纽约，想把旧衣服寄回上海")
+        self.assertEqual(task["fields"].get("direction"), "us_cn")
+
+    def test_box_size_with_by(self):
+        task = sim.blank(dict(sim.NY, length_cm=None, width_cm=None, height_cm=None))
+        self.ask(task, "I want to ship it, the box is 35 by 25 by 20 cm")
+        self.assertEqual((task["fields"]["length_cm"], task["fields"]["width_cm"], task["fields"]["height_cm"]), (35, 25, 20))
+
+    def test_sender_name_is_not_the_recipient(self):
+        task = sim.documents_page()
+        self.ask(task, "寄件人叫 Wang Ming，电话 13800000000")
+        self.assertNotEqual(task["fields"].get("recipient_name"), "Wang Ming")
+
+    def test_address_drops_leading_words(self):
+        task = sim.documents_page()
+        self.ask(task, "地址是 123 Main St, Los Angeles, CA 90012")
+        self.assertEqual(task["fields"]["recipient_address"], "123 Main St, Los Angeles, CA 90012")
+
     def test_other_prices_are_not_shipping_quotes(self):
         self.assertNotIn("¥", self.ask(sim.blank(sim.LA), "超市的牛奶多少钱？"))
 
