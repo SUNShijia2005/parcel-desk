@@ -1182,14 +1182,19 @@ body.example-open .container { width: min(var(--container), calc(100% - 56px)); 
 .flow-journey { margin-top: 26px; padding: 22px 24px 20px; border: 1px solid #efe3e4; border-radius: 18px; background: rgba(255, 255, 255, .7); text-align: start; }
 .journey-kicker { color: var(--rose); font-size: 13px; font-weight: 650; letter-spacing: .14em; }
 .journey-track { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; position: relative; }
-/* One dashed link from each stop to the next, so the line always ends at the last stop. */
-.journey-track li:not(:last-child)::after { content: ""; position: absolute; top: 6px; left: 14px; right: -14px; border-top: 1.6px dashed var(--landing-line); }
+/* A dashed link from each stop to the next; after the last stop it runs on to a small house at the right edge (delivered). */
+.journey-track li::after { content: ""; position: absolute; top: 6px; left: 14px; right: -14px; border-top: 1.6px dashed var(--landing-line); }
+.journey-track li:last-child::after { right: 26px; }
+.journey-track li:last-child::before { content: ""; position: absolute; top: -4px; right: 0; width: 20px; height: 20px; background: var(--rose);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 10.5 12 4l8.5 6.5V20h-17z'/%3E%3Cpath d='M9.5 20v-5.5h5V20'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 10.5 12 4l8.5 6.5V20h-17z'/%3E%3Cpath d='M9.5 20v-5.5h5V20'/%3E%3C/svg%3E") center / contain no-repeat; }
 .journey-track li { position: relative; display: grid; align-content: start; gap: 4px; padding-top: 22px; font-size: 13px; color: var(--muted); line-height: 1.55; }
 .journey-track strong { color: var(--landing-ink); font-size: 14.5px; }
 .journey-dot { position: absolute; top: 0; left: 0; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid var(--rose); }
 @media (max-width: 760px) {
   .journey-track { grid-template-columns: 1fr; gap: 16px; }
-  .journey-track li:not(:last-child)::after { top: 14px; bottom: -16px; left: 6px; right: auto; border-top: 0; border-left: 1.6px dashed var(--landing-line); }
+  .journey-track li::after { top: 14px; bottom: -16px; left: 6px; right: auto; border-top: 0; border-left: 1.6px dashed var(--landing-line); }
+  .journey-track li:last-child::after, .journey-track li:last-child::before { display: none; }
   .journey-track li { padding: 0 0 0 28px; }
 }
 
@@ -1230,7 +1235,7 @@ body.example-open .container { width: min(var(--container), calc(100% - 56px)); 
 
 /* Home page rates table */
 .landing-prices { position: relative; z-index: 1; padding: clamp(8px, 2vw, 24px) 0 clamp(56px, 7vw, 96px); background: var(--paper); scroll-margin-top: 0; }
-.landing-prices h2 { color: var(--landing-ink); font-family: "Songti SC", "Noto Serif CJK SC", "STSong", SimSun, "Iowan Old Style", Georgia, serif; font-size: clamp(26px, 3vw, 36px); font-weight: 600; letter-spacing: 0; outline: none; }
+#prices-title { color: var(--landing-ink); font-family: "Songti SC", "Noto Serif CJK SC", "STSong", SimSun, "Iowan Old Style", Georgia, serif; font-size: clamp(26px, 3vw, 36px); font-weight: 600; letter-spacing: 0; outline: none; }
 .price-body { max-width: 1000px; margin: 28px auto 0; text-align: start; }
 .price-zones { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-bottom: 18px; color: var(--muted); font-size: 14px; }
 .price-zones span { margin-right: 4px; }
@@ -1239,8 +1244,13 @@ body.example-open .container { width: min(var(--container), calc(100% - 56px)); 
 .price-zones button[aria-pressed="true"] { border-color: var(--rose); background: var(--rose); color: #fff; }
 .price-table-wrap { overflow-x: auto; border: 1px solid #efe3e4; border-radius: 18px; background: #fff; box-shadow: 0 8px 24px rgba(120, 70, 80, .06); }
 .price-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+/* Even columns in the rates tables (the card tables keep their natural widths); on phones the box scrolls sideways. */
+.price-table-wrap .price-table { table-layout: fixed; min-width: 720px; }
+.price-table-wrap .price-table thead th:first-child { width: 26%; }
 .price-table thead th { padding: 12px 20px; background: #fbf1f0; color: var(--rose-strong); font-size: 13px; font-weight: 650; text-align: left; white-space: nowrap; }
-.price-table tbody th, .price-table td { padding: 14px 20px; border-top: 1px solid #f3eaea; text-align: left; white-space: nowrap; }
+.price-table tbody th, .price-table td { padding: 14px 20px; border-top: 1px solid #f3eaea; text-align: left; }
+.price-table tbody th { white-space: nowrap; }
+.price-table-wrap .price-table tbody th { white-space: normal; }
 .price-table tbody th { color: var(--landing-ink); font-weight: 600; }
 .price-table td:last-child { color: var(--muted); font-size: 13.5px; }
 .price-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
@@ -1293,3 +1303,66 @@ body.example-open .container { width: min(var(--container), calc(100% - 56px)); 
 
 .tracking-sample-hint { display: flex; align-items: center; gap: 6px; margin-top: 10px; color: var(--muted); font-size: 13.5px; }
 .agent-language { margin-left: 4px; }
+
+/* Home page: price calculator under the rates table */
+.price-lower { max-width: 1000px; margin: 34px auto 0; text-align: start; }
+.price-ask { margin-top: 24px; }
+.price-calc { padding: 22px 24px; border: 1px solid #efe3e4; border-radius: 18px; background: #fff; box-shadow: 0 8px 24px rgba(120, 70, 80, .06); }
+.price-calc h3 { color: var(--landing-ink); font-size: 18px; }
+.calc-hint { margin-top: 4px; color: var(--muted); font-size: 13px; }
+.calc-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 16px; }
+.calc-field { display: grid; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.calc-input { position: relative; display: block; }
+.calc-input input { width: 92px; min-height: 40px; margin: 0; padding: 6px 30px 6px 10px; }
+.calc-input small { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 12px; pointer-events: none; }
+.calc-goods { display: inline-flex; padding: 3px; border-radius: 999px; background: #f2e6e7; }
+.calc-goods[hidden] { display: none; }
+.calc-goods button { border: 0; background: none; padding: 7px 14px; border-radius: 999px; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+.calc-goods button[aria-pressed="true"] { background: #fff; color: var(--rose-strong); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+.calc-submit { min-height: 40px; }
+#calc-error { margin-top: 10px; }
+.calc-summary { margin-top: 16px; color: var(--muted); font-size: 13px; }
+.calc-table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 14.5px; }
+.calc-table th { padding: 8px 10px 8px 0; border-bottom: 1px solid #f3eaea; color: var(--rose-strong); font-size: 12.5px; font-weight: 650; text-align: left; }
+.calc-table td { padding: 10px 10px 10px 0; border-bottom: 1px solid #f6efef; vertical-align: top; }
+.calc-table td:first-child { color: var(--landing-ink); font-weight: 600; }
+.calc-table td small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+.calc-table td:last-child { text-align: right; font-weight: 700; color: var(--landing-ink); white-space: nowrap; }
+.calc-table tr.unavailable td { color: var(--muted); font-weight: 400; }
+.calc-best { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #e7f1ea; color: var(--good); font-size: 11.5px; font-weight: 650; vertical-align: 1px; }
+.calc-start { display: inline-block; margin-top: 14px; font-weight: 650; }
+.calc-start[hidden] { display: none; }
+
+/* "How it works": each step's page tag is a link to that page */
+a.flow-where { text-decoration: none; transition: background-color .2s, color .2s; }
+a.flow-where::after { content: " →"; }
+a.flow-where:hover { background: var(--blush); color: var(--rose-strong); }
+
+/* Delivery estimates and the shipping progress */
+.quote-row .service-name .eta { display: block; margin-top: 2px; color: var(--good); font-size: 12.5px; font-weight: 600; }
+.calc-table td small { margin-top: 2px; }
+.track-card { margin: 0 0 14px; padding: 16px 18px; border: 1px solid #ecdfe1; border-radius: 14px; background: #fff; }
+.track-card h3 { margin: 0; }
+.track-eta { margin-top: 4px; color: var(--landing-ink); font-size: 16px; font-weight: 700; }
+.track-steps { list-style: none; margin: 14px 0 0; padding: 0; }
+.track-steps li { position: relative; display: flex; justify-content: space-between; gap: 12px; padding: 0 0 14px 24px; color: var(--muted); font-size: 13.5px; }
+.track-steps li:last-child { padding-bottom: 0; }
+.track-steps li:not(:last-child)::before { content: ""; position: absolute; left: 6px; top: 14px; bottom: 0; border-left: 1.6px dashed #e2c9ce; }
+.track-steps li.done:not(:last-child)::before { border-left-style: solid; border-color: var(--rose); }
+.track-dot { position: absolute; left: 0; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid #d9c2c6; box-sizing: border-box; }
+.track-steps li.done .track-dot { border-color: var(--rose); background: var(--rose); }
+.track-steps li.current .track-dot { box-shadow: 0 0 0 4px rgba(166, 83, 99, .18); }
+.track-steps strong { font-weight: 600; color: var(--muted); }
+.track-steps li.done strong { color: var(--landing-ink); }
+.track-steps li.current strong { color: var(--rose-strong); }
+.track-steps time { flex: none; font-size: 12.5px; }
+.status-pill.status-in_transit, .status-pill.status-out_for_delivery { background: #eaf1f6; color: #2f5d78; }
+.status-pill.status-delivered { background: #e7f1ea; color: var(--good); }
+
+/* Staff console: the journey and the next step */
+.ship-track { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; padding: 0; font-size: 12.5px; color: var(--muted); }
+.ship-track li { display: grid; gap: 1px; }
+.ship-track li span { font-weight: 600; }
+.ship-track li.done span { color: var(--rose-strong); }
+.ship-action { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.ship-note { margin-top: 8px; color: var(--muted); font-size: 13px; }
