@@ -1391,6 +1391,7 @@ function renderHistory() {
     '<p class="activity-empty">' + tr('还没有寄件或追踪记录。', 'No shipments or tracking activity yet.') + '</p>';
   renderContinueCard();
   renderMyShipments();
+  renderHeaderShop();
   if (busy) lockNewControls();
 }
 // Delivery estimates: "预计 12月30日–1月11日 送达" / "Est. delivery Dec 30 – Jan 11".
@@ -1427,6 +1428,90 @@ function renderContinueCard() {
     '<button type="button" class="continue-go" data-history-id="' + esc(row.id) + '" data-history-view="' + esc(row.status.view) + '" data-mutation>' + tr('继续', 'Continue') + ' →</button>' +
     '<button type="button" class="continue-close" data-continue-dismiss="' + esc(key) + '" aria-label="' + tr('关闭', 'Dismiss') + '">×</button></div>';
 }
+// The chosen line and its amount, as the order list gives it: final charge, else prepaid, else the estimate.
+function lineOf(t) {
+  const selected = t.selected_service;
+  if (!selected?.service) return null;
+  const pay = t.payment || {}, weighed = pay.weighed || {}, deposit = pay.deposit || {};
+  const amount = weighed.total ?? deposit.amount ?? selected.known_subtotal;
+  return {service:selected.service, kind:selected.kind, name:selected.name, name_en:selected.name_en, amount,
+    amount_kind:weighed.total != null ? 'final' : deposit.amount != null ? 'prepaid' : 'estimate', paid:Boolean(pay.deposit)};
+}
+
+// Header: the cart (a line chosen, not paid yet) and the order list, like a shop's.
+let headerPanel = null, orderTab = 'all';
+const ORDER_TABS = [['all', '全部', 'All'], ['pay', '待付款', 'To pay'], ['send', '待寄出', 'To ship'], ['transit', '运输中', 'In transit'], ['delivered', '已签收', 'Delivered']];
+function orderRows() { return historyRows.filter(row => !row.is_demo && listed(row) && (row.origin || row.goods) && row.status); }
+function cartRows() { return orderRows().filter(row => row.line && !row.line.paid); }
+function orderGroup(row) {
+  const key = row.status.key;
+  if (!row.line) return 'draft';
+  if (!row.line.paid || key === 'balance_due') return 'pay';
+  if (key === 'in_transit' || key === 'out_for_delivery') return 'transit';
+  if (key === 'delivered') return 'delivered';
+  return 'send';
+}
+function lineText(line) {
+  if (!line) return '';
+  const label = {final:tr('实付', 'Final'), prepaid:tr('已预付', 'Prepaid'), estimate:tr('预估', 'Estimate')}[line.amount_kind];
+  return esc(tr(line.name || line.service, line.name_en || line.name || line.service)) +
+    (line.amount != null ? ' · <span class="panel-amount">¥' + money(line.amount) + '</span> <span>' + label + '</span>' : '');
+}
+function renderHeaderShop() {
+  const count = cartRows().length;
+  $('cart-count').hidden = !count;
+  $('cart-count').textContent = count > 99 ? '99+' : String(count);
+  $('open-cart').setAttribute('aria-label', tr('购物车', 'Cart') + (count ? tr('，' + count + ' 单待付款', ', ' + count + ' to pay') : ''));
+  if (headerPanel) renderHeaderPanel();
+}
+function renderHeaderPanel() {
+  const panel = $('header-panel');
+  if (headerPanel === 'cart') {
+    const rows = cartRows();
+    panel.innerHTML = '<h2 id="header-panel-title">' + tr('购物车', 'Cart') + (rows.length ? tr('（' + rows.length + '）', ' (' + rows.length + ')') : '') + '</h2>' +
+      '<p class="panel-sub">' + tr('已选好渠道、还没付款的寄件。', 'Shipments with a line chosen, not paid yet.') + '</p>' +
+      (rows.length ? '<ul class="panel-list">' + rows.map(row =>
+        '<li class="panel-item"><strong>' + esc(taskLabel(row)) + '</strong>' +
+        '<div class="panel-meta">' + lineText(row.line) + '</div>' +
+        '<div class="panel-meta">' + statusPill(row.status) + esc(tr('下一步：' + row.status.next_zh, 'Next: ' + row.status.next_en)) + '</div>' +
+        '<div class="panel-actions"><button type="button" class="text-button" data-unselect="' + esc(row.id) + '" data-mutation>' + tr('移出购物车', 'Remove') + '</button>' +
+        '<button type="button" class="button primary" data-history-id="' + esc(row.id) + '" data-history-view="' + esc(row.status.view) + '" data-mutation>' +
+        (row.status.key === 'pay' ? tr('去付款', 'Pay') : tr('去填写', 'Continue')) + ' →</button></div></li>').join('') + '</ul>' +
+        '<p class="panel-foot">' + tr('预估运费按网页报价，仓库称重后多退少补。移出购物车只是取消选好的渠道，寄件还在“订单”里。', 'Estimates follow the site’s quote; the difference is settled after weighing. Removing only cancels the chosen line; the shipment stays in Orders.') + '</p>'
+        : '<div class="panel-empty">' + tr('购物车是空的。比较运费、选好渠道后，没付款的寄件会放在这里。', 'Your cart is empty. Once you choose a line, unpaid shipments wait here.') +
+          '<br><button type="button" class="button secondary" data-panel-go="rates">' + tr('去寄件', 'Ship a parcel') + ' →</button></div>');
+  } else {
+    const rows = orderRows(), counts = {};
+    for (const row of rows) counts[orderGroup(row)] = (counts[orderGroup(row)] || 0) + 1;
+    const shown = rows.filter(row => orderTab === 'all' || orderGroup(row) === orderTab);
+    panel.innerHTML = '<h2 id="header-panel-title">' + tr('我的订单', 'My orders') + '</h2>' +
+      '<div class="panel-tabs" role="tablist">' + ORDER_TABS.map(([key, zh, en]) => {
+        const n = key === 'all' ? rows.length : counts[key] || 0;
+        return '<button type="button" role="tab" data-order-tab="' + key + '" aria-selected="' + (orderTab === key) + '">' + tr(zh, en) + (n ? '<span class="count">' + n + '</span>' : '') + '</button>';
+      }).join('') + '</div>' +
+      (shown.length ? '<ul class="panel-list">' + shown.map(row =>
+        '<li><button type="button" class="panel-item panel-order" data-history-id="' + esc(row.id) + '" data-history-view="' + esc(row.status.view) + '" data-mutation>' +
+        '<span class="panel-top"><strong>' + esc(taskLabel(row)) + '</strong>' + statusPill(row.status) + '</span>' +
+        '<span class="panel-meta">' + esc(orderDate(row.updated_at)) + (row.line ? ' · ' + lineText(row.line) : '') + '</span>' +
+        (row.status.eta_from ? '<span class="panel-meta">' + esc(etaText(row.status.eta_from, row.status.eta_to, row.status.delivered)) + '</span>'
+          : '<span class="panel-meta">' + esc(row.status.done ? tr(row.status.next_zh, row.status.next_en) : tr('下一步：' + row.status.next_zh, 'Next: ' + row.status.next_en)) + '</span>') +
+        '</button></li>').join('') + '</ul>'
+        : '<div class="panel-empty">' + (orderTab === 'all' ? tr('还没有寄件记录。', 'No shipments yet.') : tr('这一栏暂时没有订单。', 'Nothing here yet.')) + '</div>');
+  }
+}
+function orderDate(value) {
+  return value ? new Date(value).toLocaleDateString(tr('zh-CN', 'en-US'), {month:'numeric', day:'numeric'}) : '';
+}
+function openHeaderPanel(kind) {
+  headerPanel = headerPanel === kind ? null : kind;
+  for (const button of all('[data-header-panel]')) button.setAttribute('aria-expanded', String(button.dataset.headerPanel === headerPanel));
+  $('header-panel').hidden = !headerPanel;
+  // On a phone the panel spans the screen just under the icons, wherever the header has wrapped them.
+  $('header-panel').style.setProperty('--panel-top', Math.round($('open-cart').getBoundingClientRect().bottom + 8) + 'px');
+  if (headerPanel) { renderHeaderPanel(); refreshHistory().catch(() => {}); }
+}
+function closeHeaderPanel() { if (headerPanel) openHeaderPanel(headerPanel); }
+
 // Tracking page: the customer's own shipments with Parcel Desk and where each one stands.
 function renderMyShipments() {
   const rows = historyRows.filter(row => !row.is_demo && listed(row) && (row.origin || row.goods) && row.status).slice(0, 6);
@@ -1448,7 +1533,7 @@ function updateCurrentHistory() {
   const f = task.fields, tracking = task.tracking;
   const row = {id:task.id, origin:f.origin_province, city:f.destination_city, destination_zip:f.destination_zip, direction:f.direction,
     goods:f.goods, weight_kg:f.weight_kg, updated_at:task.updated_at, is_demo:task.is_demo,
-    selected_service:task.selected_service?.service, status:task.status,
+    selected_service:task.selected_service?.service, status:task.status, line:lineOf(task),
     tracking:tracking?.data_type === 'live_api' ? {number:tracking.tracking_number, status:tracking.status, queried_at:tracking.queried_at} : null};
   historyRows = [row, ...historyRows.filter(old => old.id !== task.id)];
   renderHistory();
@@ -1688,6 +1773,7 @@ go(viewForPath(), false, false);
 $('close-assistant').onclick = closeAssistant;
 document.addEventListener('keydown', event => {
   if ($('assistant-drawer').hidden) return;
+  if (event.key === 'Escape' && headerPanel) { const opener = headerPanel === 'cart' ? $('open-cart') : $('open-orders'); closeHeaderPanel(); opener.focus(); return; }
   if (event.key === 'Escape' && (!assistant.classList.contains('assistant-inline') || assistant.contains(document.activeElement))) { closeAssistant(); return; }
   if (event.key !== 'Tab' || !smallScreen.matches) return;
   const focusable = [...$('assistant-drawer').querySelectorAll('button, a[href], input, select, textarea, summary')]
@@ -1698,6 +1784,26 @@ document.addEventListener('keydown', event => {
 });
 
 document.addEventListener('click', event => {
+  const panelButton = event.target.closest('[data-header-panel]');
+  if (panelButton) { openHeaderPanel(panelButton.dataset.headerPanel); return; }
+  const tab = event.target.closest('[data-order-tab]');
+  if (tab) { orderTab = tab.dataset.orderTab; renderHeaderPanel(); return; }
+  const panelGo = event.target.closest('[data-panel-go]');
+  if (panelGo) { closeHeaderPanel(); go(panelGo.dataset.panelGo, true); return; }
+  const unselect = event.target.closest('[data-unselect]');
+  if (unselect) {
+    run(tr('正在移出购物车…', 'Removing…'), async () => {
+      const id = unselect.dataset.unselect;
+      const target = id === task.id ? task : await api('/api/task?id=' + encodeURIComponent(id));
+      const data = await api('/api/unselect', {id, version:target.version});
+      if (id === task.id) { task = data.task; render(); }
+      await refreshHistory();
+      toast(tr('已移出购物车，寄件还在订单里', 'Removed from the cart; the shipment is still in Orders'));
+    });
+    return;
+  }
+  if (headerPanel && !event.target.closest('#header-panel')) closeHeaderPanel();
+  else if (headerPanel && event.target.closest('[data-history-id]')) closeHeaderPanel();
   const ask = event.target.closest('[data-ask]');
   if (ask) { openAssistant(ask); return; }
   if (event.target.closest('[data-model-settings]')) { openModelSettings(); return; }

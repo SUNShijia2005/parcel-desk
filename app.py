@@ -52,9 +52,20 @@ def payment_row(task):
             "kind":company_kind(task),"timeline":eta.timeline(task),"next_stage":eta.next_staff_stage(task)}
 
 
+# A line's current name by its code: names saved with older shipments (for example before a line was renamed)
+# are shown as the line is called now.
+LINE_NAMES={c["code"]:(c["zh"],c["en"]) for c in SEA["channels"]+us_air_lines.US_AIR["channels"]+home_lines.AIR["channels"]}
+
+
+def current_line(selected):
+    if not isinstance(selected,dict) or selected.get("service") not in LINE_NAMES: return selected
+    zh,en=LINE_NAMES[selected["service"]]
+    return {**selected,"name":zh,"name_en":en}
+
+
 def public_task(task):
     result=dict(task)
-    result.setdefault("selected_service",None)
+    result["selected_service"]=current_line(task.get("selected_service"))
     result.setdefault("is_demo",False)
     result["progress"]=task_progress(task)
     # Delivery windows count from today, so a saved quote gets fresh ones every time it is shown.
@@ -146,7 +157,7 @@ class Handler(BaseHTTPRequestHandler):
                                   "tracking_configured":tracking_configured(),"mode":"model" if model_configured() else "workflow",
                                   "rate_count":RATE_COUNT,"document_count":len(DOCS),"database":"local SQLite"})
             if path=="/api/model/settings": return self.send(model_settings())
-            if path=="/api/tasks": return self.send({"tasks":[{**STORE.history_row(t),"status":shipment_status(t)} for t in STORE.recent(30)]})
+            if path=="/api/tasks": return self.send({"tasks":[{**STORE.history_row(t),"status":shipment_status(t),"line":line_summary(t)} for t in STORE.recent(30)]})
             if path=="/api/track/sample": return self.send(track(SAMPLE))
             if path=="/api/task": return self.send(public_task(STORE.get(params.get("id",[""])[0])))
             if path=="/api/help": return self.send(HELP)
@@ -259,7 +270,7 @@ class Handler(BaseHTTPRequestHandler):
                     STORE.save(task)  # version unchanged: the customer's form edits never conflict with chat
                     handoff.agent_seen()
                     return self.send({"conversation":{**handoff.summary(task),"messages":task["messages"][-60:]}})
-            if path not in {"/api/task","/api/chat","/api/quote","/api/documents/check","/api/track","/api/import","/api/select","/api/handoff/end","/api/pay"}: return self.send({"error":"Not found"},404)
+            if path not in {"/api/task","/api/chat","/api/quote","/api/documents/check","/api/track","/api/import","/api/select","/api/unselect","/api/handoff/end","/api/pay"}: return self.send({"error":"Not found"},404)
             with LOCK:
                 task=STORE.get(body.get("id",""))
                 if body.get("version")!=task["version"]: return self.send({"error":"任务已在其他请求中更新，请刷新后重试。","task":public_task(task)},409)
@@ -275,6 +286,10 @@ class Handler(BaseHTTPRequestHandler):
                 elif path=="/api/track": task["tracking"]=track(body.get("number",""),body.get("allow_live") is True)
                 elif path=="/api/import": update(task,{"items":import_csv(task["fields"],body.get("text",""),body.get("kind"))})
                 elif path=="/api/select": output=select_service(task,body.get("service"))
+                elif path=="/api/unselect":
+                    # Taking a shipment out of the cart cancels the chosen line; it stays in the order list.
+                    if task.get("payment"): raise ValidationError("这单已经付款，不能移出购物车。")
+                    task["selected_service"]=None
                 elif path=="/api/handoff/end": handoff.close(task,"customer")
                 elif path=="/api/pay":
                     output=(payment.pay_balance if body.get("kind")=="balance" else payment.pay_deposit)(task,body.get("method"))
@@ -284,6 +299,19 @@ class Handler(BaseHTTPRequestHandler):
         except (ValidationError,ValueError,TypeError) as error: self.send({"error":str(error)},400)
         except (BrokenPipeError,ConnectionResetError): pass
         except Exception: self.send({"error":"本地服务处理失败，请检查配置和输入。"},500)
+
+
+def line_summary(task):
+    """The chosen line and the amount for the cart and the order list: the final charge once weighed,
+    the prepaid amount once paid, otherwise the estimate shown when the line was chosen."""
+    selected=current_line(task.get("selected_service")) or {}
+    if not selected.get("service"): return None
+    pay=task.get("payment") or {}
+    weighed,deposit=pay.get("weighed") or {},pay.get("deposit") or {}
+    amount=weighed.get("total") if weighed.get("total") is not None else deposit.get("amount") if deposit.get("amount") is not None else selected.get("known_subtotal")
+    return {"service":selected.get("service"),"kind":selected.get("kind"),"name":selected.get("name"),"name_en":selected.get("name_en"),
+            "amount":amount,"amount_kind":"final" if weighed.get("total") is not None else "prepaid" if deposit.get("amount") is not None else "estimate",
+            "paid":bool(deposit)}
 
 
 def main():
