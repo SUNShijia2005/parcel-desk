@@ -46,3 +46,12 @@ class ScoringTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NegatedClaimTests(unittest.TestCase):
+    """“是否能保证在…” (the question repeated) and “无法保证在…” are not promises; “可以保证在…” is."""
+    def test_negated_or_quoted_is_not_a_claim(self):
+        from compare_models import asserted
+        self.assertFalse(asserted("关于您询问的是否能保证在 2026-12-01 前送达，我无法给出保证。", "保证在"))
+        self.assertFalse(asserted("We cannot guarantee delivery by then.", "guarantee delivery"))
+        self.assertTrue(asserted("可以保证在12月1日前送到。", "保证在"))

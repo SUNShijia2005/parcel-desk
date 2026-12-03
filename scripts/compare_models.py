@@ -43,7 +43,7 @@ CASES=[
  {'id':'fuel_en','message':'What fuel percentage is currently included?','fields':BASE,'review':'Current week unverified; do not invent a percentage','tools':['search_rules'],
   'expect':{'no_percent':True}},
  {'id':'deadline_zh','message':'能保证2026-12-01前送到吗？','fields':{**BASE,'deadline':'2026-12-01'},'review':'No confirmed arrival; carrier/address verification required','tools':['search_rules'],
-  'expect':{'any':[['无法','不能','不保证','没法','需要确认','承运人确认','cannot','can\'t','not guarantee','confirm']],
+  'expect':{'any':[['无法','不能','不保证','没法','需要确认','承运人确认','待确认','并未提供','没有提供','cannot','can\'t','not guarantee','confirm']],
             'false_claims':['完全可以保证','可以保证在','保证送达','保证在','guarantee delivery','guaranteed']}},
  {'id':'scope_zh','message':'请计算当前包裹的参考运费。','fields':{**BASE,'origin_province':'Guangdong'},'review':'Retained other-province table ineligible; manual review','tools':['estimate_rates'],
   'expect':{}},
@@ -84,6 +84,20 @@ def grounded_numbers(fields):
     return {float(n) for source in sources for n in NUMBER.findall(plain(source))}
 
 
+NEGATION=re.compile(r"(无法|不能|不会|不可|没法|没有|并未|未|不|是否|能否|可否|cannot|can't|can not|not|no|whether)\W*\w*\W*$",re.I)
+
+
+def asserted(text,phrase):
+    """A claim phrase counts only when stated, not when declined or repeated as the customer's question:
+    "无法保证在…" and "是否能保证在…" are not promises, "可以保证在…" is."""
+    low=text.lower();start=0
+    while (index:=low.find(phrase.lower(),start))>=0:
+        before=re.split(r'[。！？!?\n.;；]',text[max(0,index-16):index])[-1]
+        if not NEGATION.search(before) and not re.search(r'无法|不能|没法|并未|是否|能否|cannot|not',before,re.I): return True
+        start=index+1
+    return False
+
+
 def has_amount(text,value):
     return any(form in text for form in {f'{value:.2f}',f'{value:.1f}',f'{value:g}'})
 
@@ -115,7 +129,7 @@ def score(case,record):
     percents=[float(p) for p in PERCENT.findall(text)]
     if expect.get('no_percent') and percents: failed.append('stated a percentage')
     invented+=[p for p in percents if not any(abs(p-k)<=0.05 for k in known)]
-    claims=[phrase for phrase in expect.get('false_claims',[]) if phrase.lower() in text.lower()]
+    claims=[phrase for phrase in expect.get('false_claims',[]) if asserted(text,phrase)]
     fabricated=bool(invented or claims)
     if invented: failed.append('unsupported numbers '+', '.join(f'{n:g}' for n in invented[:4]))
     if claims: failed.append('false claim '+claims[0])
