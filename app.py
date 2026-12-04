@@ -279,8 +279,10 @@ class Handler(BaseHTTPRequestHandler):
                 if path=="/api/chat":
                     # The page the customer asks from is context for this turn only; it is never stored.
                     task["_page"]=body.get("page") if body.get("page") in {"rates","documents","summary","tracking"} else None
+                    # The customer's other shipments, so "where is my order from last week?" can be answered.
+                    task["_orders"]=order_rows(task["id"])
                     try: output=chat(task,body.get("message",""))
-                    finally: task.pop("_page",None)
+                    finally: task.pop("_page",None); task.pop("_orders",None)
                 elif path=="/api/quote": task["quote"]=quote(task["fields"])
                 elif path=="/api/documents/check": task["checks"]=shipment_check(task)
                 elif path=="/api/track": task["tracking"]=track(body.get("number",""),body.get("allow_live") is True)
@@ -312,6 +314,22 @@ def line_summary(task):
     return {"service":selected.get("service"),"kind":selected.get("kind"),"name":selected.get("name"),"name_en":selected.get("name_en"),
             "amount":amount,"amount_kind":"final" if weighed.get("total") is not None else "prepaid" if deposit.get("amount") is not None else "estimate",
             "paid":bool(deposit)}
+
+
+def order_rows(exclude):
+    """Other shipments with a chosen company line, newest first, for the assistant."""
+    rows=[]
+    for other in STORE.recent(30):
+        selected=(other.get("selected_service") or {}).get("service")
+        if other["id"]==exclude or other.get("is_demo") or not selected or selected in {"IE","IP","IPE"}: continue
+        f=other.get("fields") or {}
+        sides=[f.get("origin_province"),f.get("destination_city") or f.get("destination_zip")]
+        if f.get("direction")=="us_cn": sides.reverse()
+        label=" · ".join(str(x) for x in [f.get("goods")," → ".join(str(s) for s in sides if s)] if x)
+        status=shipment_status(other)
+        rows.append({"label":label or "寄件","status_zh":status["zh"],"status_en":status["en"],"eta_from":status.get("eta_from"),
+                     "eta_to":status.get("eta_to"),"delivered":status.get("delivered")})
+    return rows
 
 
 def main():

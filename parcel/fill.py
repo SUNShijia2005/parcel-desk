@@ -18,8 +18,9 @@ SEGMENTS = re.compile(r"[，,；;。\n]+|还有|以及|(?<!和)和(?!服)")
 
 
 # Who the US party is: the recipient for parcels to the US, the pickup sender for luggage home.
-US_LABEL = {"recipient": re.compile(r"(?:收件人|收货人|名字|姓名|recipient|name)\s*(?:是|叫|为|:|：)?\s*([A-Za-z][A-Za-z .'-]{1,58}[A-Za-z.])", re.I),
-            "sender": re.compile(r"(?:寄件人|取件人|发件人|名字|姓名|sender|name)\s*(?:是|叫|为|:|：)?\s*([A-Za-z][A-Za-z .'-]{1,58}[A-Za-z.])", re.I)}
+# "收件人改成 Wang Lei", "the recipient is Li Hua", "change the recipient to Li Hua" all name the US party.
+US_LABEL = {"recipient": re.compile(r"(?:收件人|收货人|名字|姓名|\brecipient)(?:'s name)?\s*(?:name\s*)?(?:是|叫|为|改成|改为|换成|更正为|:|：|\bis\b|\bto\b|should be|will be)?\s*([A-Za-z][A-Za-z .'-]{1,58}[A-Za-z.])", re.I),
+            "sender": re.compile(r"(?:寄件人|取件人|发件人|名字|姓名|\bsender|\bmy name)(?:'s name)?\s*(?:name\s*)?(?:是|叫|为|改成|改为|换成|更正为|:|：|\bis\b|\bto\b|should be|will be)?\s*([A-Za-z][A-Za-z .'-]{1,58}[A-Za-z.])", re.I)}
 
 
 def _us_party(task, message, role="recipient"):

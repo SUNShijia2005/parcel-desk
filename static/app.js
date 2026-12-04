@@ -661,7 +661,7 @@ function renderChecks() {
   const sea = ['sea', 'air'].includes(check.kind);
   const headline = sea ? (!check.issues.length ? (check.kind === 'air' ? tr('寄件人、收件人和货品清单已填好', 'Pickup, recipient and items are complete') : tr('收件人和货品清单已填好', 'Recipient and items are complete')) : tr('需要修正 ' + check.issues.length + ' 项', check.issues.length + ' to fix'))
     : (!check.issues.length ? tr('基础字段和数量、金额核对通过', 'Fields, quantities and amounts check out') : tr('需要修正 ' + check.issues.length + ' 项信息', check.issues.length + ' to fix'));
-  $('document-output').innerHTML = '<article class="card check-result ' + (!check.issues.length ? 'good' : '') + '"><div class="card-head"><h2>' + headline + '</h2><span class="pill">' + (sea ? tr('申报合计 ', 'Declared ') : tr('合计 ', 'Total ')) + money(check.calculated_total) + ' ' + esc(check.currency || '') + '</span></div>' + check.issues.map((issue, i) => '<button class="issue" data-issue="' + i + '">↳ ' + esc(issue.message) + '</button>').join('') + '<p class="quote-note">' + tr('寄出前还要做：', 'Before shipping: ') + check.review_items.map(item => esc(REVIEW_PLAIN[item] ? tr(...REVIEW_PLAIN[item]) : item)).join(tr('；', '; ')) + tr('。', '.') + '</p><button class="button secondary" data-go="summary">' + tr('查看准备清单 →', 'View checklist →') + '</button></article>';
+  $('document-output').innerHTML = '<article class="card check-result ' + (!check.issues.length ? 'good' : '') + '"><div class="card-head"><h2>' + headline + '</h2><span class="pill">' + (sea ? tr('申报合计 ', 'Declared ') : tr('合计 ', 'Total ')) + money(check.calculated_total) + ' ' + esc(check.currency || '') + '</span></div>' + check.issues.map((issue, i) => '<button class="issue" data-issue="' + i + '">↳ ' + esc(issueText(issue)) + '</button>').join('') + '<p class="quote-note">' + tr('寄出前还要做：', 'Before shipping: ') + check.review_items.map(item => esc(REVIEW_PLAIN[item] ? tr(...REVIEW_PLAIN[item]) : item)).join(tr('；', '; ')) + tr('。', '.') + '</p><button class="button secondary" data-go="summary">' + tr('查看准备清单 →', 'View checklist →') + '</button></article>';
   check.issues.forEach(issue => {
     const elements = [issueElement(issue)];
     for (const field of issue.related_fields || []) {
@@ -2696,6 +2696,7 @@ function errorText(message) {
 // Document-check problems, by their code, in English.
 function issueText(issue) {
   if (language !== 'en') return issue.message;
+  if (issue.message_en) return issue.message_en;
   const line = issue.item_index != null ? 'Line ' + (issue.item_index + 1) + ': ' : '';
   const code = issue.code || '';
   if (code === 'chinese_us_party') return 'The US side\'s name and address must be in English letters, e.g. Wang Xiaoming.';

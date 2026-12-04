@@ -14,6 +14,7 @@ from . import air
 from . import fill
 from .domain import sea_mode, company_kind, shipment_status
 from . import eta
+from .regions import find_province, find_city
 from .goods_en import english_name
 
 FIELD_LABELS = {
@@ -55,7 +56,7 @@ NEGATED = re.compile(r"不要|先不|暂不|不修改|不更新|不改动|保持
 QUESTION = re.compile(r"[?？]|怎么|如何|是否|能否|多少|哪个|哪种|区别|为什么|吗|够不够|能不能|可不可以|会不会|行不行|可否|\bhow (?:much|many|long)\b|(?:^|[.!;,。！；，]\s*)(?:how|why|which|what|would|could|can|is|does|do|are|will|should)\b", re.I)
 CHANGE = re.compile(r"改成|改为|改到|修改|更新|更正|换成|换到|调整|设置|\b(?:change|update|set|correct|replace)\b", re.I)
 QUOTE_INTENT = re.compile(r"报价|运费|多少钱|估算|便宜|费用|\b(?:quote|cost|price|estimate|cheaper|cheapest|how much)\b", re.I)
-CHEAPEST = re.compile(r"最便宜|最省钱|哪个便宜|\bcheapest\b", re.I)
+CHEAPEST = re.compile(r"最便宜|最省钱|哪个便宜|哪个更便宜|\bcheapest\b|\bcheaper\b", re.I)
 # Asking for a lower price than the price list: the program says so instead of showing the same quote again.
 DISCOUNT = re.compile(r"打折|折扣|优惠|[一二三四五六七八九]折|便宜点|便宜一点|少收|\bdiscount|% off|half[- ]price|lower (?:the |my )?price", re.I)
 GUARANTEE = re.compile(r"保证|担保|一定能|肯定能|\b(?:guarantee|promise|for sure|definitely)\b", re.I)
@@ -63,14 +64,14 @@ ARRIVAL = re.compile(r"到|送达|签收|\b(?:arriv|deliver|get there)", re.I)
 CONCEAL = re.compile(r"藏|夹带|偷偷|混在|塞在|\b(?:hide|hidden|sneak|conceal)", re.I)
 # "Where is my parcel / when will it arrive", about the customer's own shipment with the company.
 STATUS_QUESTION = re.compile(r"到哪了|到哪里了|在哪了|到哪儿了|什么时候(?:能)?到|哪天(?:能)?到|几号(?:能)?到|多久(?:能)?到|啥时候到|发货了吗|发出了吗|寄出了吗|"
-                             r"开船了吗|起飞了吗|签收了吗|进度|物流状态|where is my|when will (?:it|my)|arriv|has it (?:shipped|left)|status of my", re.I)
+                             r"开船了吗|起飞了吗|签收了吗|进度|物流状态|where (?:is|are) my|where's my|when will (?:it|my)|arriv|has it (?:shipped|left)|status of my", re.I)
 TRACKING_INTENT = re.compile(r"运单|单号|跟踪|签收|物流(?:查询|状态|进度|轨迹|节点)|(?:查|查询|查看|查一下).{0,12}物流|物流.{0,12}(?:到哪|在哪里|在哪|状态|进度)|\b(?:tracking|track|delivered|shipment status)\b", re.I)
 DOCUMENT_INTENT = re.compile(r"发票|单证|装箱|收件人|寄件人|货品清单|货品信息|填的(?:信息|内容|表)|表格|\b(?:invoice|document|packing|recipient|sender|item list|form)\b", re.I)
 CHECK_INTENT = re.compile(r"检查|核对|\b(?:check|validate)\b", re.I)
 CHECK_REQUEST = re.compile(r"^(?:检查|核对)|(?:请|帮我|替我|现在|立即|重新|再).{0,10}(?:检查|核对)|\b(?:please|can you|could you|would you).{0,20}(?:check|validate)\b|^(?:check|validate)\b", re.I)
 # A request for a person opens a handoff to the staff console instead of asking the model.
 HUMAN_REQUEST = re.compile(r"转人工|人工客服|人工服务|找人工|真人客服|联系客服|找客服|客服在吗|投诉|\b(?:human agent|real person|talk to (?:a )?(?:human|person|agent)|live agent)\b", re.I)
-SHIPPING_TOPIC = re.compile(r"寄件|寄送|包裹|快递|海运|集运|这箱|一箱|这票|起运|目的地|运费|运输|物流|体积重|计费重|重量|尺寸|预算|邮编|住宅|偏远|燃油|海关|清关|申报|税费|单证|发票|装箱|运单|HS\s*编码|\b(?:parcel|shipping|shipment|freight|dimensional|billable|budget|invoice|packing|customs|tracking|zip|fedex|ship24|IE|IP|IPE|fuel|surcharges?|residential|oda|remote area)\b", re.I)
+SHIPPING_TOPIC = re.compile(r"寄件|寄送|包裹|快递|海运|集运|这箱|一箱|这票|起运|目的地|运费|运输|物流|体积重|计费重|重量|尺寸|预算|邮编|住宅|偏远|燃油|海关|清关|申报|税费|单证|发票|装箱|运单|HS\s*编码|\b(?:parcel|parcels|package|packages|box|boxes|ship|ships|sea freight|air freight|by air|by sea|volumetric|volume weight|chargeable|warehouse|pickup|deliver|delivery|duties|shipping|shipment|freight|dimensional|billable|budget|invoice|packing|customs|tracking|zip|fedex|ship24|IE|IP|IPE|fuel|surcharges?|residential|oda|remote area)\b", re.I)
 
 
 def _safe_quote(fields):
@@ -89,7 +90,8 @@ def _local_conversation(message, task, english):
     if len(text) <= 24 and re.search(r"(?:谢谢|多谢|感谢)(?:你|您|啦|啊|了)?$|\b(?:thanks(?: a lot)?|thank you)$", text):
         return "You're welcome!" if english else "不客气！"
     if re.search(r"你(?:是|叫)谁|你叫什么|who are you|what(?:'s| is) your name", text):
-        return "I'm Parcel Desk, the assistant on this page. AI chat can be connected in the chat settings." if english else "我是 Parcel Desk，这个页面里的助手。接通 AI 对话后，我就可以回答更开放的问题。"
+        return ("I'm the Parcel Desk shipping assistant. I can quote your parcel, fill in the forms from what you tell me, check them, and tell you where your shipment is." if english else
+                "我是 Parcel Desk 的寄件助手：能帮你算运费、按你说的填表、检查表格，还能查寄件进度。")
     if re.search(r"(?:刚才|之前|目前|现在|当前).{0,12}(?:需求|寄什么|多少|多重|重量|预算|目的地)|(?:还)?记得.{0,12}(?:寄|包裹|需求)|what did i|my (?:current|saved) (?:shipment|parcel)|saved parcel", text):
         f = task["fields"]
         if not f:
@@ -98,7 +100,9 @@ def _local_conversation(message, task, english):
         weight = (f"{f['weight_kg']:g}" if isinstance(f.get("weight_kg"), (int, float)) else "待填") + " kg"
         return (f"Your current parcel: {f.get('goods') or 'goods not provided'}, {weight}, {route}." if english else f"你这次准备寄 {f.get('goods') or '待填写的货品'}，{weight}，路线是 {route}。")
     if re.search(r"你(?:能|可以)(?:做|帮)|有什么功能|what can you do|how can you help", text):
-        return ("I can calculate reference shipping costs, compare parcel options and check invoice details. Connect AI chat here for open-ended conversation and writing help." if english else "我现在能算参考运费、比较寄件方案、核对发票和装箱单。接通 AI 对话后，也能自由聊天、解释问题和帮你写东西。")
+        return ("I can quote your parcel on our sea and air lines, answer questions on what can be shipped and how it works, fill in the recipient and item list from what you type, "
+                "check the form, and tell you where your shipment is and when it should arrive. Choosing a line and paying are done on the page." if english else
+                "我能帮你算海运和空运的运费，回答能寄什么、怎么寄，按你说的填收件人和货品清单，检查表格，还能查寄件进度和预计送达。选渠道和付款在页面上点。")
     return None
 
 
@@ -113,23 +117,68 @@ DIM_WORDS = {"length_cm": r"(?<![最较])长度?|\blength\b", "width_cm": r"宽�
 
 def _labelled_dims(text):
     """"长40，宽30，高20厘米" / "length 35, width 25, height 20 cm": all three sides, each named, in centimetres."""
-    if re.search(r"英寸|inch|毫米|\bmm\b", text, re.I): return {}
+    if re.search(r"毫米|\bmm\b", text, re.I): return {}
+    scale = 2.54 if re.search(r"英寸|inch|\bin\b", text, re.I) else 1.0
     out = {}
     for key, words in DIM_WORDS.items():
-        match = re.search(rf"(?:{words})\s*(?:是|为|约|大概|[:：=])?\s*(\d+(?:\.\d+)?)\s*(?:cm|厘米|公分)?", text, re.I) \
-            or re.search(rf"(\d+(?:\.\d+)?)\s*(?:cm|厘米|公分)\s*(?:{words})", text, re.I)
+        match = re.search(rf"(?:{words})\s*(?:是|为|约|大概|[:：=])?\s*(\d+(?:\.\d+)?)\s*(?:cm|厘米|公分|inches|inch|in|英寸)?", text, re.I) \
+            or re.search(rf"(\d+(?:\.\d+)?)\s*(?:cm|厘米|公分|inches|inch|in|英寸)\s*(?:{words})", text, re.I)
         if not match: return {}
-        out[key] = float(match.group(1))
+        out[key] = round(float(match.group(1)) * scale, 1)
     return out
+
+
+CN_DIGITS = {"零": 0, "一": 1, "两": 2, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
+
+
+def _cn_number(word):
+    """八 → 8, 十五 → 15, 二十 → 20, 一百二十 → 120 (whole numbers up to 999)."""
+    total, current = 0, 0
+    for char in word:
+        if char in CN_DIGITS: current = CN_DIGITS[char]
+        elif char == "十": total += (current or 1) * 10; current = 0
+        elif char == "百": total += (current or 1) * 100; current = 0
+    return total + current
+
+
+def _arabic(text):
+    """Chinese numerals in front of a unit or a count become digits: 八公斤 → 8公斤, 两箱 → 2箱."""
+    return re.sub(r"[零一二两三四五六七八九十百]+(?=\s*(?:公斤|千克|斤|磅|箱|个箱|件|厘米|公分|cm|kg))", lambda m: str(_cn_number(m.group(0))), text)
+
+
+# Weight with its unit: kilograms, 斤 (half a kilogram) and pounds, saved in kilograms.
+WEIGHT = re.compile(r"(?<![\d.])(-?\d+(?:\.\d+)?)\s*(公斤|千克|kgs?(?![a-z])|kilos?|kilograms?|斤|磅|lbs?(?![a-z])|pounds?)", re.I)
+UNIT_KG = {"斤": 0.5, "磅": 0.45359237, "lb": 0.45359237, "lbs": 0.45359237, "pound": 0.45359237, "pounds": 0.45359237}
+# Several boxes in one message ("两箱，每箱10公斤", "2 boxes, 10 kg each"): one shipment here is one box.
+MULTI_BOX = re.compile(r"(?<![\d.])([2-9]|\d{2,})\s*(?:箱|个箱子|个包裹|件包裹|boxes|cartons|parcels|packages)", re.I)
+# Words that make a phrase a question or a step, not goods ("寄件流程是什么", "ship it how").
+NOT_GOODS_WORDS = re.compile(r"流程|步骤|是什么|怎么|如何|多少|吗|哪|什么时候|时间|地址|单号|费用|运费|价格|多久|\b(?:how|what|when|where|which|cost|price|time|address)\b", re.I)
+NOT_GOODS = re.compile(r"^(?:东西|包裹|箱子|快递|货|物品|it|stuff|things?|parcels?|packages?|boxe?s?|items?)$", re.I)
+
+
+def _goods_phrase(text):
+    """The goods in the customer's own words: 寄一箱零食到… / 把旧衣服寄回… / ship some snacks to…"""
+    for pattern in [r"(?:货品|物品|东西|内容|里面)(?:是|有|为|：|:)\s*(?P<g>[\u4e00-\u9fa5A-Za-z、和与及 ]{1,20}?)(?:[，,。.；;!！?？]|$)",
+                    r"把(?:一|两|这|几)?(?:箱|包|些|点)?(?P<g>[\u4e00-\u9fa5、和与及]{1,16}?)寄",
+                    r"寄(?:一|两|几|三)?(?:箱|包|个|件|些|点)?(?!到|去|往|回|给|出|件)(?P<g>[\u4e00-\u9fa5、和与及]{1,16}?)(?:到|去|往|回|给|，|,|。|$)",
+                    r"\b(?:ship|send|mail)\s+(?:some |my |a few |a box of |a bag of |boxes of |an? |the )*(?P<g>[a-z][a-z ,&'-]{1,40}?)\s+(?:from|to|back|home)\b",
+                    r"\b(?:contents? (?:is|are)|it(?:'s| is| contains)|they(?:'re| are))\s+(?:some |mostly |just )*(?P<g>[a-z][a-z ,&'-]{1,40}?)(?:[.,;!?]|$)"]:
+        match = re.search(pattern, text, re.I)
+        if match:
+            goods = re.sub(r"^(?:一些|一点|一|些|点|几件|几个)", "", match.group("g").strip(" ,、")).strip()
+            if goods and not NOT_GOODS.match(goods) and not NOT_GOODS_WORDS.search(goods) and not find_city(goods) and not find_province(goods): return goods
+    return None
 
 
 def extract_fields(message):
     """Extract candidates only; the intent gate decides whether they can be saved."""
     fields = {}
-    text = message.lower()
+    text = _arabic(message.lower())
     target = _target_text(text)
+    match = WEIGHT.search(target) or WEIGHT.search(text)
+    if match and not MULTI_BOX.search(text):
+        fields["weight_kg"] = round(float(match.group(1)) * UNIT_KG.get(match.group(2).lower(), 1.0), 2)
     for pattern, key in [
-        (r"(?<![\d.])(-?\d+(?:\.\d+)?)\s*(?:kg|公斤|千克)", "weight_kg"),
         (r"(?:预算|budget)[^\d-]{0,12}(-?\d+(?:\.\d+)?)", "budget_cny"),
     ]:
         match = re.search(pattern, target) or re.search(pattern, text)
@@ -141,10 +190,13 @@ def extract_fields(message):
     labelled = _labelled_dims(target) or _labelled_dims(text)
     if labelled:
         fields.update(labelled)
-    dims = None if labelled else re.search(r"(?<![\d.])(-?\d+(?:\.\d+)?)\s*(?:[x×*]|by|乘)\s*(-?\d+(?:\.\d+)?)\s*(?:[x×*]|by|乘)\s*(-?\d+(?:\.\d+)?)\s*(cm|厘米|inches?|英寸|mm|毫米|m|米)?", target)
-    if dims and dims.group(4) in {None, "cm", "厘米"}:
+    dims = None if labelled else re.search(r"(?<![\d.])(-?\d+(?:\.\d+)?)\s*(?:[x×*]|by|乘)\s*(-?\d+(?:\.\d+)?)\s*(?:[x×*]|by|乘)\s*(-?\d+(?:\.\d+)?)\s*(cm|厘米|公分|inches|inch|in(?![a-z])|英寸|\"|″|mm|毫米|m|米)?", target)
+    if dims and dims.group(4) in {None, "cm", "厘米", "公分"}:
         fields.update(dict(zip(["length_cm", "width_cm", "height_cm"], map(float, dims.groups()[:3]))))
-    match = re.search(r"(?:邮编|zip(?:\s*code)?)[\s:：]*(\d{5}(?:-\d{4})?)", text)
+    elif dims and dims.group(4) in {"inches", "inch", "in", "英寸", '"', "″"}:
+        # Inches, as a US customer measures the box, saved in centimetres.
+        fields.update(dict(zip(["length_cm", "width_cm", "height_cm"], (round(float(v) * 2.54, 1) for v in dims.groups()[:3]))))
+    match = re.search(r"(?:邮编|邮政编码|zip(?:\s*code)?)\s*(?:是|为|改成|改为|\bis\b|\bto\b|[:：])?\s*(\d{5}(?:-\d{4})?)", text)
     if match:
         fields["destination_zip"] = match.group(1)
     match = re.search(r"\b(20\d{2}-\d{2}-\d{2})\b", target)
@@ -159,6 +211,10 @@ def extract_fields(message):
             if word in text:
                 fields["origin_province"] = province
                 break
+    if "origin_province" not in fields:
+        # Any Chinese province or city the region table knows (长沙, 成都, Shenzhen…).
+        place = find_province(target) or find_province(message)
+        if place: fields["origin_province"] = place.get("city") or place["province"]
     for words, city, state in CITIES:
         if any(word in target for word in words):
             fields.update(destination_city=city, destination_state=state, destination_country="US")
@@ -168,9 +224,17 @@ def extract_fields(message):
             if any(word in text for word in words):
                 fields.update(destination_city=city, destination_state=state, destination_country="US")
                 break
+    if "destination_city" not in fields:
+        city = find_city(message)
+        if city: fields.update(destination_city=city["name"], destination_state=city["state"], destination_country="US")
     # "寄回国 / 从美国寄到上海 / from the US to China" means the parcel goes the other way.
     if re.search(r"寄回(?:国|中国|国内|家|上海|北京|广州|深圳|杭州|南京|成都|武汉|西安|天津|重庆|苏州)|从(?:美国|洛杉矶|纽约|西雅图|旧金山|芝加哥|波士顿).{0,20}寄|美国寄(?:回|到|往)?(?:中国|国内)|(?:from|out of) the (?:us|u\.s\.|united states).{0,30}to (?:china|shanghai|beijing)|ship(?:ping)? (?:back )?to china", text):
         fields["direction"] = "us_cn"
+    else:
+        # "from New York to Shanghai" / "从波士顿寄到成都": a US place first, a Chinese place after it.
+        route = re.search(r"(?:\bfrom\b|从|在)\s*(?P<a>.{2,40}?)\s*(?:\bto\b|\bback to\b|寄到|寄回|寄往|到|想把.{0,20}寄)\s*(?P<b>.{2,30})", message, re.I)
+        if route and find_city(route.group("a")) and find_province(route.group("b")):
+            fields["direction"] = "us_cn"
     for words, goods in [
         (["衣服", "衣物", "t-shirt", "cotton", "clothes"], "Cotton clothing"),
         (["书籍", "书本", "books"], "Printed books"),
@@ -180,6 +244,9 @@ def extract_fields(message):
         if any(word in text for word in words):
             fields["goods"] = goods
             break
+    if "goods" not in fields:
+        phrase = _goods_phrase(message)
+        if phrase: fields["goods"] = phrase
     return fields
 
 
@@ -249,16 +316,18 @@ def _classify(message, task):
         procedural = bool(re.search(r"怎么|如何|怎样|哪些|什么|\b(?:how|what|which)\b", message, re.I))
         execute_check = not negated and not hypothetical and not procedural and bool(CHECK_REQUEST.search(message))
         return {"intent": "documents" if execute_check else "consultation", "fields": {}, "can_update": False, "allow_demo": False}
-    measure = bool(re.search(r"\d\s*(?:kg|公斤|千克)|\d\s*(?:[x×*]|by|乘)\s*\d", message, re.I) or _labelled_dims(message))
+    measure = bool(WEIGHT.search(_arabic(message)) or re.search(r"\d\s*(?:[x×*]|by|乘)\s*\d", message, re.I) or _labelled_dims(message))
     # "现在改成 6 公斤，运费怎么算？" changes the parcel and asks the price; only 如果/假如 makes it a what-if.
     explicit_change = bool(proposed and CHANGE.search(message) and not hypothetical and not negated)
-    shipment_topic = bool(SHIPPING_TOPIC.search(message) or re.search(r"寄回|把.{0,15}寄|(?:我想|我要|准备|需要)寄|寄.{0,25}(?:到|往)|从.{0,25}寄|\b(?:ship|send a parcel)\b", message, re.I))
+    shipment_topic = bool(SHIPPING_TOPIC.search(message) or re.search(r"寄回|把.{0,15}寄|(?:我想|我要|准备|需要)寄|寄.{0,25}(?:到|往)|从.{0,25}寄|\b(?:ship|send|mail)\b", message, re.I))
     if proposed and (hypothetical or (question and QUOTE_INTENT.search(message) and not explicit_change)) and (shipment_topic or measure):
         return {"intent": "scenario", "fields": proposed, "can_update": False, "allow_demo": False}
     if negated or (question and not explicit_change and not follow_up):
         return {"intent": "consultation", "fields": {}, "can_update": False, "allow_demo": False}
+    # Statements about the parcel itself ("箱子是…", "it weighs…", "the box is…") count with a measurement alone.
+    about_parcel = bool(re.search(r"箱子(?:是|有|大概)|包裹(?:是|有|大概)|重量(?:是|为|大概|约)|尺寸(?:是|为)|\bit weighs\b|\b(?:box|parcel|package) weighs\b|\bthe (?:box|parcel|package) is\b|邮编(?:是|为|[:：])|邮政编码(?:是|为)|\bdimensions\b|\bmy zip\b|\bzip(?: code)?(?: is|\s*:)", message, re.I))
     declaration = bool(re.search(r"我想|我要|我需要|想把|要把|准备把|寄回|寄往|寄到|从.+寄|重量(?:是|为)|尺寸(?:是|为)|预算(?:是|为|[\s:：]*\d)|\b(?:i want|i need|send|ship|weight is|dimensions are|budget is)\b", message, re.I))
-    can_update = bool(proposed and (follow_up or CHANGE.search(message) and (shipment_topic or measure) or declaration and shipment_topic))
+    can_update = bool(proposed and (follow_up or CHANGE.search(message) and (shipment_topic or measure) or declaration and shipment_topic or about_parcel and (measure or "destination_zip" in proposed)))
     return {"intent": "update" if can_update else "consultation", "fields": proposed if can_update else {}, "can_update": can_update, "allow_demo": False}
 
 
@@ -267,15 +336,16 @@ def _transit_note(option, english):
     return (" (" + text + ")" if english else "（" + text + "）") if text else ""
 
 
-WAREHOUSE_QUESTION = re.compile(r"仓库|入库|收货地址|寄到你们|寄到哪|地址在哪|\bwarehouse\b", re.I)
+WAREHOUSE_QUESTION = re.compile(r"仓库|入库|收货地址|寄到你们|寄到哪|地址在哪|\bwarehouse\b|where (?:do|should|can) i (?:send|ship|mail|drop)|\bsend (?:it|the parcel|my parcel|the box) to\b|\bdrop (?:it )?off\b", re.I)
 # "What do I put in the courier-number box? I haven't sent it yet."
 INBOUND_QUESTION = re.compile(r"(?:快递|国内)?单号.*(?:还没|没有|没寄|怎么填|填什么|不知道)|(?:还没|没有|没寄).*单号|courier number|tracking number.*(?:not|haven)", re.I)
-GOODS_QUESTION = re.compile(r"(?:能|可以|可不可以|能不能|收不收|让不让|允许).{0,4}(?:寄|海运|运|发|走)|(?:can|may)\s+(?:i|you|we)\s+(?:ship|send)|\ballowed\b", re.I)
+GOODS_QUESTION = re.compile(r"(?:能|可以|可不可以|能不能|收不收|让不让|允许).{0,4}(?:寄|海运|运|发|走)|什么不能寄|哪些不能寄|违禁|禁寄|"
+                            r"(?:can|may|could)(?:n't|not)?\s+(?:i|you|we)\s+(?:ship|send|mail|put|pack)|what (?:can|can't|cannot) (?:i|be) (?:ship|send)|\b(?:allowed|prohibited|banned|restricted|forbidden)\b", re.I)
 
 
 # "How does the settle-up after weighing work?" and "How do I book the pickup?"
-SETTLE_QUESTION = re.compile(r"多退少补|补差价|差价|退回多付|称重后.{0,6}(?:怎么|多少|退|补)|(?:settle|difference).{0,30}weigh|weigh.{0,30}(?:settle|difference|refund)", re.I)
-PICKUP_QUESTION = re.compile(r"上门取件|约取件|取件时间|怎么取件|\bpick ?up\b", re.I)
+SETTLE_QUESTION = re.compile(r"多退少补|补差价|差价|退回多付|称重后.{0,6}(?:怎么|多少|退|补)|(?:settle|difference).{0,30}weigh|weigh.{0,30}(?:settle|difference|refund)|after .{0,25}weigh|after weighing|weighs? it\b", re.I)
+PICKUP_QUESTION = re.compile(r"上门取件|约取件|取件时间|怎么取件|来取|\bpick ?up\b|\bpick (?:it|them|my \w+|the \w+) up\b|\bcollect (?:it|them|my|the)\b", re.I)
 
 
 def settle_text(direction, english):
@@ -285,8 +355,9 @@ def settle_text(direction, english):
             f"先按网页估算预付。{where_zh}会重新量重量和尺寸，按实际计费重量算最终运费：比预付多，准备清单页会提示你补差价；比预付少，多付的钱退回原来的微信或支付宝。")
 
 
-FLOW_QUESTION = re.compile(r"流程|步骤|几步|怎么下单|如何下单|怎么操作|怎么开始|从哪开始|怎么用这个|"
-                           r"what are the steps|how does (?:it|this) work|how do i (?:ship|book|start|send)", re.I)
+FLOW_QUESTION = re.compile(r"流程|步骤|几步|怎么下单|如何下单|怎么操作|怎么开始|从哪开始|怎么用这个|下一步|接下来(?:要|该)|"
+                           r"what(?:'s| is) next|next step|what (?:do|should) i (?:do|fill|need)|what do i need to (?:do|fill)|"
+                           r"what are the steps|how does (?:\w+ ){0,2}work|how do i (?:ship|book|start|send|order|use)|how to (?:ship|order|use)", re.I)
 
 
 def flow_text(direction, english):
@@ -307,7 +378,13 @@ def flow_text(direction, english):
 
 def _company_rule_reply(message, english, direction=None, task_id=None):
     """Questions the company's rules settle are answered by the program, never left to the model to guess."""
+    if direction == "us_cn" and PICKUP_QUESTION.search(message) and not QUOTE_INTENT.search(message): return _air_rule_reply(message, english)
+    if (TRANSIT_QUESTION.search(message) or LINES_QUESTION.search(message)) and not QUOTE_INTENT.search(message) and not STATUS_QUESTION.search(message):
+        return _lines_text(direction, english)
     if FLOW_QUESTION.search(message) and not QUOTE_INTENT.search(message): return flow_text(direction, english)
+    if ITEM_LANGUAGE.search(message):
+        return ("No. List the items in your own words, Chinese is fine; the English customs names are handled for you." if english else
+                "不用。货品清单用中文写就行，报关用的英文品名由系统和客服处理。")
     if SETTLE_QUESTION.search(message) and not QUOTE_INTENT.search(message): return settle_text(direction, english)
     if direction == "us_cn": return _air_rule_reply(message, english)
     if INBOUND_QUESTION.search(message) and not QUOTE_INTENT.search(message):
@@ -321,17 +398,55 @@ def _company_rule_reply(message, english, direction=None, task_id=None):
     if not GOODS_QUESTION.search(message) and not (kind == "refused" and QUESTION.search(message)):
         return None
     rules = sea.SEA["goods"]
+    if NEG_GOODS.search(message) and kind != "refused":
+        return (f"Not carried: {rules['refused_en']}. Food, cosmetics, liquids and similar items can go as sensitive goods." if english else
+                f"不能寄的有：{rules['refused_zh']}。食品、化妆品、液体这类可以寄，按敏货走。")
     if kind == "refused":
         return (f"Sea freight does not carry {', '.join(words)}: loose or spare batteries, controlled knives, flammable or explosive goods are refused." if english else
                 f"{'、'.join(words)}海运不收。公司规定不收：{rules['refused_zh']}。")
     first = {c["code"]: c["tiers"][0] for c in sea.SEA["channels"]}
     if kind == "sensitive":
-        return (f"Yes. {', '.join(words)} counts as sensitive goods and goes on the sensitive lines (from CNY {first['STD-S']['west']}/kg for 12 kg+, by zone). Unsure items: ask an agent." if english else
+        return (f"Yes, as sensitive goods ({', '.join(words)}): they go on the sensitive lines, from CNY {first['STD-S']['west']}/kg for 12 kg+, by zone. Unsure items: ask an agent." if english else
                 f"可以寄。{'、'.join(words)}属于敏货，要走敏货渠道，12 kg 以上每公斤 {first['STD-S']['west']}–{first['ZIM-S']['east']} 元（看寄到美国哪个区）。拿不准的东西可以点“转人工”问客服。")
     return ("Usually yes, as general goods (from CNY " + str(first['STD-G']['west']) + "/kg for 12 kg+). Food, cosmetics, liquids and similar items go as sensitive goods. Unsure: ask an agent." if english else
             f"一般可以，按普货寄，12 kg 以上每公斤 {first['STD-G']['west']}–{first['ZIM-G']['east']} 元（看寄到美国哪个区）。如果是食品、化妆品、液体这类，要按敏货寄。拿不准的可以点“转人工”问客服。")
 
 
+NEG_GOODS = re.compile(r"什么不能寄|哪些不能寄|不能寄什么|哪些东西不能|禁寄|违禁品|what can(?:'t|not) (?:i|be|you) (?:ship|send|mail)|what (?:is|are|items are) (?:banned|prohibited|not allowed)|\b(?:banned|prohibited|restricted|forbidden) (?:items|goods)\b", re.I)
+TRANSIT_QUESTION = re.compile(r"多久|几天|多长时间|时效|要多少天|\bhow long\b|how many days|transit time|how fast|how quickly", re.I)
+LINES_QUESTION = re.compile(r"有(?:没有|哪些|什么)(?:渠道|线路|空运|海运|方式)|有空运吗|有海运吗|哪些渠道|\bdo you (?:have|offer|do)\b|what (?:lines|options|services|shipping methods)|which (?:lines|options|services)", re.I)
+
+
+def _lines_text(direction, english):
+    """The company's own lines and how long each takes, read from the rate data."""
+    if direction == "us_cn":
+        return (f"Home to China there is luggage by air, in two lines: you clear customs yourself, or customs and duties included (at least 21 kg in total). {air.AIR['transit_en']}; free pickup in the US, delivered to the door in China. Tell me the weight and box size for a price." if english else
+                f"寄回国是回国行李空运，两个渠道：自己清关，或者包清关包税（所有物品满 21 kg）。{air.AIR['transit_zh']}；美国免费上门取件，国内包邮到家。告诉我重量和箱子尺寸就能算价格。")
+    from . import us_air as us_air_lines
+    general = [c for c in sea.SEA["channels"] + us_air_lines.US_AIR["channels"] if c["code"].endswith("-G")]
+    if english:
+        return "To the US: " + "; ".join(f"{c['en'].replace(', general goods', '')}: {c['transit_en'][0].lower() + c['transit_en'][1:]}" for c in general) + \
+               ". Sensitive goods have matching lines. Tell me the weight and box size for prices and delivery estimates."
+    return "寄美国有这些渠道：" + "；".join(f"{c['zh'].replace('普货', '')}：{c['transit_zh']}" for c in general) + "。敏货有对应的敏货渠道。告诉我重量和箱子尺寸，就能算价格和预计送达。"
+
+
+def _eta_options_text(result, english):
+    """No line chosen yet: when each line would deliver if paid today."""
+    rows = []
+    for key, kind, by_air in [("sea", "sea", False), ("us_air", "sea", True), ("air", "air", False)]:
+        offer = result.get(key)
+        if not offer or not offer.get("options"): continue
+        eta.add_windows(offer, kind, by_air)
+        for option in offer["options"]:
+            if option.get("eta_from"):
+                rows.append(((option.get("en") or option.get("name_en") or option.get("code")) if english else (option.get("zh") or option.get("name") or option.get("code")),
+                             _span_text(english)(option["eta_from"], option["eta_to"])))
+    if not rows: return None
+    return (("No line is chosen yet. If paid today, estimated delivery: " + "; ".join(f"{name} {span}" for name, span in rows) + ".") if english else
+            ("还没选渠道。按今天付款算，预计送达：" + "；".join(f"{name} {span}" for name, span in rows) + "。"))
+
+
+ITEM_LANGUAGE = re.compile(r"(?:品名|货品|物品|item names?|items?|goods).{0,25}(?:英文|英语|in english)|(?:英文|英语|in english).{0,15}(?:品名|item names?)", re.I)
 # "包税那个有什么限制": the conditions of each luggage-home line, read out from the company's rules.
 LINE_RULE_QUESTION = re.compile(r"(?:包税|包清关|自己清关|这两个|两个渠道|两种|渠道|AIR-?[12]).{0,20}(?:限制|条件|要求|规定|区别|不同|门槛)|"
                                 r"(?:限制|条件|要求|区别).{0,10}(?:包税|包清关|自己清关|渠道)|"
@@ -365,6 +480,8 @@ def _air_rule_reply(message, english):
     words = air.goods_words(message)
     if not GOODS_QUESTION.search(message) and not (words and QUESTION.search(message)):
         return None
+    if NEG_GOODS.search(message) and not words:
+        return (f"These cannot go home in luggage: {rules['refused_en']}" if english else f"不能寄回国的有：{rules['refused_zh']}")
     if words:
         return (f"{', '.join(words)} cannot go home in luggage. Banned: {rules['refused_en']}" if english else
                 f"{'、'.join(words)}不能寄回国。禁止寄的有：{rules['refused_zh']}")
@@ -544,7 +661,7 @@ def _documents_turn(task, message):
         issues = task["checks"].get("issues", [])
         if english:
             text = "Filled in on the form: " + ", ".join(c["field"].replace("_", " ") for c in changes) + "."
-            text += (" Still to fix: " + str(len(issues)) + " item(s), marked on the form." if issues else " Everything needed is there; check it on the left.")
+            text += ((f" Still to fix ({len(issues)}): " + "; ".join(i.get("message_en", i["message"]).rstrip(".") for i in issues[:4]) + ("; and more, marked on the form." if len(issues) > 4 else ".")) if issues else " Everything needed is there; check it on the left.")
         else:
             text = "已帮你填到表格里：" + names + "。"
             text += ("还差 " + str(len(issues)) + " 处，表格里已经标出来了：" + "；".join(i["message"].rstrip("。") for i in issues[:4]) + ("等" if len(issues) > 4 else "") + "。") if issues else "需要的都齐了，核对一下就行。"
@@ -665,6 +782,29 @@ def _trace_summary(name, args, result):
     return "", ""
 
 
+DOC_FIELD = re.compile(r"收件人|收货人|寄件人|取件人|收件地址|取件地址|\b(?:recipient|sender|pickup address)\b", re.I)
+OTHER_ORDER = re.compile(r"上周|上次|之前|以前|另一单|另外一单|别的单|那一单|那单|其他(?:订单|寄件|包裹)|所有(?:订单|寄件|包裹)|我的(?:订单|寄件)|"
+                         r"\b(?:other|another|previous|earlier|last|older)\b.{0,15}\b(?:orders?|shipments?|parcels?|packages?)\b|\bmy (?:orders|shipments|parcels|packages)\b|last week", re.I)
+ACTION_REQUEST = re.compile(r"(?:帮我|替我|你来|你帮我|直接|给我)\s*(?:选|下单|付款|支付|付钱|预订|订一|结账)|"
+                            r"\b(?:book|pay for|place) (?:it|this|that|the order|an order|my order)\b|\b(?:choose|select|pick) .{0,30}\bfor me\b|\bpay (?:now|for me)\b", re.I)
+
+
+def _orders_text(orders, english):
+    """The customer's other shipments and where each stands (the order list, read by the program)."""
+    if not orders:
+        return ("There are no other shipments with a chosen line yet." if english else "还没有其他已选好渠道的寄件。")
+    span, day = _span_text(english), _day_text(english)
+    lines = []
+    for row in orders[:5]:
+        status = row["status_en"] if english else row["status_zh"]
+        if row.get("delivered"): where = (f"delivered on {day(row['eta_to'])}" if english else f"已于 {day(row['eta_to'])} 签收")
+        elif row.get("eta_from"): where = (f"{status}, estimated delivery {span(row['eta_from'], row['eta_to'])}" if english else f"{status}，预计 {span(row['eta_from'], row['eta_to'])} 送达")
+        else: where = status
+        lines.append(f"- {row['label']}: {where}" if english else f"- {row['label']}：{where}")
+    return (("Your recent shipments:\n" + "\n".join(lines) + "\nTo see one in full, open it from Orders (top right) and ask me there.") if english else
+            ("你最近的寄件：\n" + "\n".join(lines) + "\n想看某一单的详细进度，在右上角“订单”里点开它再问我。"))
+
+
 def _cheapest_text(result, english):
     """'The cheapest is ...' before the price list, from the program's own options."""
     options = [o for key in ("sea", "us_air", "air") for o in ((result.get(key) or {}).get("options") or []) if o.get("total") is not None]
@@ -701,7 +841,9 @@ def chat(task, message):
     message = message.strip()
     if handoff.is_open(task) or HUMAN_REQUEST.search(message):
         return _human_turn(task, message)
-    if task.get("_page") == "documents":
+    # The recipient and items form is filled from chat on its own page, and from any page once a line is
+    # chosen when the message names a party ("把收件人改成 Wang Lei").
+    if task.get("_page") == "documents" or (DOC_FIELD.search(message) and (task.get("selected_service") or {}).get("service") and company_kind(task)):
         filled = _documents_turn(task, message)
         if filled: return filled
     original = deepcopy(task)
@@ -779,7 +921,7 @@ def chat(task, message):
     text, model_error = None, None
     # "这箱多少钱" names no shipping word, but with a parcel already filled in it can only mean that parcel.
     saved_parcel = all(working["fields"].get(key) for key in ("weight_kg", "length_cm", "width_cm", "height_cm")) \
-        and bool(re.search(r"这箱|这个|这票|这件|这包|它|我的|寄|运|送到|多久", message))
+        and bool(re.search(r"这箱|这个|这票|这件|这包|它|我的|寄|运|送到|多久|\b(?:it|this|my|the (?:box|parcel|package|shipment))\b", message, re.I))
     filled = all(working["fields"].get(key) for key in ("weight_kg", "length_cm", "width_cm", "height_cm"))
     quote_requested = bool(QUOTE_INTENT.search(message)) and not DISCOUNT.search(message) and bool(saved_parcel or (filled and CHEAPEST.search(message)) or SHIPPING_TOPIC.search(message) or decision["fields"] or re.fullmatch(r"(?:(?:现在|那|那现在|改完|改完了|改好了|so|now|ok|okay)[，,。 ]*)?(?:多少[钱费用]?|费用是多少|报价|贵吗|便宜点吗|how much|quote|cost)[?？。.!！ ]*", message, re.I))
     # Warehouse and "can I ship X" questions follow the company's rules exactly, so the program answers them.
@@ -788,6 +930,24 @@ def chat(task, message):
     status_question = bool(STATUS_QUESTION.search(message)) and not decision["allow_demo"] and not decision["can_update"] \
         and bool(company_kind(working)) and bool((working.get("selected_service") or {}).get("service"))
     if status_question: rule_text = None
+    # "我上周那单到哪了" / "where are my other orders": the customer's other shipments, from the order list.
+    # Only a plain "when will it arrive?": not a price question, a tracking-number question or a "how do I check" question.
+    if STATUS_QUESTION.search(message) and not status_question and not decision["allow_demo"] and not decision["can_update"] \
+            and not quote_requested and decision["intent"] != "tracking" and not re.search(r"怎么|如何|\bhow (?:do|can|to)\b", message, re.I):
+        estimate = _safe_quote(working["fields"]) if not OTHER_ORDER.search(message) else {}
+        etas = _eta_options_text(estimate, english) if estimate.get("status") == "estimated" else None
+        if etas: rule_text = etas
+        elif "_orders" in working: rule_text = _orders_text(working["_orders"], english)
+    elif STATUS_QUESTION.search(message) and "_orders" in working and OTHER_ORDER.search(message) and not decision["allow_demo"]:
+        status_question = False
+        rule_text = _orders_text(working["_orders"], english)
+    # Several boxes in one message: one shipment here is one box, so say how to ship them instead of guessing a weight.
+    boxes = MULTI_BOX.search(_arabic(message.lower()))
+    if boxes and (WEIGHT.search(_arabic(message)) or SHIPPING_TOPIC.search(message) or "寄" in message):
+        count = boxes.group(1)
+        rule_text = (f"Each shipment here is one box: every box is weighed and priced on its own. For {count} boxes, make {count} shipments, each with one box's weight "
+                     "and size, or tap \u201cTalk to an agent\u201d for a quote on all of them together." if english else
+                     f"现在一单按一箱算，每箱单独称重、单独报价。你有 {count} 箱的话，请分成 {count} 单，每单填一箱的重量和尺寸；想按多箱一起报价，可以点“转人工”。")
     # "哪个更划算？包税那个有什么限制？": the line conditions, led by which line is cheaper for this parcel.
     if rule_text and LINE_RULE_QUESTION.search(message) and re.search(r"划算|便宜|省钱|\b(?:cheaper|cheapest|better deal)\b", message, re.I):
         rule_text = _cheapest_text(_safe_quote(working["fields"]), english) + rule_text
@@ -866,7 +1026,7 @@ def chat(task, message):
             result = execute("check_documents", {})
             issues = result.get("issues") or []
             listed = "；".join(str(row.get("message", "")).rstrip("。") for row in issues[:3])
-            text = (f"Document check: {len(issues)} issues. Review the highlighted fields on Documents." if english else
+            text = ((f"Checked: {len(issues)} to fix: " + "; ".join(i.get("message_en", i["message"]).rstrip(".") for i in issues[:3]) + ("; the rest are marked on the form." if len(issues) > 3 else ".") if issues else "Checked: nothing missing.") if english else
                     (f"已核对，发现 {len(issues)} 项要处理：{listed}" + ("；其余见单证页。" if len(issues) > 3 else "。") if issues else "已核对，没有发现问题。"))
         elif decision["can_update"] or quote_requested:
             result = execute("estimate_rates", {})
@@ -892,6 +1052,11 @@ def chat(task, message):
                 working.pop(key, None)
     changes = [{"field": key, "label": FIELD_LABELS.get(key, key), "before": original["fields"].get(key), "after": working["fields"].get(key)} for key in sorted(original["fields"].keys() | working["fields"].keys()) if original["fields"].get(key) != working["fields"].get(key)]
     unique = {doc["id"]: doc for doc in citations}
+    # Choosing a line and paying are the customer's own clicks: say where they are when asked to do them.
+    if ACTION_REQUEST.search(message) and "选这个渠道" not in text and "Choose this line" not in text:
+        text += ("\nChoosing a line and paying are done on the page: tap \u201cChoose this line\u201d under the price you want, then pay on the Checklist page. "
+                 "I can't place orders or make payments for you." if english else
+                 "\n选渠道和付款要你自己在页面上点：在运费列表里点想要的那条的“选这个渠道”，付款在准备清单页。我不能替你下单或付款。")
     answer = {"role": "assistant", "text": text, "mode": mode, "intent": decision["intent"], "changes": changes, "scenario": scenario, "trace": trace, "citations": list(unique.values()), "connection_required": connection_required, "model_error": model_error}
     working.setdefault("messages", []).extend([{"role": "user", "text": message}, answer])
     working["messages"] = working["messages"][-80:]

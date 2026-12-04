@@ -379,9 +379,48 @@ def sea_mode(task):
 
 def shipment_check(task):
     kind, fields = company_kind(task), task.get("fields") or {}
-    if kind == "sea": return sea_document_check(fields)
-    if kind == "air": return air_document_check(fields, (task.get("selected_service") or {}).get("service"))
-    return document_check(fields)
+    if kind == "sea": result = sea_document_check(fields)
+    elif kind == "air": result = air_document_check(fields, (task.get("selected_service") or {}).get("service"))
+    else: result = document_check(fields)
+    for row in result.get("issues", []): row["message_en"] = issue_english(row, kind)
+    return result
+
+
+ISSUE_FIELDS_EN = {"invoice_number": "invoice number", "ship_date": "ship date", "currency": "declared currency", "country_of_origin": "country of origin",
+                   "sender_name": "sender name", "sender_phone": "sender phone", "sender_address": "sender address",
+                   "recipient_name": "recipient name", "recipient_phone": "recipient phone", "recipient_address": "recipient address",
+                   "quantity": "quantity", "unit_price": "unit value", "packing_quantity": "packing quantity", "description": "item name"}
+
+
+def issue_english(row, kind):
+    """The English line for a check issue, built from its code and the numbers in the Chinese one."""
+    code, field, zh = row["code"], row.get("field"), row.get("message", "")
+    line = f"Line {row['item_index'] + 1}" if row.get("item_index") is not None else ""
+    name = (re.search(r"（(.+?)）", zh) or re.search(r"行 (.+?)：", zh))
+    named = f"{line} ({name.group(1)})" if name else line
+    fields = dict(ISSUE_FIELDS_EN)
+    if kind == "air":
+        fields.update(sender_name="US pickup contact name", sender_phone="US pickup phone", sender_address="US pickup address",
+                      recipient_name="recipient name in China", recipient_phone="recipient phone in China", recipient_address="recipient address in China")
+    numbers = re.findall(r"\d+(?:\.\d+)?", zh)
+    if code in {"missing_quantity", "missing_unit_price"}: return f"{named}: add the {fields[field]}."
+    if code.startswith("missing_") and code not in {"missing_items", "missing_description", "missing_street"}: return f"Missing {fields.get(field, field or 'field')}."
+    party = "US pickup contact" if (kind == "air" or field and field.startswith("sender")) else "US recipient"
+    return {
+        "chinese_us_party": f"The {party}'s name and address must be in English letters or pinyin, e.g. Wang Xiaoming.",
+        "missing_items": "Add the item list.",
+        "missing_description": f"{line}: add the item name.",
+        "vague_description": f"{line}: the item name is too vague; say what it is, e.g. T-shirt or snacks.",
+        "non_english_description": f"{line}: describe the item in English for the invoice.",
+        "zero_value": f"{line}: the unit value is zero; enter the declared value.",
+        "invalid_item": f"{line}: check the {fields.get(field, 'value')} (whole numbers for quantity, at most two decimals for value).",
+        "quantity_mismatch": f"{named}: the invoice says {numbers[1] if len(numbers) > 2 else '?'} and the packing list {numbers[-1] if numbers else '?'}.",
+        "invalid_total_precision": "The invoice total can have at most two decimal places.",
+        "total_mismatch": f"The total entered does not match the line-by-line total {numbers[-1] if numbers else ''}.",
+        "missing_street": "The address needs the house number and street first, e.g. 1 Main St, Boston, MA 02110.",
+        "zip_mismatch": f"The ZIP in the address is {numbers[0] if numbers else '?'}, but the price used {numbers[1] if len(numbers) > 1 else '?'}; the price depends on the ZIP, please check.",
+        "refused_item": f"{named} cannot go home in luggage: customs destroys the whole shipment if it is found. Take it out.",
+    }.get(code, zh)
 
 
 def inbound_numbers(value):

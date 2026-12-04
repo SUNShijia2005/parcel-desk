@@ -181,9 +181,9 @@ class ConversationCorrectnessTests(unittest.TestCase):
             chat(self.task, "不要查询官方示例运单")
         self.assert_saved_state_unchanged()
 
-    def test_unknown_unit_is_not_silently_centimeters(self):
+    def test_inches_are_converted_not_read_as_centimeters(self):
         chat(self.task, "把尺寸改成12x10x8 inches")
-        self.assert_saved_state_unchanged()
+        self.assertEqual([self.task["fields"][k] for k in ("length_cm", "width_cm", "height_cm")], [30.5, 25.4, 20.3])
 
     def test_negated_document_check_preserves_results(self):
         for message in ["不要检查我的发票", "Please do not check my invoice", "如果检查我的发票会发现什么？", "如何检查发票？", "What fields does the invoice check examine?"]:
