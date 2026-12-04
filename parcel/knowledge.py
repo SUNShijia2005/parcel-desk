@@ -25,7 +25,7 @@ AVG=sum(sum(c.values()) for c in COUNTS)/len(COUNTS)
 
 def retrieve(query,method="hybrid",limit=3):
     if not isinstance(query,str) or not query.strip(): return []
-    if method not in {"keyword","bm25","hybrid"}: raise ValueError("Unknown retrieval method")
+    if method not in {"keyword","bm25","tfidf","hybrid"}: raise ValueError("Unknown retrieval method")
     q=Counter(tokens(query)); bm=[]; tf=[]; kw=[]; n=len(DOCS)
     idf=lambda t:math.log(1+(n-DF[t]+.5)/(DF[t]+.5))
     for i,c in enumerate(COUNTS):
@@ -41,8 +41,8 @@ def retrieve(query,method="hybrid",limit=3):
         for ranking in [bm,tf]:
             for rank,(i,s) in enumerate(ranking,1): fused[i]+=1/(60+rank)
         ranking=sorted(fused.items(),key=lambda x:(-x[1],x[0]))
-    else: ranking=kw if method=="keyword" else bm
-    return [dict(DOCS[i],score=round(score,5),retrieval_method=method) for i,score in ranking[:max(1,min(limit,8))]]
+    else: ranking={"keyword":kw,"bm25":bm,"tfidf":tf}[method]
+    return [dict(DOCS[i],score=round(score,5),retrieval_method=method) for i,score in ranking[:max(1,min(limit,len(DOCS)))]]
 
 
 def references(ids):
