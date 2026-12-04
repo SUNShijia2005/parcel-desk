@@ -127,3 +127,19 @@ class EnglishCheckTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GuidelineTests(unittest.TestCase):
+    """Company rules are condition → action guidelines; the trace names the one that answered."""
+    def test_the_trace_names_the_rule(self):
+        cases = [(sim.blank(sim.LA), "能寄充电宝吗？", "sea_goods"), (sim.blank(sim.LA), "仓库地址在哪？", "warehouse_address"),
+                 (sim.blank(), "How long does sea freight take?", "lines_and_transit")]
+        for task, message, rule in cases:
+            with self.subTest(message=message), patch("parcel.assistant.model.configured", return_value=False):
+                answer = chat(task, message)
+            self.assertEqual(answer["trace"][0]["arguments"], {"rule": rule})
+
+    def test_every_guideline_says_when_it_applies(self):
+        from parcel.assistant import GUIDELINES
+        for guideline in GUIDELINES:
+            self.assertTrue(guideline["when_zh"] and guideline["when_en"], guideline["id"])

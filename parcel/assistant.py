@@ -384,24 +384,18 @@ def flow_text(direction, english):
             "每一项旁边都有“看范例”，可以照着填。")
 
 
-def _company_rule_reply(message, english, direction=None, task_id=None):
-    """Questions the company's rules settle are answered by the program, never left to the model to guess."""
-    if direction == "us_cn" and PICKUP_QUESTION.search(message) and not QUOTE_INTENT.search(message): return _air_rule_reply(message, english)
-    if (TRANSIT_QUESTION.search(message) or LINES_QUESTION.search(message)) and not QUOTE_INTENT.search(message) and not STATUS_QUESTION.search(message):
-        return _lines_text(direction, english)
-    if FLOW_QUESTION.search(message) and not QUOTE_INTENT.search(message): return flow_text(direction, english)
-    if ITEM_LANGUAGE.search(message):
-        return ("You don't need to: list the items in your own words, Chinese is fine, and the English customs names are handled for you." if english else
-                "不用。货品清单用中文写就行，报关用的英文品名由系统和客服处理。")
-    if SETTLE_QUESTION.search(message) and not QUOTE_INTENT.search(message): return settle_text(direction, english)
-    if direction == "us_cn": return _air_rule_reply(message, english)
-    if INBOUND_QUESTION.search(message) and not QUOTE_INTENT.search(message):
-        return (f"Not sent yet? Leave the courier number blank; you can still save and check the page. First send the parcel to the warehouse: "
-                f"{sea.warehouse_text(True)} Once it is on its way, add the courier number on the checklist page (separate several with commas)." if english else
-                f"还没寄就先空着，不影响保存和检查。先用国内快递把包裹寄到仓库：{sea.warehouse_text()}寄出后把快递单号填在准备清单页，几个包裹用逗号分开。")
-    if WAREHOUSE_QUESTION.search(message) and not QUOTE_INTENT.search(message):
-        return (f"Send the parcel by domestic courier to {sea.warehouse_text(True)} Then add the courier number on the checklist page, right under the payment." if english else
-                f"用国内快递寄到{sea.warehouse_text()}寄出后把快递单号填在准备清单页（付款下面）。")
+def _courier_number_text(message, english, direction):
+    return (f"Not sent yet? Leave the courier number blank; you can still save and check the page. First send the parcel to the warehouse: "
+            f"{sea.warehouse_text(True)} Once it is on its way, add the courier number on the checklist page (separate several with commas)." if english else
+            f"还没寄就先空着，不影响保存和检查。先用国内快递把包裹寄到仓库：{sea.warehouse_text()}寄出后把快递单号填在准备清单页，几个包裹用逗号分开。")
+
+
+def _warehouse_text(message, english, direction):
+    return (f"Send the parcel by domestic courier to {sea.warehouse_text(True)} Then add the courier number on the checklist page, right under the payment." if english else
+            f"用国内快递寄到{sea.warehouse_text()}寄出后把快递单号填在准备清单页（付款下面）。")
+
+
+def _sea_goods_text(message, english, direction):
     kind, words = sea.goods_class(message)
     if not GOODS_QUESTION.search(message) and not (kind == "refused" and QUESTION.search(message)):
         return None
@@ -418,6 +412,64 @@ def _company_rule_reply(message, english, direction=None, task_id=None):
                 f"可以寄。{'、'.join(words)}属于敏货，要走敏货渠道，12 kg 以上每公斤 {first['STD-S']['west']}–{first['ZIM-S']['east']} 元（看寄到美国哪个区）。拿不准的东西可以点“转人工”问客服。")
     return ("Usually yes, as general goods (from CNY " + str(first['STD-G']['west']) + "/kg for 12 kg+). Food, cosmetics, liquids and similar items go as sensitive goods. Unsure: ask an agent." if english else
             f"一般可以，按普货寄，12 kg 以上每公斤 {first['STD-G']['west']}–{first['ZIM-G']['east']} 元（看寄到美国哪个区）。如果是食品、化妆品、液体这类，要按敏货寄。拿不准的可以点“转人工”问客服。")
+
+
+def _no_quote(pattern):
+    return lambda message: bool(pattern.search(message)) and not QUOTE_INTENT.search(message)
+
+
+# The company's rules as condition → action guidelines (in the spirit of Parlant): tried in order, the first whose
+# condition matches answers, word for word from the rule data, and the trace names it. "direction" limits a guideline to
+# luggage home (us_cn) or parcels to the US (cn_us); a reply of None means "not this one after all", and the next is tried.
+GUIDELINES = [
+    {"id": "air_line_conditions", "direction": "us_cn", "when_zh": "问回国渠道的条件或区别", "when_en": "asks about the conditions of the luggage-home lines",
+     "match": lambda m: bool(PICKUP_QUESTION.search(m)) and not QUOTE_INTENT.search(m) and bool(LINE_RULE_QUESTION.search(m)),
+     "reply": lambda m, en, d: _air_line_rules(en)},
+    {"id": "air_pickup", "direction": "us_cn", "when_zh": "问美国上门取件", "when_en": "asks about pickup in the US",
+     "match": _no_quote(PICKUP_QUESTION), "reply": lambda m, en, d: _air_pickup_text(en)},
+    {"id": "lines_and_transit", "direction": None, "when_zh": "问有哪些渠道、要多久", "when_en": "asks which lines there are or how long they take",
+     "match": lambda m: bool(TRANSIT_QUESTION.search(m) or LINES_QUESTION.search(m)) and not QUOTE_INTENT.search(m) and not STATUS_QUESTION.search(m),
+     "reply": lambda m, en, d: _lines_text(d, en)},
+    {"id": "how_it_works", "direction": None, "when_zh": "问寄件流程或下一步", "when_en": "asks how shipping works or what to do next",
+     "match": _no_quote(FLOW_QUESTION), "reply": lambda m, en, d: flow_text(d, en)},
+    {"id": "item_names_language", "direction": None, "when_zh": "问货品名要不要写英文", "when_en": "asks whether item names must be in English",
+     "match": lambda m: bool(ITEM_LANGUAGE.search(m)),
+     "reply": lambda m, en, d: ("You don't need to: list the items in your own words, Chinese is fine, and the English customs names are handled for you." if en else
+                                "不用。货品清单用中文写就行，报关用的英文品名由系统和客服处理。")},
+    {"id": "weighing_settlement", "direction": None, "when_zh": "问称重后多退少补", "when_en": "asks how the charge is settled after weighing",
+     "match": _no_quote(SETTLE_QUESTION), "reply": lambda m, en, d: settle_text(d, en)},
+    {"id": "air_line_conditions", "direction": "us_cn", "when_zh": "问回国渠道的条件或区别", "when_en": "asks about the conditions of the luggage-home lines",
+     "match": lambda m: bool(LINE_RULE_QUESTION.search(m)), "reply": lambda m, en, d: _air_line_rules(en)},
+    {"id": "air_no_warehouse", "direction": "us_cn", "when_zh": "寄回国时问仓库", "when_en": "asks about a warehouse when shipping home",
+     "match": _no_quote(WAREHOUSE_QUESTION),
+     "reply": lambda m, en, d: ("Luggage home is picked up for free at your US address, so there is no warehouse to send it to. Tap \u201cTalk to a person\u201d to book a pickup." if en else
+                                "回国行李是美国免费上门取件，不用寄到仓库。点“转人工”约取件时间。")},
+    {"id": "air_goods", "direction": "us_cn", "when_zh": "问什么能寄回国", "when_en": "asks what can go home in luggage",
+     "match": lambda m: True, "reply": lambda m, en, d: _air_goods_text(m, en), "last": True},
+    {"id": "courier_number_not_sent", "direction": "cn_us", "when_zh": "还没寄、不知道国内快递单号", "when_en": "has no courier number yet",
+     "match": _no_quote(INBOUND_QUESTION), "reply": _courier_number_text},
+    {"id": "warehouse_address", "direction": "cn_us", "when_zh": "问仓库地址、寄到哪", "when_en": "asks where to send the parcel",
+     "match": _no_quote(WAREHOUSE_QUESTION), "reply": _warehouse_text},
+    {"id": "sea_goods", "direction": "cn_us", "when_zh": "问某样东西能不能寄", "when_en": "asks whether something can be shipped",
+     "match": lambda m: True, "reply": _sea_goods_text},
+]
+
+
+def _match_guideline(message, english, direction=None):
+    """(guideline, reply) for the first guideline whose condition matches, or (None, None)."""
+    home = direction == "us_cn"
+    for guideline in GUIDELINES:
+        if guideline["direction"] == "us_cn" and not home or guideline["direction"] == "cn_us" and home: continue
+        if not guideline["match"](message): continue
+        reply = guideline["reply"](message, english, direction)
+        if reply: return guideline, reply
+        if guideline.get("last"): return None, None  # luggage home: the sea rules below never apply
+    return None, None
+
+
+def _company_rule_reply(message, english, direction=None, task_id=None):
+    """Questions the company's rules settle are answered by the program, never left to the model to guess."""
+    return _match_guideline(message, english, direction)[1]
 
 
 NEG_GOODS = re.compile(r"什么不能寄|哪些不能寄|不能寄什么|哪些东西不能|禁寄|违禁品|what can(?:'t|not) (?:i|be|you) (?:ship|send|mail)|what (?:is|are|items are) (?:banned|prohibited|not allowed)|\b(?:banned|prohibited|restricted|forbidden) (?:items|goods)\b", re.I)
@@ -473,18 +525,14 @@ def _air_line_rules(english):
     return f"{lines}。{extra}{rules['box_rule_zh']}"
 
 
-def _air_rule_reply(message, english):
-    """The same, for luggage going home by air: free pickup, and China's list of banned items."""
+def _air_pickup_text(english):
+    return ("Pickup in the US is free. Prepay the estimate on the checklist page first, then tap \u201cTalk to a person\u201d and give a time that suits you; "
+            "the parcel is weighed at pickup and the difference is settled afterwards." if english else
+            "美国上门取件免费。先在准备清单页预付运费，再点“转人工”跟客服约一个方便的时间；取件时称重，之后多退少补。")
+
+
+def _air_goods_text(message, english):
     rules = air.AIR
-    if LINE_RULE_QUESTION.search(message):
-        return _air_line_rules(english)
-    if PICKUP_QUESTION.search(message) and not QUOTE_INTENT.search(message):
-        return ("Pickup in the US is free. Prepay the estimate on the checklist page first, then tap \u201cTalk to a person\u201d and give a time that suits you; "
-                "the parcel is weighed at pickup and the difference is settled afterwards." if english else
-                "美国上门取件免费。先在准备清单页预付运费，再点“转人工”跟客服约一个方便的时间；取件时称重，之后多退少补。")
-    if WAREHOUSE_QUESTION.search(message) and not QUOTE_INTENT.search(message):
-        return ("Luggage home is picked up for free at your US address, so there is no warehouse to send it to. Tap \u201cTalk to a person\u201d to book a pickup." if english else
-                "回国行李是美国免费上门取件，不用寄到仓库。点“转人工”约取件时间。")
     words = air.goods_words(message)
     if not GOODS_QUESTION.search(message) and not (words and QUESTION.search(message)):
         return None
@@ -495,6 +543,11 @@ def _air_rule_reply(message, english):
                 f"{'、'.join(words)}不能寄回国。禁止寄的有：{rules['refused_zh']}")
     return ("Usually yes, as personal belongings. Not allowed: " + rules["refused_en"] + " Unsure: ask an agent." if english else
             "一般可以，按个人行李寄。不能寄的有：" + rules["refused_zh"] + "拿不准的可以点“转人工”问客服。")
+
+
+def _air_rule_reply(message, english):
+    """Luggage home by air: the luggage-home guidelines alone."""
+    return _company_rule_reply(message, english, "us_cn")
 
 
 def _air_text(offer, english):
@@ -1103,8 +1156,10 @@ def chat(task, message):
         elif rule_text:
             text = rule_text
             # Shown in the reply's panel: the company's own rules answered this, not the model.
-            trace.append({"tool": "company_rules", "arguments": {}, "duration_ms": 0, "result_status": "answered",
-                          "summary_zh": "按公司规则由程序直接回答", "summary_en": "Answered by the program from the company's rules"})
+            guideline = _match_guideline(message, english, (working.get("fields") or {}).get("direction"))[0]
+            trace.append({"tool": "company_rules", "arguments": {"rule": guideline["id"]} if guideline else {}, "duration_ms": 0, "result_status": "answered",
+                          "summary_zh": "按公司规则回答：" + (guideline["when_zh"] if guideline else "其他规则"),
+                          "summary_en": "Answered from the company rule for when the customer " + (guideline["when_en"] if guideline else "asks about other rules")})
         elif decision["intent"] == "scenario":
             result = prepare_scenario()
             differences = scenario["differences"]
