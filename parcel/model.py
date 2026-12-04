@@ -254,7 +254,8 @@ def respond(message,task,execute,mode="tools",context=None,force_tool=None):
     properties["direction"]={"type":"string","enum":["cn_us","us_cn"],"description":"cn_us: China to US (default); us_cn: US to China. origin_province is always the Chinese place and destination_* the US place."}
     properties.update({k:{"type":"string"} for k in ["origin_province","destination_country","destination_state","destination_city","destination_zip","goods","deadline"]})
     definitions=[
-        ("update_shipment","Record only explicit, affirmative actual shipment changes. Never save hypothetical or negated changes.",properties,[]),
+        ("update_shipment","Save details of the customer's own shipment that they state in this message, including corrections. Convert units: 斤 × 0.5 = kg, pounds × 0.4536 = kg, inches × 2.54 = cm. "
+         "Never save what-ifs, negations or details from a general question. The program saves only values it can find in the customer's message and tells you if any were not saved.",properties,[]),
         ("estimate_rates","Calculate source-grounded public-rate estimates.",{},[]),
         ("search_rules","Retrieve retained official-reference passages.",{"query":{"type":"string"}},["query"]),
         ("check_documents","Check the saved draft's fields, arithmetic and quantities.",{},[]),

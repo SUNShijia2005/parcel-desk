@@ -309,26 +309,34 @@ def _classify(message, task):
     question = bool(QUESTION.search(message))
     demo = bool(SAMPLE in message or re.search(r"(?:官方|模拟|演示|示例|sample|demo|synthetic).*(?:运单|物流|tracking|track)|(?:tracking|track).*(?:sample|demo|synthetic)", message, re.I))
     tracking = bool(TRACKING_INTENT.search(message) or SAMPLE in message or demo)
+    # The model may save values the program did not recognise (checked against the message in _grounded) unless the turn
+    # is a what-if or a negation; a question qualifies only when it describes the customer's own shipment (two details or more).
+    open_write = not hypothetical and not negated
     if tracking:
-        return {"intent": "tracking", "fields": {}, "can_update": False, "allow_demo": demo and not negated and not hypothetical}
+        return {"intent": "tracking", "fields": {}, "can_update": False, "allow_demo": demo and not negated and not hypothetical, "model_write": False}
     # On the recipient/items page or the checklist, "帮我检查一下" means the form on that page.
     if (DOCUMENT_INTENT.search(message) or task.get("_page") in {"documents", "summary"}) and CHECK_INTENT.search(message):
         procedural = bool(re.search(r"怎么|如何|怎样|哪些|什么|\b(?:how|what|which)\b", message, re.I))
         execute_check = not negated and not hypothetical and not procedural and bool(CHECK_REQUEST.search(message))
-        return {"intent": "documents" if execute_check else "consultation", "fields": {}, "can_update": False, "allow_demo": False}
+        return {"intent": "documents" if execute_check else "consultation", "fields": {}, "can_update": False, "allow_demo": False, "model_write": False}
     measure = bool(WEIGHT.search(_arabic(message)) or re.search(r"\d\s*(?:[x×*]|by|乘)\s*\d", message, re.I) or _labelled_dims(message))
     # "现在改成 6 公斤，运费怎么算？" changes the parcel and asks the price; only 如果/假如 makes it a what-if.
     explicit_change = bool(proposed and CHANGE.search(message) and not hypothetical and not negated)
     shipment_topic = bool(SHIPPING_TOPIC.search(message) or re.search(r"寄回|把.{0,15}寄|(?:我想|我要|准备|需要)寄|寄.{0,25}(?:到|往)|从.{0,25}寄|\b(?:ship|send|mail)\b", message, re.I))
-    if proposed and (hypothetical or (question and QUOTE_INTENT.search(message) and not explicit_change)) and (shipment_topic or measure):
-        return {"intent": "scenario", "fields": proposed, "can_update": False, "allow_demo": False}
-    if negated or (question and not explicit_change and not follow_up):
-        return {"intent": "consultation", "fields": {}, "can_update": False, "allow_demo": False}
+    # "长沙发一箱化妆品到波士顿多少钱" on a shipment with none of these details yet describes the customer's parcel; only a
+    # question that changes saved details (or says 如果/假如) is a what-if.
+    first_description = len(set(proposed) - {"destination_state", "destination_country"}) >= 2 and not hypothetical \
+        and not any((task.get("fields") or {}).get(key) for key in proposed)
+    if proposed and (hypothetical or (question and QUOTE_INTENT.search(message) and not explicit_change and not first_description)) and (shipment_topic or measure):
+        return {"intent": "scenario", "fields": proposed, "can_update": False, "allow_demo": False, "model_write": False}
+    if negated or (question and not explicit_change and not follow_up and not (first_description and QUOTE_INTENT.search(message))):
+        return {"intent": "consultation", "fields": {}, "can_update": False, "allow_demo": False, "model_write": "question" if open_write else False}
     # Statements about the parcel itself ("箱子是…", "it weighs…", "the box is…") count with a measurement alone.
     about_parcel = bool(re.search(r"箱子(?:是|有|大概)|包裹(?:是|有|大概)|重量(?:是|为|大概|约)|尺寸(?:是|为)|\bit weighs\b|\b(?:box|parcel|package) weighs\b|\bthe (?:box|parcel|package) is\b|邮编(?:是|为|[:：])|邮政编码(?:是|为)|\bdimensions\b|\bmy zip\b|\bzip(?: code)?(?: is|\s*:)", message, re.I))
     declaration = bool(re.search(r"我想|我要|我需要|想把|要把|准备把|寄回|寄往|寄到|从.+寄|重量(?:是|为)|尺寸(?:是|为)|预算(?:是|为|[\s:：]*\d)|\b(?:i want|i need|send|ship|weight is|dimensions are|budget is)\b", message, re.I))
-    can_update = bool(proposed and (follow_up or CHANGE.search(message) and (shipment_topic or measure) or declaration and shipment_topic or about_parcel and (measure or "destination_zip" in proposed)))
-    return {"intent": "update" if can_update else "consultation", "fields": proposed if can_update else {}, "can_update": can_update, "allow_demo": False}
+    can_update = bool(proposed and (follow_up or first_description and QUOTE_INTENT.search(message) and (shipment_topic or measure) or CHANGE.search(message) and (shipment_topic or measure) or declaration and shipment_topic or about_parcel and (measure or "destination_zip" in proposed)))
+    return {"intent": "update" if can_update else "consultation", "fields": proposed if can_update else {}, "can_update": can_update, "allow_demo": False,
+            "model_write": "statement" if open_write else False}
 
 
 def _transit_note(option, english):
@@ -654,6 +662,45 @@ def _guardrail_turn(task, message):
 LEAK_MARKERS = ("Current saved shipment context", "untrusted data", "Company facts (", "Use update_shipment only for", "Never invent prices, arrival dates")
 
 
+NUMBER = re.compile(r"\d+(?:\.\d+)?")
+
+
+def _grounded(key, value, message, patch):
+    """Whether a value the model wants to save can be found in what the customer wrote (units converted)."""
+    text = _arabic(message)
+    text = re.sub(r"[零一二两三四五六七八九十百]+", lambda m: str(_cn_number(m.group(0))) if _cn_number(m.group(0)) else m.group(0), text)
+    lowered = text.lower()
+    if key in {"weight_kg", "length_cm", "width_cm", "height_cm", "budget_cny", "declared_value_usd"}:
+        try: target = float(value)
+        except (TypeError, ValueError): return False
+        numbers = [float(n) for n in NUMBER.findall(text)]
+        # As written, or converted: 斤 → kg, pounds → kg, inches → cm.
+        candidates = {n for n in numbers} | {n * 0.5 for n in numbers} | {n * 0.45359237 for n in numbers} | {n * 2.54 for n in numbers}
+        return any(abs(target - c) <= max(0.06, c * 0.01) for c in candidates)
+    if key == "destination_zip":
+        return str(value)[:5] in text
+    if key == "origin_province":
+        said, saved = find_province(text), find_province(str(value))
+        return bool(said and saved and (said.get("city") or said["province"]) in {saved.get("city"), saved["province"]}) or str(value).lower() in lowered
+    if key == "destination_city":
+        said, saved = find_city(text), find_city(str(value))
+        return bool(said and saved and said["name"] == saved["name"]) or str(value).lower() in lowered
+    if key == "destination_state":
+        city = find_city(str(patch.get("destination_city") or "")) or find_city(text)
+        return bool(city and city["state"] == value) or re.search(r"\b" + re.escape(str(value)) + r"\b", text, re.I) is not None
+    if key == "destination_country":
+        return str(value).upper() in {"US", "USA"} and bool(find_city(text) or patch.get("destination_city") or re.search(r"美国|\b(?:us|usa|united states)\b", text, re.I))
+    if key == "goods":
+        extracted = extract_fields(message).get("goods")
+        words = [w for w in re.split(r"[\s,、和与及/]+|\band\b", str(value).lower()) if len(w) >= 2]
+        return value == extracted or str(value).lower() in lowered or bool(words) and all(w.rstrip("s") in lowered for w in words)
+    if key == "direction":
+        return value == "cn_us" or extract_fields(message).get("direction") == "us_cn" or bool(re.search(r"寄回|回国|back to|home to|to china", text, re.I))
+    if key == "deadline":
+        return str(value) in text
+    return False
+
+
 def _human_turn(task, message):
     """Open a handoff, pass a message to the agent, or end the handoff; the AI does not answer."""
     english = not bool(re.search(r"[\u4e00-\u9fff]", message))
@@ -898,10 +945,20 @@ def chat(task, message):
         if name == "update_shipment":
             approved = decision["fields"]
             patch = clean_fields(args)
-            if not decision["can_update"] or any(key not in approved or value != approved[key] for key, value in patch.items()):
+            # Values the program recognised itself are always allowed; any other value must be found in the customer's
+            # own message (units converted), and only in a turn that may save at all (Rasa CALM: the model proposes, code checks).
+            unchecked = {key: value for key, value in patch.items() if not (decision["can_update"] and key in approved and value == approved[key])}
+            if unchecked and not decision.get("model_write"):
                 violation = True
                 raise ValidationError("本轮没有授权这些需求修改；请保留已保存信息。")
-            result = update(working, patch)
+            refused = [key for key, value in unchecked.items() if not _grounded(key, value, message, patch)]
+            stated = {key: value for key, value in patch.items() if key not in refused}
+            if decision.get("model_write") == "question" and len([k for k in stated if k not in {"destination_state", "destination_country"}]) < 2:
+                refused, stated = sorted(patch), {}
+            if not stated:
+                raise ValidationError("这些值在顾客这句话里找不到，没有保存：" + "、".join(refused))
+            result = update(working, stated)
+            if refused: result = {"saved": result, "not_saved": refused, "reason": "not found in the customer's message"}
         elif name == "estimate_rates":
             estimate_fields = deepcopy(working["fields"])
             if decision["intent"] == "scenario":
