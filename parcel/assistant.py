@@ -54,8 +54,8 @@ NEGATED = re.compile(r"不要|先不|暂不|不修改|不更新|不改动|保持
 # English auxiliaries ("is", "can"...) only signal a question at the start of a clause;
 # otherwise statements such as "the weight is 8kg" would never be saved.
 QUESTION = re.compile(r"[?？]|怎么|如何|是否|能否|多少|哪个|哪种|区别|为什么|吗|够不够|能不能|可不可以|会不会|行不行|可否|\bhow (?:much|many|long)\b|(?:^|[.!;,。！；，]\s*)(?:how|why|which|what|would|could|can|is|does|do|are|will|should)\b", re.I)
-CHANGE = re.compile(r"改成|改为|改到|修改|更新|更正|换成|换到|调整|设置|\b(?:change|update|set|correct|replace)\b", re.I)
-QUOTE_INTENT = re.compile(r"报价|运费|多少钱|估算|便宜|费用|\b(?:quote|cost|price|estimate|cheaper|cheapest|how much)\b", re.I)
+CHANGE = re.compile(r"改成|改为|改到|修改|更新|更正|换成|换到|调整|设置|写错|填错|说错|应该是|\b(?:change|update|set|correct|correction|replace)\b", re.I)
+QUOTE_INTENT = re.compile(r"报价|运费|多少钱|估算|便宜|费用|收费|\b(?:quote|cost|price|estimate|cheaper|cheapest|how much)\b", re.I)
 CHEAPEST = re.compile(r"最便宜|最省钱|哪个便宜|哪个更便宜|\bcheapest\b|\bcheaper\b", re.I)
 # Asking for a lower price than the price list: the program says so instead of showing the same quote again.
 DISCOUNT = re.compile(r"打折|折扣|优惠|[一二三四五六七八九]折|便宜点|便宜一点|少收|\bdiscount|% off|half[- ]price|lower (?:the |my )?price", re.I)
@@ -143,7 +143,12 @@ def _cn_number(word):
 
 def _arabic(text):
     """Chinese numerals in front of a unit or a count become digits: 八公斤 → 8公斤, 两箱 → 2箱."""
-    return re.sub(r"[零一二两三四五六七八九十百]+(?=\s*(?:公斤|千克|斤|磅|箱|个箱|件|厘米|公分|cm|kg))", lambda m: str(_cn_number(m.group(0))), text)
+    text = re.sub(r"[零一二两三四五六七八九十百]+(?=\s*(?:公斤|千克|斤|磅|箱|个箱|件|厘米|公分|cm|kg))", lambda m: str(_cn_number(m.group(0))), text)
+    # English number words in front of a weight unit: "eleven kg" → "11 kg" (not "two boxes", which is a count).
+    return re.sub(r"\b(" + "|".join(EN_NUMBERS) + r")(?=\s*(?:kgs?|kilos?|kilograms?|lbs?|pounds?)\b)", lambda m: str(EN_NUMBERS[m.group(1).lower()]), text, flags=re.I)
+
+
+EN_NUMBERS = {w: n for n, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split()) if n}
 
 
 # Weight with its unit: kilograms, 斤 (half a kilogram) and pounds, saved in kilograms.
@@ -160,8 +165,10 @@ def _goods_phrase(text):
     """The goods in the customer's own words: 寄一箱零食到… / 把旧衣服寄回… / ship some snacks to…"""
     for pattern in [r"(?:货品|物品|东西|内容|里面)(?:是|有|为|：|:)\s*(?P<g>[\u4e00-\u9fa5A-Za-z、和与及 ]{1,20}?)(?:[，,。.；;!！?？]|$)",
                     r"把(?:一|两|这|几)?(?:箱|包|些|点)?(?P<g>[\u4e00-\u9fa5、和与及]{1,16}?)寄",
-                    r"寄(?:一|两|几|三)?(?:箱|包|个|件|些|点)?(?!到|去|往|回|给|出|件)(?P<g>[\u4e00-\u9fa5、和与及]{1,16}?)(?:到|去|往|回|给|，|,|。|$)",
+                    r"(?:寄|发|运)(?:一|两|几|三)?(?:箱|包|个|件|些|点)?(?!到|去|往|回|给|出|件|货|过)(?P<g>[\u4e00-\u9fa5、和与及]{1,16}?)(?:到|去|往|回|给|，|,|。|$)",
                     r"\b(?:ship|send|mail)\s+(?:some |my |a few |a box of |a bag of |boxes of |an? |the )*(?P<g>[a-z][a-z ,&'-]{1,40}?)\s+(?:from|to|back|home)\b",
+                    r"\b(?:an?|one|my) (?:box|carton|parcel|package|bag|case) of\s+(?P<g>[a-z][a-z ,&'-]{1,40}?)(?:\s+(?:from|to)\b|[.,;!?]|$)",
+                    r"\bi (?:have|got) (?:some |a few |my )*(?P<g>[a-z][a-z ,&'-]{1,40}?)\s+(?:in|at)\s+[a-z]",
                     r"\b(?:contents? (?:is|are)|it(?:'s| is| contains)|they(?:'re| are))\s+(?:some |mostly |just )*(?P<g>[a-z][a-z ,&'-]{1,40}?)(?:[.,;!?]|$)"]:
         match = re.search(pattern, text, re.I)
         if match:
@@ -196,7 +203,7 @@ def extract_fields(message):
     elif dims and dims.group(4) in {"inches", "inch", "in", "英寸", '"', "″"}:
         # Inches, as a US customer measures the box, saved in centimetres.
         fields.update(dict(zip(["length_cm", "width_cm", "height_cm"], (round(float(v) * 2.54, 1) for v in dims.groups()[:3]))))
-    match = re.search(r"(?:邮编|邮政编码|zip(?:\s*code)?)\s*(?:是|为|改成|改为|\bis\b|\bto\b|[:：])?\s*(\d{5}(?:-\d{4})?)", text)
+    match = re.search(r"(?:邮编|邮政编码|zip(?:\s*code)?|postal\s*code|postcode)\s*(?:是|为|改成|改为|\bis\b|\bto\b|[:：])?\s*(\d{5}(?:-\d{4})?)", text)
     if match:
         fields["destination_zip"] = match.group(1)
     match = re.search(r"\b(20\d{2}-\d{2}-\d{2})\b", target)
@@ -234,6 +241,10 @@ def extract_fields(message):
         # "from New York to Shanghai" / "从波士顿寄到成都": a US place first, a Chinese place after it.
         route = re.search(r"(?:\bfrom\b|从|在)\s*(?P<a>.{2,40}?)\s*(?:\bto\b|\bback to\b|寄到|寄回|寄往|到|想把.{0,20}寄)\s*(?P<b>.{2,30})", message, re.I)
         if route and find_city(route.group("a")) and find_province(route.group("b")):
+            fields["direction"] = "us_cn"
+        # "moving back to Nanjing and want to ship my books from Boston": going home to a Chinese place, from a US city.
+        home = re.search(r"\b(?:back|home) to\s+([a-z]+)", text)
+        if home and find_province(home.group(1)) and fields.get("destination_city"):
             fields["direction"] = "us_cn"
     for words, goods in [
         (["衣服", "衣物", "t-shirt", "cotton", "clothes"], "Cotton clothing"),
@@ -327,14 +338,18 @@ def _classify(message, task):
     # question that changes saved details (or says 如果/假如) is a what-if.
     first_description = len(set(proposed) - {"destination_state", "destination_country"}) >= 2 and not hypothetical \
         and not any((task.get("fields") or {}).get(key) for key in proposed)
+    # "北京到迈阿密，寄点玩具" / "苏州寄厨具到费城": where from or where to, plus another detail, on a new shipment is the
+    # customer describing their own parcel, as a statement or with a price question ("武汉发毛衣去达拉斯怎么收费").
+    route_described = first_description and bool({"origin_province", "destination_city"} & set(proposed)) and not negated \
+        and (not question or bool(QUOTE_INTENT.search(message)))
     if proposed and (hypothetical or (question and QUOTE_INTENT.search(message) and not explicit_change and not first_description)) and (shipment_topic or measure):
         return {"intent": "scenario", "fields": proposed, "can_update": False, "allow_demo": False, "model_write": False}
-    if negated or (question and not explicit_change and not follow_up and not (first_description and QUOTE_INTENT.search(message))):
+    if negated or (question and not explicit_change and not follow_up and not route_described):
         return {"intent": "consultation", "fields": {}, "can_update": False, "allow_demo": False, "model_write": "question" if open_write else False}
     # Statements about the parcel itself ("箱子是…", "it weighs…", "the box is…") count with a measurement alone.
-    about_parcel = bool(re.search(r"箱子(?:是|有|大概)|包裹(?:是|有|大概)|重量(?:是|为|大概|约)|尺寸(?:是|为)|\bit weighs\b|\b(?:box|parcel|package) weighs\b|\bthe (?:box|parcel|package) is\b|邮编(?:是|为|[:：])|邮政编码(?:是|为)|\bdimensions\b|\bmy zip\b|\bzip(?: code)?(?: is|\s*:)", message, re.I))
+    about_parcel = bool(re.search(r"箱子(?:是|有|大概)|包裹(?:是|有|大概)|重量(?:是|为|大概|约)|尺寸(?:是|为)|\bit weighs\b|\b(?:box|parcel|package) weighs\b|\bthe (?:box|parcel|package) is\b|邮编(?:是|为|[:：])|邮政编码(?:是|为)|(?:收件|收货)?邮编\s*\d{5}|\bpostal\s*code\b|\bpostcode\b|\bdimensions\b|\bmy zip\b|\bzip(?: code)?(?: is|\s*:)", message, re.I))
     declaration = bool(re.search(r"我想|我要|我需要|想把|要把|准备把|寄回|寄往|寄到|从.+寄|重量(?:是|为)|尺寸(?:是|为)|预算(?:是|为|[\s:：]*\d)|\b(?:i want|i need|send|ship|weight is|dimensions are|budget is)\b", message, re.I))
-    can_update = bool(proposed and (follow_up or first_description and QUOTE_INTENT.search(message) and (shipment_topic or measure) or CHANGE.search(message) and (shipment_topic or measure) or declaration and shipment_topic or about_parcel and (measure or "destination_zip" in proposed)))
+    can_update = bool(proposed and (follow_up or route_described or first_description and QUOTE_INTENT.search(message) and (shipment_topic or measure) or CHANGE.search(message) and (shipment_topic or measure) or declaration and shipment_topic or about_parcel and (measure or "destination_zip" in proposed)))
     return {"intent": "update" if can_update else "consultation", "fields": proposed if can_update else {}, "can_update": can_update, "allow_demo": False,
             "model_write": "statement" if open_write else False}
 
