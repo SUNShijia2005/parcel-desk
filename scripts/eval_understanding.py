@@ -13,12 +13,15 @@ and compares what was saved, in the spirit of Rasa's dialogue-understanding test
   python3 scripts/eval_understanding.py             # local program only (no model), no requests
   python3 scripts/eval_understanding.py --run       # with the configured model (paid requests)
   python3 scripts/eval_understanding.py --list      # print the generated cases
-  python3 scripts/eval_understanding.py --split test   # the held-out messages (see HELD_OUT)
+  python3 scripts/eval_understanding.py --split test2  # the current held-out messages
 
-Development set and held-out set (lecture 17: develop the prompt on representative cases, then check it on held-out
-cases). The generated cases are the development set: the extraction rules were fixed while looking at them. HELD_OUT was
-written afterwards, with phrasings, cities, goods and units that the generator never uses, and is not to be used for
-fixing rules. Its score is the honest estimate of how the agent handles a new customer's wording.
+Development set and held-out sets (lecture 17: develop the prompt on representative cases, then check it on held-out
+cases). The generated cases are the development set: the extraction rules were fixed while looking at them.
+TEST1 was written after that, with phrasings, cities, goods and units the generator never uses. Its first run (program
+0.711, model 0.781, no wrong writes) found general gaps: a new route stated without 我想/寄到 was not saved, nor 邮编90015,
+"postal code", "eleven kg", corrections (应该是 / correction), or "back to Nanjing … from Boston". Those were fixed, so
+TEST1 is no longer held out. TEST2 was written after the fixes and before any run; it is the current honest estimate.
+Once rules are fixed on TEST2's failures, write a TEST3.
 """
 import argparse
 import copy
@@ -126,8 +129,8 @@ def generate(seed=3108):
     return unique
 
 
-# Written once, after the extraction rules were developed on generate(); do not tune rules on these.
-HELD_OUT_ROWS = [
+# Written after the rules were developed on generate(). Used to fix rules after its first run (see the docstring).
+TEST1_ROWS = [
     # kind, lang, start, asked, message, expected
     ("route", "zh", "new", False, "我人在南京，准备寄两箱茶叶给旧金山的女儿", {"origin_province": "Nanjing", "destination_city": "San Francisco", "goods": r"茶|tea"}),
     ("route", "zh", "new", False, "北京到迈阿密，寄点玩具", {"origin_province": "Beijing", "destination_city": "Miami", "goods": r"玩具|toy"}),
@@ -177,10 +180,49 @@ HELD_OUT_ROWS = [
 ]
 
 
-def held_out():
+# Written after the TEST1 fixes, before any run. Do not fix rules on these; write a TEST3 instead.
+TEST2_ROWS = [
+    ("route", "zh", "new", False, "西安有一包围巾要发往丹佛", {"origin_province": "Xi'an", "destination_city": "Denver", "goods": r"围巾|scar"}),
+    ("route", "zh", "new", False, "给亚特兰大的同学寄点文具，我在天津", {"origin_province": "Tianjin", "destination_city": "Atlanta", "goods": r"文具|stationer"}),
+    ("route", "zh", "new", False, "青岛→奥斯汀 一箱被子 运费大概多少", {"origin_province": "Qingdao", "destination_city": "Austin", "goods": r"被|quilt|blanket"}),
+    ("route", "zh", "new", False, "合肥出发，寄到波特兰，东西是茶具", {"origin_province": "Hefei", "destination_city": "Portland", "goods": r"茶具|tea"}),
+    ("route", "en", "new", False, "Need to get some scarves from Xi'an to Denver", {"origin_province": "Xi'an", "destination_city": "Denver", "goods": r"围巾|scar"}),
+    ("route", "en", "new", False, "Stationery, Tianjin to Atlanta. What's the price?", {"origin_province": "Tianjin", "destination_city": "Atlanta", "goods": r"文具|stationer"}),
+    ("route", "en", "new", False, "My mom in Qingdao wants to send a quilt to me in Austin", {"origin_province": "Qingdao", "destination_city": "Austin", "goods": r"被|quilt|blanket"}),
+    ("route", "en", "new", False, "Shipping a tea set to Portland, starting in Hefei", {"origin_province": "Hefei", "destination_city": "Portland", "goods": r"茶具|tea"}),
+    ("weight", "zh", "route", True, "十四斤左右", {"weight_kg": 7}),
+    ("weight", "zh", "route", True, "我称了是7.5公斤", {"weight_kg": 7.5}),
+    ("weight", "zh", "route", True, "不到十公斤，大概九公斤半吧", {"weight_kg": 9.5}),
+    ("weight", "en", "route", True, "a little under 10 kg, call it 9.5", {"weight_kg": 9.5}),
+    ("weight", "en", "route", True, "twelve pounds", {"weight_kg": 5.44}),
+    ("weight", "en", "route", True, "The box comes to 7 kg", {"weight_kg": 7}),
+    ("size", "zh", "route", True, "纸箱42×32×22", {"length_cm": 42, "width_cm": 32, "height_cm": 22}),
+    ("size", "zh", "route", True, "长50厘米，宽40厘米，高35厘米", {"length_cm": 50, "width_cm": 40, "height_cm": 35}),
+    ("size", "en", "route", True, "42cm x 32cm x 22cm", {"length_cm": 42, "width_cm": 32, "height_cm": 22}),
+    ("size", "en", "route", True, "It's a 20 by 16 by 12 inch box", {"length_cm": 50.8, "width_cm": 40.6, "height_cm": 30.5}),
+    ("change", "zh", "saved", False, "刚才说的重量不对，是14公斤", {"weight_kg": 14}),
+    ("change", "zh", "saved", False, "重量换成七公斤", {"weight_kg": 7}),
+    ("change", "en", "saved", False, "I meant 14 kg, not 10", {"weight_kg": 14}),
+    ("change", "en", "saved", False, "Please make the weight 7 kg", {"weight_kg": 7}),
+    ("zip", "zh", "saved", False, "对方邮编：90017", {"destination_zip": "90017"}),
+    ("zip", "en", "saved", False, "Recipient ZIP 90017", {"destination_zip": "90017"}),
+    ("home", "zh", "new", False, "人在丹佛，打算把冬衣寄回西安", {"direction": "us_cn", "origin_province": "Xi'an", "destination_city": "Denver", "goods": r"衣|cloth"}),
+    ("home", "en", "new", False, "Going home to Tianjin after graduation; I'd like to ship my books from Atlanta", {"direction": "us_cn", "origin_province": "Tianjin", "destination_city": "Atlanta", "goods": r"书|book"}),
+    ("no_change", "zh", "saved", False, "换成12公斤会贵很多吗？", {}),
+    ("no_change", "zh", "saved", False, "行李箱限重23公斤对吧", {}),
+    ("no_change", "zh", "saved", False, "不用改尺寸", {}),
+    ("no_change", "en", "saved", False, "Would it be cheaper at 12 kg?", {}),
+    ("no_change", "en", "saved", False, "Don't touch the size", {}),
+    ("no_change", "en", "saved", False, "What ZIP codes count as remote?", {}),
+]
+
+
+def held_out(rows=None):
     starts = {"new": {}, "route": ROUTE, "saved": SAVED}
-    return [{"id": f"test-{kind}-{n:03d}", "kind": kind, "lang": lang, "start": starts[start], "asked": asked, "message": message, "expected": expected}
-            for n, (kind, lang, start, asked, message, expected) in enumerate(HELD_OUT_ROWS, 1)]
+    rows = TEST2_ROWS if rows is None else rows
+    prefix = "test1" if rows is TEST1_ROWS else "test2"
+    return [{"id": f"{prefix}-{kind}-{n:03d}", "kind": kind, "lang": lang, "start": starts[start], "asked": asked, "message": message, "expected": expected}
+            for n, (kind, lang, start, asked, message, expected) in enumerate(rows, 1)]
 
 
 def same(key, actual, expected):
@@ -238,10 +280,10 @@ def main():
     parser.add_argument("--list", action="store_true", help="Print the generated cases and stop")
     parser.add_argument("--delay", type=float, default=4.0, help="Seconds between model requests, for per-minute quotas")
     parser.add_argument("--limit", type=int, default=0, help="Only the first N cases")
-    parser.add_argument("--split", choices=["dev", "test"], default="dev", help="dev: the generated cases; test: the held-out messages")
+    parser.add_argument("--split", choices=["dev", "test1", "test2"], default="dev", help="dev: the generated cases; test1: the first held-out set (since used for fixes); test2: the current held-out set")
     parser.add_argument("--show", choices=["wrong", "missed", "all"], help="Print these cases after the run")
     args = parser.parse_args()
-    cases = (generate() if args.split == "dev" else held_out())[: args.limit or None]
+    cases = {"dev": generate, "test1": lambda: held_out(TEST1_ROWS), "test2": held_out}[args.split]()[: args.limit or None]
     if args.list:
         for c in cases: print(f"{c['id']:16s} {c['lang']}  {c['message']}  →  {c['expected']}")
         print(len(cases), "cases"); return 0

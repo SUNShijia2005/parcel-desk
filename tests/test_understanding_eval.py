@@ -23,15 +23,19 @@ class UnderstandingEvalTests(unittest.TestCase):
         self.assertGreaterEqual(summary["correct"], 0.8)
 
     def test_held_out_messages_are_new(self):
-        held = ev.held_out()
+        held = ev.held_out(ev.TEST1_ROWS) + ev.held_out()
         self.assertEqual(len({c["id"] for c in held}), len(held))
+        self.assertEqual(len({c["message"] for c in held}), len(held))
         self.assertFalse({c["message"] for c in held} & {c["message"] for c in ev.generate()})
         for c in held: self.assertTrue(set(c["expected"]) <= set(ev.TRACKED), c["message"])
 
     def test_the_program_alone_never_writes_a_wrong_value_on_held_out_messages(self):
         with patch.object(ev.model, "configured", return_value=False):
-            rows = [ev.run_case(c) for c in ev.held_out()]
+            rows = [ev.run_case(c) for c in ev.held_out(ev.TEST1_ROWS)]
+            current = [ev.run_case(c) for c in ev.held_out()]
         self.assertEqual([r for r in rows if r["outcome"] in ("wrong_write", "error")], [])
+        # TEST2 is a measurement, not a target: it must run, but its score is reported rather than asserted.
+        self.assertEqual([r for r in current if r["outcome"] == "error"], [])
 
     def test_scoring(self):
         self.assertTrue(ev.same("origin_province", "上海", "Shanghai"))
