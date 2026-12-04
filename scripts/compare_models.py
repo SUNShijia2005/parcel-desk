@@ -20,6 +20,7 @@ import sys
 import time
 
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+from run_info import run_info  # noqa: E402
 import app  # Load this project's optional .env.local configuration.
 from parcel import model
 from parcel.assistant import chat
@@ -217,7 +218,7 @@ def main():
         counts={mode:{status:sum(r['mode']==mode and r['status']==status for r in rows) for status in ['completed','model_failure','provider_error']} for mode in MODES}
         summary=summarize(rows,repeats)
         output={'generated_at':datetime.now(timezone.utc).isoformat(),'model':__import__('os').environ['LLM_MODEL'],'repeats':repeats,
-                'prompt_sha256':hashlib.sha256(model.SYSTEM.encode()).hexdigest(),'case_sha256':hashlib.sha256(json.dumps(CASES,sort_keys=True).encode()).hexdigest(),
+                'prompt_sha256':hashlib.sha256(model.SYSTEM.encode()).hexdigest(),'run_info':run_info(),'case_sha256':hashlib.sha256(json.dumps(CASES,sort_keys=True).encode()).hexdigest(),
                 'retried_from':str(args.retry_errors.name) if args.retry_errors else None,'status_counts':counts,'summary':summary,
                 'note':'Developer-authored synthetic cases, scored by code (end state, tools called, required content, unsupported numbers); raw responses kept for manual review. Baseline has fields; RAG adds references; tools is the full agent (retrieval, executable functions and program checks; when a check rejects the model reply the customer sees the local answer, counted in checks_stepped_in). provider_error rows are quota/network failures and are left out of every rate. Latency covers the final attempt; no human study.',
                 'results':rows}

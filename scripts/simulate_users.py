@@ -34,6 +34,7 @@ from urllib.error import HTTPError
 from urllib.request import Request
 
 ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT))
+from run_info import run_info  # noqa: E402
 import app  # noqa: F401  Loads the optional .env.local configuration.
 from parcel import eta, model
 from parcel.assistant import chat, _unsupported_amounts, MONEY_IN_TEXT
@@ -412,7 +413,7 @@ def main():
             path.write_text(json.dumps({"generated_at": datetime.now(timezone.utc).isoformat(), "mode": mode, "repeats": repeats,
                                         "agent_model": None if args.offline else os.environ.get("LLM_MODEL"),
                                         "customer_model": None if args.scripted else (os.environ.get("SIM_MODEL") or os.environ.get("LLM_MODEL")),
-                                        "summary": summarize(rows, repeats), "results": rows}, ensure_ascii=False, indent=2, default=str) + "\n")
+                                        "run_info": run_info(not args.offline), "summary": summarize(rows, repeats), "results": rows}, ensure_ascii=False, indent=2, default=str) + "\n")
             if not args.offline: time.sleep(args.delay)
     summary = summarize(rows, repeats)
     print(f"\npass@1={summary['pass_at_1']}  pass^{repeats}={summary['pass_hat_k']}  fabricated={summary['fabricated_runs']}/{summary['runs']}  "

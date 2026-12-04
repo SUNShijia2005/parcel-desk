@@ -2,6 +2,8 @@
 
 Contract: https://developers.openai.com/api/docs/guides/function-calling
 """
+import hashlib
+import inspect
 import json
 import os
 import re
@@ -233,6 +235,14 @@ def turn_context(task):
         ]
         result["temporary_scenario"]["saved_shipment_changed"]=False
     return result
+
+
+def prompt_version():
+    """A short fingerprint of everything the model is told: the system prompt, the reply style, and the request
+    builder (tool descriptions, context messages). Experiment results record it, so a result can be traced to the
+    prompt that produced it (lecture 17: record prompt and model versions)."""
+    text=SYSTEM+"\n"+REPLY_STYLE+"\n"+inspect.getsource(respond)+inspect.getsource(company_facts)
+    return hashlib.sha256(text.encode()).hexdigest()[:10]
 
 
 def configured():
