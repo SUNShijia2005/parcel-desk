@@ -80,7 +80,10 @@ class Embedder:
             req = Request(self.base + "/embeddings", data=json.dumps({"model": self.model, "input": batch}).encode(),
                           headers={"Authorization": "Bearer " + os.environ["LLM_API_KEY"], "Content-Type": "application/json"}, method="POST")
             with opener().open(req, timeout=60) as response: data = json.load(response)["data"]
-            for text, row in zip(batch, sorted(data, key=lambda r: r["index"])): self.cache[self.key(text)] = row["embedding"]
+            # Some providers (Gemini's OpenAI-compatible endpoint) leave out "index"; the rows are then in input order.
+            rows = sorted(enumerate(data), key=lambda pair: pair[1].get("index", pair[0]))
+            if len(rows) != len(batch): raise RuntimeError(f"Asked for {len(batch)} embeddings, got {len(rows)}")
+            for text, (_, row) in zip(batch, rows): self.cache[self.key(text)] = row["embedding"]
             self.path.parent.mkdir(parents=True, exist_ok=True); self.path.write_text(json.dumps(self.cache))
         return [self.cache[self.key(t)] for t in texts]
 
