@@ -13,6 +13,12 @@ and compares what was saved, in the spirit of Rasa's dialogue-understanding test
   python3 scripts/eval_understanding.py             # local program only (no model), no requests
   python3 scripts/eval_understanding.py --run       # with the configured model (paid requests)
   python3 scripts/eval_understanding.py --list      # print the generated cases
+  python3 scripts/eval_understanding.py --split test   # the held-out messages (see HELD_OUT)
+
+Development set and held-out set (lecture 17: develop the prompt on representative cases, then check it on held-out
+cases). The generated cases are the development set: the extraction rules were fixed while looking at them. HELD_OUT was
+written afterwards, with phrasings, cities, goods and units that the generator never uses, and is not to be used for
+fixing rules. Its score is the honest estimate of how the agent handles a new customer's wording.
 """
 import argparse
 import copy
@@ -31,6 +37,7 @@ from parcel import model
 from parcel.assistant import chat
 from parcel.domain import quote
 from parcel.regions import find_city, find_province
+from run_info import run_info
 
 TRACKED = ["origin_province", "destination_city", "destination_zip", "goods", "weight_kg", "length_cm", "width_cm", "height_cm", "direction"]
 DERIVED = {"destination_state", "destination_country"}  # set together with a city; not scored on their own
@@ -119,6 +126,63 @@ def generate(seed=3108):
     return unique
 
 
+# Written once, after the extraction rules were developed on generate(); do not tune rules on these.
+HELD_OUT_ROWS = [
+    # kind, lang, start, asked, message, expected
+    ("route", "zh", "new", False, "我人在南京，准备寄两箱茶叶给旧金山的女儿", {"origin_province": "Nanjing", "destination_city": "San Francisco", "goods": r"茶|tea"}),
+    ("route", "zh", "new", False, "北京到迈阿密，寄点玩具", {"origin_province": "Beijing", "destination_city": "Miami", "goods": r"玩具|toy"}),
+    ("route", "zh", "new", False, "帮我看看武汉发毛衣去达拉斯怎么收费", {"origin_province": "Wuhan", "destination_city": "Dallas", "goods": r"毛衣|sweater"}),
+    ("route", "zh", "new", False, "苏州寄厨具到费城", {"origin_province": "Suzhou", "destination_city": "Philadelphia", "goods": r"厨具|kitchen"}),
+    ("route", "en", "new", False, "Looking to send tea from Nanjing over to San Francisco", {"origin_province": "Nanjing", "destination_city": "San Francisco", "goods": r"茶|tea"}),
+    ("route", "en", "new", False, "Beijing → Miami, a carton of toys", {"origin_province": "Beijing", "destination_city": "Miami", "goods": r"玩具|toy"}),
+    ("route", "en", "new", False, "How much to mail sweaters from Wuhan to Dallas?", {"origin_province": "Wuhan", "destination_city": "Dallas", "goods": r"毛衣|sweater"}),
+    ("route", "en", "new", False, "I have kitchenware in Suzhou that needs to get to Philadelphia", {"origin_province": "Suzhou", "destination_city": "Philadelphia", "goods": r"厨具|kitchen"}),
+    ("weight", "zh", "route", True, "差不多七公斤吧", {"weight_kg": 7}),
+    ("weight", "zh", "route", True, "6.5公斤", {"weight_kg": 6.5}),
+    ("weight", "zh", "route", True, "二十四斤", {"weight_kg": 12}),
+    ("weight", "zh", "route", True, "九千克", {"weight_kg": 9}),
+    ("weight", "zh", "route", True, "毛重11公斤", {"weight_kg": 11}),
+    ("weight", "en", "route", True, "it's about 9 kilograms", {"weight_kg": 9}),
+    ("weight", "en", "route", True, "eleven kg", {"weight_kg": 11}),
+    ("weight", "en", "route", True, "the scale says 18 lb", {"weight_kg": 8.16}),
+    ("weight", "en", "route", True, "approximately 6.5 kg", {"weight_kg": 6.5}),
+    ("size", "zh", "route", True, "45乘35乘25厘米", {"length_cm": 45, "width_cm": 35, "height_cm": 25}),
+    ("size", "zh", "route", True, "长55 宽35 高30 单位厘米", {"length_cm": 55, "width_cm": 35, "height_cm": 30}),
+    ("size", "zh", "route", True, "尺寸：30×30×30", {"length_cm": 30, "width_cm": 30, "height_cm": 30}),
+    ("size", "zh", "route", True, "箱子是48*36*28公分", {"length_cm": 48, "width_cm": 36, "height_cm": 28}),
+    ("size", "en", "route", True, "45 by 35 by 25 centimeters", {"length_cm": 45, "width_cm": 35, "height_cm": 25}),
+    ("size", "en", "route", True, "L 55 W 35 H 30 cm", {"length_cm": 55, "width_cm": 35, "height_cm": 30}),
+    ("size", "en", "route", True, "18 x 14 x 12 in", {"length_cm": 45.7, "width_cm": 35.6, "height_cm": 30.5}),
+    ("size", "en", "route", True, "box: 30x30x30cm", {"length_cm": 30, "width_cm": 30, "height_cm": 30}),
+    ("change", "zh", "saved", False, "重量我写错了，应该是9公斤", {"weight_kg": 9}),
+    ("change", "zh", "saved", False, "麻烦把重量更新成13公斤", {"weight_kg": 13}),
+    ("change", "en", "saved", False, "Correction: the weight is 9 kg", {"weight_kg": 9}),
+    ("change", "en", "saved", False, "Can you set the weight to 13 kg instead?", {"weight_kg": 13}),
+    ("zip", "zh", "saved", False, "收件邮编90015", {"destination_zip": "90015"}),
+    ("zip", "zh", "saved", False, "邮政编码是 90024", {"destination_zip": "90024"}),
+    ("zip", "en", "saved", False, "Postal code 90015", {"destination_zip": "90015"}),
+    ("zip", "en", "saved", False, "ZIP is 90024", {"destination_zip": "90024"}),
+    ("home", "zh", "new", False, "我在西雅图读书，想把衣服寄回北京", {"direction": "us_cn", "origin_province": "Beijing", "destination_city": "Seattle", "goods": r"衣|cloth"}),
+    ("home", "zh", "new", False, "毕业了，要从波士顿把书寄回武汉", {"direction": "us_cn", "origin_province": "Wuhan", "destination_city": "Boston", "goods": r"书|book"}),
+    ("home", "en", "new", False, "I'm moving back to Nanjing and want to ship my books from Boston", {"direction": "us_cn", "origin_province": "Nanjing", "destination_city": "Boston", "goods": r"书|book"}),
+    ("home", "en", "new", False, "Send my clothes home from Chicago to Suzhou", {"direction": "us_cn", "origin_province": "Suzhou", "destination_city": "Chicago", "goods": r"衣|cloth"}),
+    ("no_change", "zh", "saved", False, "要是10公斤的话运费多少？", {}),
+    ("no_change", "zh", "saved", False, "我体重60公斤", {}),
+    ("no_change", "zh", "saved", False, "别动重量，先问问价", {}),
+    ("no_change", "zh", "saved", False, "纽约的邮编一般是多少？", {}),
+    ("no_change", "en", "saved", False, "Would 10 kg cost more?", {}),
+    ("no_change", "en", "saved", False, "My suitcase allowance is 23 kg", {}),
+    ("no_change", "en", "saved", False, "Leave the weight as it is for now", {}),
+    ("no_change", "en", "saved", False, "How long does sea freight take?", {}),
+]
+
+
+def held_out():
+    starts = {"new": {}, "route": ROUTE, "saved": SAVED}
+    return [{"id": f"test-{kind}-{n:03d}", "kind": kind, "lang": lang, "start": starts[start], "asked": asked, "message": message, "expected": expected}
+            for n, (kind, lang, start, asked, message, expected) in enumerate(HELD_OUT_ROWS, 1)]
+
+
 def same(key, actual, expected):
     """A saved value matches the expected one: places by the region tables, goods by pattern, numbers within rounding."""
     if actual in (None, ""): return False
@@ -174,9 +238,10 @@ def main():
     parser.add_argument("--list", action="store_true", help="Print the generated cases and stop")
     parser.add_argument("--delay", type=float, default=4.0, help="Seconds between model requests, for per-minute quotas")
     parser.add_argument("--limit", type=int, default=0, help="Only the first N cases")
+    parser.add_argument("--split", choices=["dev", "test"], default="dev", help="dev: the generated cases; test: the held-out messages")
     parser.add_argument("--show", choices=["wrong", "missed", "all"], help="Print these cases after the run")
     args = parser.parse_args()
-    cases = generate()[: args.limit or None]
+    cases = (generate() if args.split == "dev" else held_out())[: args.limit or None]
     if args.list:
         for c in cases: print(f"{c['id']:16s} {c['lang']}  {c['message']}  →  {c['expected']}")
         print(len(cases), "cases"); return 0
@@ -199,8 +264,8 @@ def main():
                 print(f"\n[{r['outcome']}] {r['message']}\n   expected {r['expected']}\n   saved    {r['saved']}")
     folder = ROOT / "results/private"; folder.mkdir(parents=True, exist_ok=True)
     mode = "model" if args.run else "program"
-    path = folder / f"understanding-{mode}-{datetime.now(timezone.utc):%Y%m%d-%H%M%S}.json"
-    path.write_text(json.dumps({"generated_at": datetime.now(timezone.utc).isoformat(), "mode": mode,
+    path = folder / f"understanding-{args.split}-{mode}-{datetime.now(timezone.utc):%Y%m%d-%H%M%S}.json"
+    path.write_text(json.dumps({"generated_at": datetime.now(timezone.utc).isoformat(), "mode": mode, "split": args.split, "run_info": run_info(args.run),
                                 "model": os.environ.get("LLM_MODEL") if args.run else None, "summary": summary, "results": rows}, ensure_ascii=False, indent=1) + "\n")
     print("\nSaved:", path)
     return 0
