@@ -28,7 +28,7 @@ from urllib.request import Request
 
 ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT))
 import app  # noqa: F401,E402  Loads the optional .env.local configuration.
-from parcel.knowledge import DOCS, retrieve  # noqa: E402
+from parcel.knowledge import DOCS, passage_text, retrieve  # noqa: E402
 from parcel.net import opener  # noqa: E402
 from evaluate import QUESTIONS as DEV  # noqa: E402
 from run_info import run_info  # noqa: E402
@@ -49,7 +49,7 @@ HELD_OUT = [
     ("充电宝能寄吗？", "dangerous"), ("Can I send perfume?", "dangerous"),
 ]
 
-DOC_TEXT = [d["title"] + "\n" + d["text"] + "\n" + d.get("text_en", "") for d in DOCS]
+DOC_TEXT = [passage_text(d) for d in DOCS]
 
 
 def rrf(*rankings, c=60):
@@ -59,9 +59,10 @@ def rrf(*rankings, c=60):
     return [doc_id for doc_id, _ in sorted(fused.items(), key=lambda x: (-x[1], x[0]))]
 
 
-def lexical(query, method):
+def lexical(query, method, matched_only=False):
     ranked = [d["id"] for d in retrieve(query, method, limit=len(DOCS))]
-    return ranked + [d["id"] for d in DOCS if d["id"] not in ranked]  # passages with no shared term come last
+    if matched_only: return ranked
+    return ranked + [d["id"] for d in DOCS if d["id"] not in ranked]  # passages with no shared term come last, in file order
 
 
 class Embedder:
@@ -134,15 +135,18 @@ def main():
             v = embedder([q])[0]
             return [DOCS[i]["id"] for i in sorted(range(len(DOCS)), key=lambda i: -cosine(v, doc_vectors[i]))]
         arms["dense"] = dense
+        # Fusing the full BM25 list also fuses its tail, the passages with no shared term in file order: noise, not a
+        # ranking. The second arm fuses only the passages BM25 actually matched.
         arms["bm25+dense"] = lambda q: rrf(lexical(q, "bm25"), dense(q))
+        arms["bm25+dense (matched)"] = lambda q: rrf(lexical(q, "bm25", matched_only=True), dense(q))
     out = {"generated_at": datetime.now(timezone.utc).isoformat(), "run_info": run_info(False),
            "embedding_model": embedder.model if embedder else None, "passages": len(DOCS), "splits": {}}
-    print(f"{'':10s} {'arm':12s} {'recall@1':>9s} {'recall@3':>9s} {'MRR':>6s}")
+    print(f"{'':10s} {'arm':22s} {'recall@1':>9s} {'recall@3':>9s} {'MRR':>6s}")
     for split, queries in (("dev", DEV), ("held_out", HELD_OUT)):
         metrics, rows = evaluate(queries, arms)
         out["splits"][split] = {"n": len(queries), "metrics": metrics, "rows": rows}
         for name, m in metrics.items():
-            print(f"{split + f' ({len(queries)})':10s} {name:12s} {m['recall@1']:9.3f} {m['recall@3']:9.3f} {m['mrr']:6.3f}")
+            print(f"{split + f' ({len(queries)})':14s} {name:22s} {m['recall@1']:9.3f} {m['recall@3']:9.3f} {m['mrr']:6.3f}")
         print()
     if args.show:
         for row in out["splits"]["held_out"]["rows"]:
