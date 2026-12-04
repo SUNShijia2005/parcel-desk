@@ -1554,7 +1554,7 @@ async function switchTo(next) {
   render(); await refreshHistory();
 }
 function renderCards(documents) {
-  $('search-output').innerHTML = documents.length ? documents.map(d => '<article class="card knowledge-card"><span class="retrieval-id">' + esc(d.id) + '</span><h3>' + esc(d.title) + '</h3><p>' + esc(d.text) + '</p><div class="source-footer"><span>资料日期 ' + esc(d.source_date || d.date || '见来源') + (d.page ? ' · 第 ' + esc(d.page) + ' 页' : '') + '</span><a target="_blank" rel="noopener" href="' + esc(d.source_url) + '">查看来源 ↗</a></div></article>').join('') : '<article class="card"><h3>没有找到匹配依据</h3><p>请换一个具体问题，例如体积重、货品描述或住宅派送。</p></article>';
+  $('search-output').innerHTML = documents.length ? documents.map(d => '<article class="card knowledge-card"><span class="retrieval-id">' + esc(d.id) + ' · ' + esc({dense:tr('向量', 'dense'), hybrid:'BM25+TF-IDF', bm25:'BM25', tfidf:'TF-IDF', keyword:tr('关键词', 'keyword')}[d.retrieval_method] || d.retrieval_method) + ' ' + esc(d.score) + '</span><h3>' + esc(d.title) + '</h3><p>' + esc(d.text) + '</p><div class="source-footer"><span>资料日期 ' + esc(d.source_date || d.date || '见来源') + (d.page ? ' · 第 ' + esc(d.page) + ' 页' : '') + '</span><a target="_blank" rel="noopener" href="' + esc(d.source_url) + '">查看来源 ↗</a></div></article>').join('') : '<article class="card"><h3>没有找到匹配依据</h3><p>请换一个具体问题，例如体积重、货品描述或住宅派送。</p></article>';
 }
 async function loadHelp() {
   const [help, sources] = await Promise.all([api('/api/help'), api('/api/sources')]);
@@ -1644,8 +1644,8 @@ async function searchHelp(query) {
   // Local matching covers the plain-language answers, including site and customs topics.
   const local = items.map(item => ({item, ...scoreHelpItem(item, tokens)}))
     .filter(row => row.coverage >= 0.5).sort((a, b) => b.score - a.score).map(row => row.item);
-  // Hybrid retrieval over the source passages adds answers phrased differently from the query.
-  const results = (await api('/api/search', {query, method:'hybrid'})).results;
+  // Retrieval over the source passages (dense when available, else hybrid) adds answers phrased differently from the query.
+  const results = (await api('/api/search', {query, method:'auto'})).results;
   const ranked = results.flatMap(doc => items.filter(item => item.sources.includes(doc.id)));
   helpMatches = {query, items:[...new Set([...local.slice(0, 4), ...ranked])].slice(0, 5)};
   renderHelpMatches();
