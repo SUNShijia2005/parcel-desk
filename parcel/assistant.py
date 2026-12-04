@@ -108,6 +108,21 @@ def _target_text(message):
     return target.group(1) if target else message
 
 
+DIM_WORDS = {"length_cm": r"(?<![最较])长度?|\blength\b", "width_cm": r"宽度?|\bwidth\b", "height_cm": r"高度?|\bheight\b"}
+
+
+def _labelled_dims(text):
+    """"长40，宽30，高20厘米" / "length 35, width 25, height 20 cm": all three sides, each named, in centimetres."""
+    if re.search(r"英寸|inch|毫米|\bmm\b", text, re.I): return {}
+    out = {}
+    for key, words in DIM_WORDS.items():
+        match = re.search(rf"(?:{words})\s*(?:是|为|约|大概|[:：=])?\s*(\d+(?:\.\d+)?)\s*(?:cm|厘米|公分)?", text, re.I) \
+            or re.search(rf"(\d+(?:\.\d+)?)\s*(?:cm|厘米|公分)\s*(?:{words})", text, re.I)
+        if not match: return {}
+        out[key] = float(match.group(1))
+    return out
+
+
 def extract_fields(message):
     """Extract candidates only; the intent gate decides whether they can be saved."""
     fields = {}
@@ -123,7 +138,10 @@ def extract_fields(message):
     new_budget = re.search(r"(?:预算|budget).{0,25}?(?:改成|改为|调整为|\bto\b)\s*(-?\d+(?:\.\d+)?)", text)
     if new_budget:
         fields["budget_cny"] = float(new_budget.group(1))
-    dims = re.search(r"(?<![\d.])(-?\d+(?:\.\d+)?)\s*(?:[x×*]|by|乘)\s*(-?\d+(?:\.\d+)?)\s*(?:[x×*]|by|乘)\s*(-?\d+(?:\.\d+)?)\s*(cm|厘米|inches?|英寸|mm|毫米|m|米)?", target)
+    labelled = _labelled_dims(target) or _labelled_dims(text)
+    if labelled:
+        fields.update(labelled)
+    dims = None if labelled else re.search(r"(?<![\d.])(-?\d+(?:\.\d+)?)\s*(?:[x×*]|by|乘)\s*(-?\d+(?:\.\d+)?)\s*(?:[x×*]|by|乘)\s*(-?\d+(?:\.\d+)?)\s*(cm|厘米|inches?|英寸|mm|毫米|m|米)?", target)
     if dims and dims.group(4) in {None, "cm", "厘米"}:
         fields.update(dict(zip(["length_cm", "width_cm", "height_cm"], map(float, dims.groups()[:3]))))
     match = re.search(r"(?:邮编|zip(?:\s*code)?)[\s:：]*(\d{5}(?:-\d{4})?)", text)
@@ -231,11 +249,13 @@ def _classify(message, task):
         procedural = bool(re.search(r"怎么|如何|怎样|哪些|什么|\b(?:how|what|which)\b", message, re.I))
         execute_check = not negated and not hypothetical and not procedural and bool(CHECK_REQUEST.search(message))
         return {"intent": "documents" if execute_check else "consultation", "fields": {}, "can_update": False, "allow_demo": False}
-    measure = bool(re.search(r"\d\s*(?:kg|公斤|千克)|\d\s*(?:[x×*]|by|乘)\s*\d", message, re.I))
+    measure = bool(re.search(r"\d\s*(?:kg|公斤|千克)|\d\s*(?:[x×*]|by|乘)\s*\d", message, re.I) or _labelled_dims(message))
+    # "现在改成 6 公斤，运费怎么算？" changes the parcel and asks the price; only 如果/假如 makes it a what-if.
+    explicit_change = bool(proposed and CHANGE.search(message) and not hypothetical and not negated)
     shipment_topic = bool(SHIPPING_TOPIC.search(message) or re.search(r"寄回|把.{0,15}寄|(?:我想|我要|准备|需要)寄|寄.{0,25}(?:到|往)|从.{0,25}寄|\b(?:ship|send a parcel)\b", message, re.I))
-    if proposed and (hypothetical or (question and QUOTE_INTENT.search(message))) and (shipment_topic or measure):
+    if proposed and (hypothetical or (question and QUOTE_INTENT.search(message) and not explicit_change)) and (shipment_topic or measure):
         return {"intent": "scenario", "fields": proposed, "can_update": False, "allow_demo": False}
-    if negated or question:
+    if negated or (question and not explicit_change and not follow_up):
         return {"intent": "consultation", "fields": {}, "can_update": False, "allow_demo": False}
     declaration = bool(re.search(r"我想|我要|我需要|想把|要把|准备把|寄回|寄往|寄到|从.+寄|重量(?:是|为)|尺寸(?:是|为)|预算(?:是|为|[\s:：]*\d)|\b(?:i want|i need|send|ship|weight is|dimensions are|budget is)\b", message, re.I))
     can_update = bool(proposed and (follow_up or CHANGE.search(message) and (shipment_topic or measure) or declaration and shipment_topic))
@@ -860,7 +880,9 @@ def chat(task, message):
                 text = "\n\n".join((doc.get("text_en", doc["text"]) if english else doc["text"]) + " [" + doc["id"] + "]" for doc in docs[:2]) if docs else None
             if not text:
                 connection_required = not use_model
-                text = ("I can't answer that one yet. Try asking another way, or tap “Talk to an agent” to ask a person." if english else "这个问题我暂时答不上来。可以换个说法再问，或者点“转人工”问客服。") if not use_model else ("The AI assistant could not connect just now. Try again in a moment, or tap “Talk to an agent”." if english else "AI 暂时没连上，请稍后再试，或者点“转人工”问客服。")
+                # "Could not connect" only for a real outage; when a check rejected the model's answer, say so plainly.
+                outage = not re.search(r"意图不一致|未执行本轮|已改用", model_error or "")
+                text = ("I can't answer that one yet. Try asking another way, or tap “Talk to an agent” to ask a person." if english else "这个问题我暂时答不上来。可以换个说法再问，或者点“转人工”问客服。") if not use_model or not outage else ("The AI assistant could not connect just now. Try again in a moment, or tap “Talk to an agent”." if english else "AI 暂时没连上，请稍后再试，或者点“转人工”问客服。")
     if decision["intent"] == "scenario":
         # Explicit invariant even if a future tool or model branch changes incidental state.
         for key in ["fields", "quote", "checks", "selected_service", "tracking"]:

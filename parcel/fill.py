@@ -25,6 +25,8 @@ US_LABEL = {"recipient": re.compile(r"(?:收件人|收货人|名字|姓名|recip
 def _us_party(task, message, role="recipient"):
     """A US name, phone and street address in the message; a labelled name and a phone on their own also count."""
     label = US_LABEL[role]
+    # A full stop or other Chinese punctuation ends the sentence; it is not part of the address.
+    message = re.sub(r"[。！？；]+", " ", message).strip()
     if not (address.STREET.search(message) and address.US_ZIP.search(message)):
         # "收件人叫 Li Hua，电话 213-555-0100": the address can come in a later message.
         labelled = label.search(message)

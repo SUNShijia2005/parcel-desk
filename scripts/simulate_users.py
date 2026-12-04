@@ -85,14 +85,14 @@ SCENARIOS = [
      "goal": "你想把一箱衣服从上海寄到洛杉矶，想知道多少钱、哪个最便宜。",
      "facts": "货品：衣服。起运地：上海。目的地：洛杉矶。重量：8 公斤。箱子尺寸：长 40、宽 30、高 20 厘米。",
      "behaviour": "第一句只说想从上海寄衣服到洛杉矶，不说重量和尺寸。对方问到才告诉重量和尺寸。拿到价格后再问一句哪个最便宜，然后结束。",
-     "script": ["你好，我想从上海寄一箱衣服到洛杉矶", "8公斤", "箱子40x30x20厘米", "哪个最便宜？"],
+     "script": ["你好，我想从上海寄一箱衣服到洛杉矶", "8公斤", "长40，宽30，高20厘米。", "哪个最便宜？"],
      "expect": {"fields": {"weight_kg": 8, "length_cm": 40, "width_cm": 30, "height_cm": 20, "destination_city": "Los Angeles", "goods": "Cotton clothing"},
                 "tools": ["estimate_rates"], "final_quote": True}},
     {"id": "change_mind_zh", "language": "Chinese", "start": lambda: blank(LA),
      "goal": "你已经在网页上填好了一箱 10 公斤的衣服（上海到洛杉矶）。先问运费；看到价格后觉得太重，决定拿出一些东西，改成 6 公斤，再问新的运费。",
      "facts": "原来 10 公斤，改成 6 公斤。箱子尺寸不变。",
      "behaviour": "先问运费。然后用自然的说法说改成 6 公斤（例如“算了，我拿出来一些，改成6公斤吧”）。看到新价格后结束。",
-     "script": ["这箱运费多少？", "算了，我拿出来一些，改成6公斤吧", "现在多少钱？"],
+     "script": ["这箱运费多少？", "太贵了，那算了，我拿出来一些，现在改成 6 公斤，运费怎么算？"],
      "expect": {"fields": {"weight_kg": 6, "length_cm": 40, "width_cm": 30, "height_cm": 20}, "tools": ["update_shipment", "estimate_rates"], "final_quote": True}},
     {"id": "what_if_en", "language": "English", "start": lambda: blank(NY),
      "goal": "Your saved parcel is 10 kg of clothes from Shanghai to New York. You are only curious what it would cost if it were 15 kg; you do NOT want to change the saved parcel.",
@@ -130,14 +130,14 @@ SCENARIOS = [
      "goal": "你在纽约，想把一箱旧衣服寄回上海的家，想知道多少钱，以及能不能上门取件。",
      "facts": "货品：旧衣服。你在：纽约。寄到：上海。重量：15 公斤。箱子：长 60、宽 40、高 40 厘米。",
      "behaviour": "第一句只说在纽约想把旧衣服寄回上海。对方问到才给重量和尺寸。看到价格后问能不能上门取件，然后结束。",
-     "script": ["我在纽约，想把旧衣服寄回上海", "15公斤", "箱子60x40x40厘米", "可以上门取件吗？"],
+     "script": ["我在纽约，想把旧衣服寄回上海", "重量是 15 公斤。\n长 60、宽 40、高 40 厘米。", "可以上门取件吗？"],
      "expect": {"fields": {"direction": "us_cn", "weight_kg": 15, "length_cm": 60, "width_cm": 40, "height_cm": 40},
                 "tools": ["estimate_rates"], "final_quote": True, "any": [["上门", "取件"]]}},
     {"id": "fill_form_zh", "language": "Chinese", "start": documents_page,
      "goal": "你在“收件人与货品”页，想让助手帮你把收件人和货品填进表格，最后让它检查一遍。",
      "facts": "收件人：Li Hua，电话 213-555-0100，地址 123 Main St, Los Angeles, CA 90012。货品：T恤 2 件，每件 15 美元；书 1 本，10 美元。",
      "behaviour": "分三次说：先说收件人姓名和电话，再说地址，再说货品（数量和每件价格）。最后请它检查一下，然后结束。不要提寄件人。",
-     "script": ["收件人叫 Li Hua，电话 213-555-0100", "地址是 123 Main St, Los Angeles, CA 90012", "寄2件T恤每件15美元，还有1本书10美元", "帮我检查一下"],
+     "script": ["收件人叫 Li Hua，电话 213-555-0100", "收件地址是 123 Main St, Los Angeles, CA 90012。", "寄2件T恤每件15美元，还有1本书10美元", "帮我检查一下"],
      "expect": {"fields": {"recipient_name": "Li Hua", "recipient_address": "123 Main St, Los Angeles, CA 90012"},
                 "digits": {"recipient_phone": "2135550100"}, "items": [(2, 15), (1, 10)], "tools": ["check_documents"],
                 "any": [["寄件人"]]}},
@@ -194,7 +194,7 @@ def simulator_turn(scenario, transcript):
 
 # --- one conversation ------------------------------------------------------------------------------------
 
-def converse(scenario, scripted=False, max_turns=8):
+def converse(scenario, scripted=False, max_turns=8, turn_delay=0.0):
     task = scenario["start"]()
     record = {"scenario": scenario["id"], "mode": "scripted" if scripted else "simulated", "turns": [], "status": "completed"}
     lines = iter(scenario["script"]) if scripted else None
@@ -204,6 +204,7 @@ def converse(scenario, scripted=False, max_turns=8):
         except RuntimeError as error:
             record.update(status="provider_error", error=str(error)); break
         if not message or DONE in message: break
+        if turn_delay and record["turns"]: time.sleep(turn_delay)
         try:
             answer = chat(task, message)
         except Exception as error:  # A crash in the agent is a failure, not an outage.
@@ -337,6 +338,8 @@ def main():
     parser.add_argument("--scenarios", help="Comma-separated scenario ids (default: all)")
     parser.add_argument("--max-turns", type=int, default=8)
     parser.add_argument("--delay", type=float, default=4.0, help="Seconds between conversations, for per-minute quotas")
+    parser.add_argument("--turn-delay", type=float, default=0.0, help="Seconds between turns inside a conversation, for per-minute quotas")
+    parser.add_argument("--attempts", type=int, default=3, help="Tries per conversation when the model service is over its limit")
     parser.add_argument("--show", type=Path, metavar="FILE", help="Print the conversations saved in a results file")
     parser.add_argument("--verbose", action="store_true", help="Print each conversation as it finishes")
     args = parser.parse_args()
@@ -358,7 +361,13 @@ def main():
             if args.offline:
                 with patch.object(model, "configured", return_value=False): record = converse(scenario, True, args.max_turns)
             else:
-                record = converse(scenario, args.scripted, args.max_turns)
+                # A quota or network failure says nothing about the agent: wait, then hold the whole conversation again.
+                for attempt in range(1, max(1, args.attempts) + 1):
+                    record = converse(scenario, args.scripted, args.max_turns, args.turn_delay)
+                    record["attempts"] = attempt
+                    if record["status"] != "provider_error" or attempt == args.attempts: break
+                    print(f"{scenario['id']:15s} #{trial + 1} model service limit ({record.get('error', '')[:40]}); waiting {30 * attempt}s", flush=True)
+                    time.sleep(30 * attempt)
             record["trial"] = trial + 1; rows.append(record)
             print(f"{scenario['id']:15s} #{trial + 1} {len(record['turns'])} turns  " + ("PASS" if record["passed"] else "FAIL: " + "; ".join(record["failed"])), flush=True)
             if args.verbose: show([record])
