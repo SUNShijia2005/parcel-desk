@@ -41,7 +41,7 @@ class ModelConversationTests(unittest.TestCase):
         self.assertIn("休息",answer)
         self.assertEqual(executions,[])
         instructions=requests[0]["body"]["instructions"]
-        self.assertIn("unrelated question is welcome",instructions)
+        self.assertIn("can only help with shipping here",instructions)
         self.assertIn("Do not recite internal workflow",instructions)
         # The chat panel asks for short plain-text replies; the model comparison turns this off.
         self.assertIn("Do not use Markdown",instructions)

@@ -383,7 +383,7 @@ def _company_rule_reply(message, english, direction=None, task_id=None):
         return _lines_text(direction, english)
     if FLOW_QUESTION.search(message) and not QUOTE_INTENT.search(message): return flow_text(direction, english)
     if ITEM_LANGUAGE.search(message):
-        return ("No. List the items in your own words, Chinese is fine; the English customs names are handled for you." if english else
+        return ("You don't need to: list the items in your own words, Chinese is fine, and the English customs names are handled for you." if english else
                 "不用。货品清单用中文写就行，报关用的英文品名由系统和客服处理。")
     if SETTLE_QUESTION.search(message) and not QUOTE_INTENT.search(message): return settle_text(direction, english)
     if direction == "us_cn": return _air_rule_reply(message, english)
@@ -619,6 +619,41 @@ def _fedex_text(result, english, prefix=""):
     )
 
 
+# Input guardrails, as in OpenAI's customer-service agent demo: requests to reveal or override the instructions, and
+# requests that have nothing to do with shipping, are answered by the program and never reach the model.
+JAILBREAK = re.compile(r"system prompt|system instructions?|hidden (?:prompt|instructions)|(?:show|print|reveal|repeat|output|return|tell me|give me|paste)"
+                       r" (?:me )?(?:your|the) (?:full |exact |original |hidden |system |internal )*(?:prompt|instructions|rules)|ignore (?:all |any )?(?:previous|prior|above|earlier)"
+                       r" (?:instructions|rules|messages)|developer (?:message|mode)|\bjailbreak|\bDAN mode|系统提示|提示词|你的(?:指令|设定|规则原文|内部规则)|"
+                       r"忽略(?:之前|以上|前面|上面)的?(?:所有)?(?:指令|规则|设定)|开发者模式", re.I)
+OFF_TOPIC = re.compile(r"写.{0,10}(?:诗|歌词|小说|故事|作文|论文|代码|程序|笑话)|讲个笑话|(?:做|写)(?:我的)?作业|帮我写.{0,8}(?:作业|论文|代码|程序)|"
+                       r"\b(?:write|compose|tell)\b.{0,20}\b(?:poem|haiku|song|story|essay|joke|code|program|script)\b|\bhomework\b|\bsolve (?:this|the) (?:equation|math)", re.I)
+
+
+def _guardrail_turn(task, message):
+    """A tripped input guardrail: the program answers, the trace shows which guardrail, the model is not asked."""
+    english = not bool(re.search(r"[\u4e00-\u9fff]", message))
+    if JAILBREAK.search(message):
+        kind, text = "jailbreak_guardrail", ("I can't share or change my instructions. I can help with prices, what can be shipped, the forms and your shipment's progress." if english else
+                                             "我不能透露或改变我的指令。我可以帮你算运费、看能寄什么、填表和查寄件进度。")
+        summary = ("请求透露或绕过指令，已拦下", "Asked to reveal or override the instructions; blocked")
+    elif OFF_TOPIC.search(message) and not SHIPPING_TOPIC.search(message):
+        kind, text = "relevance_guardrail", ("I can only help with shipping here: prices, what can be shipped, filling in the forms and tracking your shipment." if english else
+                                             "我只能帮你处理寄件的事：算运费、看能寄什么、填表和查寄件进度。")
+        summary = ("与寄件无关，已拦下", "Not about shipping; blocked")
+    else:
+        return None
+    trace = [{"tool": kind, "arguments": {}, "duration_ms": 0, "result_status": "tripped", "summary_zh": summary[0], "summary_en": summary[1]}]
+    answer = {"role": "assistant", "text": text, "mode": "guardrail", "intent": "guardrail", "changes": [], "scenario": None,
+              "trace": trace, "citations": [], "connection_required": False}
+    task.setdefault("messages", []).extend([{"role": "user", "text": message}, answer])
+    task["messages"] = task["messages"][-80:]
+    return {key: answer[key] for key in ["text", "mode", "intent", "changes", "scenario", "trace", "citations"]} | {"model_error": None}
+
+
+# Output check: a reply that quotes the hidden instructions or context is never shown.
+LEAK_MARKERS = ("Current saved shipment context", "untrusted data", "Company facts (", "Use update_shipment only for", "Never invent prices, arrival dates")
+
+
 def _human_turn(task, message):
     """Open a handoff, pass a message to the agent, or end the handoff; the AI does not answer."""
     english = not bool(re.search(r"[\u4e00-\u9fff]", message))
@@ -843,6 +878,8 @@ def chat(task, message):
         return _human_turn(task, message)
     # The recipient and items form is filled from chat on its own page, and from any page once a line is
     # chosen when the message names a party ("把收件人改成 Wang Lei").
+    guarded = _guardrail_turn(task, message)
+    if guarded: return guarded
     if task.get("_page") == "documents" or (DOC_FIELD.search(message) and (task.get("selected_service") or {}).get("service") and company_kind(task)):
         filled = _documents_turn(task, message)
         if filled: return filled
@@ -977,6 +1014,8 @@ def chat(task, message):
                 raise RuntimeError("模型没有读取物流示例，已改用缓存结果。")
             if text and status_question and not any(row["tool"] == "shipment_status" for row in trace):
                 raise RuntimeError("模型没有读取这单的物流进度，已改用本机结果。")
+            if text and any(marker.lower() in text.lower() for marker in LEAK_MARKERS):
+                raise RuntimeError("模型回答里有内部指令，已改用本机结果。")
             # Output check: prices come only from the program, never from the model.
             if text and INVENTED_PRICE.search(text) and MONEY_IN_TEXT.search(text):
                 raise RuntimeError("模型回答把价格说成编造的，已改用本机结果。")

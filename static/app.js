@@ -490,18 +490,19 @@ function renderAssistantShipment() {
 }
 // Under each AI reply: which tools the agent called this turn, with what, and what came back.
 const TOOL_NAMES = {update_shipment:['修改寄件单', 'Update shipment'], estimate_rates:['计算运费', 'Estimate rates'], search_rules:['检索资料', 'Search rules'],
-  check_documents:['核对单证', 'Check documents'], track_demo:['查询物流', 'Track parcel'], company_rules:['公司规则', 'Company rules'], fill_form:['填写表格', 'Fill the form'], shipment_status:['查寄件进度', 'Shipment status']};
+  check_documents:['核对单证', 'Check documents'], track_demo:['查询物流', 'Track parcel'], company_rules:['公司规则', 'Company rules'], fill_form:['填写表格', 'Fill the form'], shipment_status:['查寄件进度', 'Shipment status'],
+  relevance_guardrail:['范围护栏触发', 'Relevance guardrail tripped'], jailbreak_guardrail:['防套取护栏触发', 'Jailbreak guardrail tripped']};
 function argText(args) {
   return Object.entries(args || {}).map(([key, value]) => key + '=' + (typeof value === 'string' ? '"' + value + '"' : value)).join(', ');
 }
 function traceHtml(m) {
   const steps = m.trace || [];
-  const who = m.mode === 'model' ? tr('AI 模型', 'AI model') : tr('本机流程', 'Local workflow');
+  const who = m.mode === 'model' ? tr('AI 模型', 'AI model') : m.mode === 'guardrail' ? tr('护栏', 'Guardrail') : tr('本机流程', 'Local workflow');
   // A model answer with no tool call is shown too, so it is clear nothing was looked up or calculated.
   if (!steps.length) return m.mode === 'model' ? '<p class="agent-trace solo"><span class="trace-who">' + esc(who) + '</span>' +
     tr('直接回答，未调用工具', 'Answered directly, no tool called') + '</p>' : '';
   const chain = steps.map(step => tr(...(TOOL_NAMES[step.tool] || [step.tool, step.tool]))).join(' → ');
-  return '<details class="agent-trace"><summary><span class="trace-who">' + esc(who) + '</span>' + esc(chain) + '</summary><ol>' +
+  return '<details class="agent-trace' + (m.mode === 'guardrail' ? ' tripped' : '') + '"><summary><span class="trace-who">' + esc(who) + '</span>' + esc(chain) + '</summary><ol>' +
     steps.map(step => '<li><code>' + esc(step.tool) + '(' + esc(argText(step.arguments)) + ')</code>' +
       (step.summary_zh ? '<span>' + esc(tr(step.summary_zh, step.summary_en)) + '</span>' : '') +
       (step.duration_ms ? '<small>' + Math.round(step.duration_ms) + ' ms</small>' : '') + '</li>').join('') +

@@ -1409,6 +1409,8 @@ a.flow-where:hover { background: var(--blush); color: var(--rose-strong); }
 .agent-trace summary::-webkit-details-marker { display: none; }
 .agent-trace summary::before { content: "▸"; color: var(--rose); }
 .agent-trace[open] summary::before { content: "▾"; }
+.agent-trace.tripped .trace-who { background: #fbe4e4; color: #b3261e; }
+.agent-trace.tripped summary { color: #b3261e; }
 .trace-who { padding: 1px 7px; border-radius: 999px; background: #f2e6e7; color: var(--rose-strong); font-size: 11.5px; font-weight: 650; }
 .agent-trace ol { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 6px; }
 .agent-trace li { display: grid; gap: 1px; }
