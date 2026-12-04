@@ -540,8 +540,12 @@ function renderMessages() {
     const sq = m.scenario?.quote || {}, sp = amount => shownPrice(amount, sq.currency === 'USD' ? 'USD' : 'CNY', sq.exchange?.usd_cny).text;
     const scenario = m.scenario?.differences?.length ? '<div class="scenario-box"><b>' + tr('情景比较', 'What-if comparison') + '</b>' + m.scenario.differences.map(d => '<div>' + esc(d.service) + tr('：', ': ') + sp(d.after) + tr('（', ' (') + (d.delta < 0 ? tr('减少 ', 'down ') : tr('增加 ', 'up ')) + sp(Math.abs(d.delta)) + tr('）', ')') + '</div>').join('') + '</div>' : '';
     // A failed AI turn tells the customer what to do next; the technical reason stays in the tooltip for whoever runs the site.
+    // A program check that rejected the model's reply is not a failure: the answer above came from the rules.
+    const checked = /意图不一致|未执行本轮|已改用|编造/.test(m.model_error || '');
     const connection = m.role === 'assistant' && m.model_error && !handoffOpen()
-      ? '<div class="message-connection" title="' + esc(m.model_error) + '"><span>' + tr('AI 助手这次没答好，上面是系统的简要结果。可以换个说法再问，或者', 'The AI assistant could not answer fully; above is the basic result. Try asking another way, or') + ' </span><button class="text-button" type="button" data-human>' + tr('转人工', 'talk to a person') + '</button></div>'
+      ? '<div class="message-connection" title="' + esc(m.model_error) + '"><span>' + (checked
+          ? tr('程序检查没有采用 AI 的回答，上面是按公司规则和工具结果给出的答案。还有问题可以', 'A program check replaced the AI\u2019s reply; the answer above comes from the company rules and tools. For more help,')
+          : tr('AI 助手这次没答好，上面是系统的简要结果。可以换个说法再问，或者', 'The AI assistant could not answer fully; above is the basic result. Try asking another way, or')) + ' </span><button class="text-button" type="button" data-human>' + tr('转人工', 'talk to a person') + '</button></div>'
       : m.role === 'assistant' && m.connection_required && SETTINGS_MODE ? '<div class="message-connection"><button class="text-button" type="button" data-model-settings>' + tr('启用 AI 对话', 'Turn on AI chat') + '</button></div>' : '';
     return '<div class="message ' + (m.role === 'user' ? 'user' : '') + '"><div class="message-body"><div class="message-text">' + (m.role === 'user' ? esc(m.text) : replyHtml(m.text)) + '</div>' + connection + changes + scenario + (m.role === 'assistant' ? traceHtml(m) : '') + refs(m.citations) + '</div></div>';
   }).join('') : '<div class="message"><div class="message-body"><div class="message-text">' + (currentView === 'documents'

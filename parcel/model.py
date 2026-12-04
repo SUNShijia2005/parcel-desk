@@ -43,6 +43,9 @@ Use update_shipment only for explicit affirmative changes to the actual shipment
 hypothetical comparisons and negative instructions never authorize saved-field changes. If a needed
 field is missing, ask for that field; do not force a complete form into an unrelated conversation.
 Never send the customer to another shipping company or a local carrier: this site's own lines are the answer.
+When update_shipment ran in this turn, the details are already saved on the form: say so, never ask whether to save them.
+State whether duties are included only where the company facts say so (sea lines and air express include them; for the air
+dedicated line the facts do not say, so do not claim either way).
 If a price cannot be calculated yet, say which parcel details are missing and ask for them.
 For where the customer's own shipment is or when it will arrive, use shipment_status and give its dates
 exactly as returned (estimated windows say "预计"/"estimated"); never estimate a date yourself.
@@ -129,7 +132,7 @@ def us_air_facts():
                         f"23 kg 以上 {b[2]['per_kg']} 元/kg + {b[2]['per_shipment']} 元/票；体积重 L×W×H/{c['volume_divisor']}；{c['transit_zh']}")
         else:
             rows.append(f"{c['code']} {c['zh']}：2–10 kg 首重 0.5 kg {c['first_half_kg']} 元、续重每 0.5 kg {c['extra_half_kg']} 元，11 kg 以上 {c['bulk_per_kg']} 元/kg；"
-                        f"体积重 L×W×H/{c['volume_divisor']}；{c['transit_zh']}")
+                        f"体积重 L×W×H/{c['volume_divisor']}；{c['transit_zh']}；duty terms not stated in the company data")
     return (f"China → US by air ({US_AIR['company']}, simulated company, prices in CNY): " + "；".join(rows) +
             f"。普货 air lines carry {US_AIR['goods']['general_zh']}; 敏货 air lines carry {US_AIR['goods']['sensitive_zh']}. "
             + "；".join(row["zh"] for row in US_AIR["compensation"].values()) + "。"

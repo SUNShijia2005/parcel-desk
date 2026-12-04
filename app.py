@@ -73,6 +73,9 @@ def public_task(task):
         result["quote"]=json.loads(json.dumps(task["quote"]))
         for key,kind,by_air in [("sea","sea",False),("us_air","sea",True),("air","air",False)]:
             if result["quote"].get(key): eta.add_windows(result["quote"][key],kind,by_air)
+        # A quote saved earlier keeps its prices; the goods rules it shows are always the current ones (with English).
+        for key,rules in [("sea",SEA["goods"]),("us_air",us_air_lines.US_AIR["goods"])]:
+            if isinstance(result["quote"].get(key),dict) and "goods_rules" in result["quote"][key]: result["quote"][key]["goods_rules"]=rules
     result["status"]=shipment_status(task)
     if company_kind(task):
         result["company_steps"]=company_steps(task)

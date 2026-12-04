@@ -10,7 +10,11 @@ from .goods_en import COUNT, suggested_items
 # Luggage home is declared in RMB: 30元, 30块, ¥30.
 PRICE_CNY = re.compile(r"(?:¥|￥|RMB\s*|CNY\s*)(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*(?:元|块|人民币|rmb\b|cny\b)", re.I)
 PRICE = re.compile(r"(?:US\s*\$|\$)\s*(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*(?:美元|美金|刀|usd\b|dollars?\b)", re.I)
-FILLER = re.compile(r"再加|加上|另外|还要|每[件个瓶双本包盒条套支罐袋顶副只张台片]?|单价|价值|一共|总共|大概|左右|差不多|我有|我要寄|要寄|寄|有|是|的|各|each|@|[:：=（）()]", re.I)
+FILLER = re.compile(r"再加|加上|另外|还要|每[件个瓶双本包盒条套支罐袋顶副只张台片]?|单价|价值|一共|总共|大概|左右|差不多|我有|我要寄|要寄|寄|有|是|的|各|"
+                    r"\b(?:each|at|for|per|apiece|a piece|worth|valued|costing|about|around|i have|i'm sending|plus|and|also|pcs?|pieces?|units?)\b|@|[:：=（）()]", re.I)
+STREET_WORD = re.compile(r"\b(?:st|street|ave|avenue|rd|road|blvd|boulevard|dr|drive|ln|lane|way|ct|court|pl|place|pkwy|hwy|ter|cir|sq)\b\.?", re.I)
+# English counts: "2 T-shirts", "T-shirts x2", "2 x T-shirt" (a number right before or after the item's words, not a price).
+EN_COUNT = re.compile(r"(?:^|\s)(\d{1,3})\s*(?:x|×)?\s*(?=[A-Za-z])|(?<=[A-Za-z])\s*(?:x|×)\s*(\d{1,3})\b", re.I)
 TRACKING_WORDS = re.compile(r"单号|快递号|运单|tracking", re.I)
 TRACKING = re.compile(r"(?<![A-Za-z0-9])([A-Za-z]{1,4}\d{8,20}|\d{12,20})(?![A-Za-z0-9])")
 NAME_LABEL = re.compile(r"(?:收件人|收货人|寄件人|名字|姓名|name)\s*(?:是|叫|为|:|：)?\s*([A-Za-z][A-Za-z .'-]{1,58}[A-Za-z.])", re.I)
@@ -28,6 +32,8 @@ def _us_party(task, message, role="recipient"):
     label = US_LABEL[role]
     # A full stop or other Chinese punctuation ends the sentence; it is not part of the address.
     message = re.sub(r"[。！？；]+", " ", message).strip()
+    # "Li Hua. Address: …": a full stop before the next capitalised part separates fields like a comma.
+    message = re.sub(r"\.\s+(?=[A-Z])", ", ", message)
     if not (address.STREET.search(message) and address.US_ZIP.search(message)):
         # "收件人叫 Li Hua，电话 213-555-0100": the address can come in a later message.
         labelled = label.search(message)
@@ -38,7 +44,8 @@ def _us_party(task, message, role="recipient"):
         if labelled and not address.STREET.search(labelled.group(1)): out["name"] = labelled.group(1).strip()
         if parsed.get("phone"): out["phone"] = parsed["phone"]
         return out
-    parsed = address.parse(message, "us")
+    # Label words ("address 123 Main St", "phone 213-…") are not part of the address.
+    parsed = address.parse(re.sub(r"\b(?:address|addr|phone|tel|telephone|mobile|cell)\b\s*(?:is|:)?\s*", "", message, flags=re.I), "us")
     if not parsed.get("address") or not parsed.get("street"): return {}
     # "地址是 123 Main St, ..." : the words before the house number are not part of the address.
     out = {"address": re.sub(r"^[^A-Za-z0-9]+", "", parsed["address"])}
@@ -60,7 +67,12 @@ def _cn_party(message):
 def _item_lines(message, price_pattern=PRICE):
     rows = []
     for segment in SEGMENTS.split(message):
-        count, price = COUNT.search(segment), price_pattern.search(segment)
+        price = price_pattern.search(segment)
+        count = COUNT.search(segment)
+        if not count and not STREET_WORD.search(segment) and not address.US_PHONE.search(segment):
+            # In English the count stands before the item; leave the price's own digits out of the search.
+            english = EN_COUNT.search(segment.replace(price.group(0), " ") if price else segment)
+            count = english
         if not (count or price) or address.US_ZIP.search(segment) and not price: continue
         name = segment
         for match in (count, price):
@@ -70,12 +82,17 @@ def _item_lines(message, price_pattern=PRICE):
         if not name:
             # "保温杯2个，每个15刀": a price (or count) on its own belongs to the item just before it.
             if rows and price and rows[-1]["unit_price"] is None: rows[-1]["unit_price"] = float(price.group(1) or price.group(2))
-            elif rows and count and rows[-1]["quantity"] is None: rows[-1]["quantity"] = int(count.group(1)) if count.group(1).isdigit() else COUNT_DIGITS[count.group(1)]
+            elif rows and count and rows[-1]["quantity"] is None: rows[-1]["quantity"] = _count_value(count)
             continue
         rows.append({"description": name,
-                     "quantity": (int(count.group(1)) if count.group(1).isdigit() else COUNT_DIGITS[count.group(1)]) if count else None,
+                     "quantity": _count_value(count) if count else None,
                      "unit_price": float(price.group(1) or price.group(2)) if price else None})
     return rows
+
+
+def _count_value(match):
+    value = next(g for g in match.groups() if g)
+    return int(value) if value.isdigit() else COUNT_DIGITS[value]
 
 
 COUNT_DIGITS = {"一": 1, "两": 2, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
