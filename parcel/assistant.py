@@ -921,7 +921,9 @@ def _trace_summary(name, args, result):
         return f"算出 {len(totals)} 个渠道，最低 ¥{min(totals):,.2f}", f"Priced {len(totals)} lines, from ¥{min(totals):,.2f}"
     if name == "search_rules":
         found = result if isinstance(result, list) else []
-        return f"检索到 {len(found)} 条资料", f"Retrieved {len(found)} reference passages"
+        how = {"dense": "向量检索", "hybrid": "关键词检索"}.get(found[0].get("retrieval_method"), "") if found else ""
+        how_en = {"dense": "dense", "hybrid": "BM25+TF-IDF"}.get(found[0].get("retrieval_method"), "") if found else ""
+        return f"检索到 {len(found)} 条资料" + (f"（{how}）" if how else ""), f"Retrieved {len(found)} reference passages" + (f" ({how_en})" if how_en else "")
     if name == "check_documents":
         issues = len(result.get("issues", []))
         return (f"发现 {issues} 项待处理" if issues else "没有发现问题"), (f"{issues} issues found" if issues else "No issues found")
@@ -1056,7 +1058,7 @@ def chat(task, message):
             result = track()
             working["tracking"] = result
         elif name == "search_rules":
-            result = retrieve(str(args.get("query", "")))
+            result = retrieve(str(args.get("query", "")), "auto")
             citations.extend(result)
         elif name == "shipment_status":
             result = _status_result(working)

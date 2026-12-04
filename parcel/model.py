@@ -245,6 +245,23 @@ def prompt_version():
     return hashlib.sha256(text.encode()).hexdigest()[:10]
 
 
+def embed(texts, timeout=6):
+    """Embedding vectors from the provider's OpenAI-compatible /embeddings endpoint, in input order."""
+    base=os.environ.get("LLM_BASE_URL","https://api.openai.com/v1").rstrip("/")
+    if urlsplit(base).scheme!="https": raise RuntimeError("模型接口地址应为 HTTPS。")
+    req=Request(base+"/embeddings",data=json.dumps({"model":embed_model(),"input":list(texts)}).encode(),
+                headers={"Authorization":"Bearer "+os.environ["LLM_API_KEY"],"Content-Type":"application/json"},method="POST")
+    with opener().open(req,timeout=timeout) as response: data=json.load(response)["data"]
+    # Gemini's OpenAI-compatible endpoint leaves out "index"; the rows are then in input order.
+    rows=[row for _,row in sorted(enumerate(data),key=lambda pair:pair[1].get("index",pair[0]))]
+    if len(rows)!=len(texts): raise RuntimeError("embedding count mismatch")
+    return [row["embedding"] for row in rows]
+
+
+def embed_model():
+    return os.environ.get("EMBED_MODEL","gemini-embedding-001").strip()
+
+
 def configured():
     return bool(os.environ.get("LLM_API_KEY", "").strip() and os.environ.get("LLM_MODEL", "").strip())
 
