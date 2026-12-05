@@ -1157,7 +1157,7 @@ function renderTracking() {
   const latestStatus = tracking.status || events[0]?.statusMilestone;
   const issues = ['exception','failed_attempt','failed_delivery','return_to_sender','expired','delayed'];
   const issue = !preview && latestStatus !== 'delivered' && issues.includes(events[0]?.statusMilestone || latestStatus)
-    ? '<p class="tracking-alert">' + esc(trackingStatus(events[0]?.statusMilestone || latestStatus)) + tr('：建议点“询问 AI”或联系快递公司。', ': ask the AI assistant or contact the carrier.') + '</p>' : '';
+    ? '<p class="tracking-alert">' + esc(trackingStatus(events[0]?.statusMilestone || latestStatus)) + tr('：建议点“在线客服”问问，或联系快递公司。', ': ask customer service or contact the carrier.') + '</p>' : '';
   const carrierNames = {fedex:'FedEx', 'us-post':'USPS', ups:'UPS', 'ups-mail-innovations':'UPS Mail Innovations', dhl:'DHL', 'china-post':tr('中国邮政', 'China Post'), 'china-ems':'EMS', sfb2c:tr('顺丰', 'SF Express'), sf:tr('顺丰', 'SF Express')};
   const carriers = (tracking.couriers || []).filter(Boolean).map(code => carrierNames[code] || code).join(' / ');
   const source = preview ? tr('演示数据', 'Demo data') : official ? tr('官方模拟示例', 'Official simulated sample') : '';
@@ -1171,7 +1171,7 @@ function renderTracking() {
   const stage = stageIndex(latestStatus);
   const progress = '<ol class="trk-progress">' + TRACKING_STAGES.map(([, zh, en], index) =>
     '<li class="' + (index < stage ? 'done' : index === stage ? (stage === TRACKING_STAGES.length - 1 ? 'done reached' : 'current') : '') + '"><span></span>' + tr(zh, en) + '</li>').join('') + '</ol>';
-  const ask = '<button type="button" data-ask class="button secondary compact" aria-controls="assistant-drawer" aria-expanded="' + String(!assistant.hidden) + '">' + tr('询问 AI', 'Ask AI') + '</button>';
+  const ask = '<button type="button" data-ask class="button secondary compact" aria-controls="assistant-drawer" aria-expanded="' + String(!assistant.hidden) + '">' + tr('在线客服', 'Customer service') + '</button>';
   const retrack = !preview && !official ? '<button type="button" class="text-button" data-retrack>' + tr('重新查询', 'Check again') + '</button>' : '';
   const checked = activityDate(tracking.queried_at, {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
   const summary = '<section class="trk-summary"><div class="trk-top"><div class="trk-state"><p class="trk-label">' + tr('当前状态', 'Status') + '</p>' +
@@ -1205,7 +1205,7 @@ function renderTracking() {
   const route = places.length ? '<section class="trk-card"><h3>' + tr('途经地点', 'Route so far') + '</h3><ol class="trk-route">' +
     places.map((place, index) => '<li class="' + (index === places.length - 1 ? 'now' : '') + '">' + esc(place) + (index === places.length - 1 ? '<small>' + tr('最新位置', 'latest') + '</small>' : '') + '</li>').join('') + '</ol></section>' : '';
   const help = '<section class="trk-card trk-help"><h3>' + tr('包裹有问题？', 'Something wrong?') + '</h3><p>' +
-    tr('延误、显示异常或一直没更新，可以问 AI，或者转人工客服。', 'Delayed, an exception or no updates? Ask the AI assistant or a person.') + '</p>' + ask +
+    tr('延误、显示异常或一直没更新，可以问问在线客服。', 'Delayed, an exception or no updates? Ask customer service.') + '</p>' + ask +
     ' <button type="button" class="text-button" data-human>' + tr('转人工', 'Talk to a person') + '</button></section>';
   const side = '<aside class="trk-side">' + (map ? '<section class="trk-card trk-map">' + map + '</section>' : '') + route + help + '</aside>';
   $('tracking-output').innerHTML = '<div class="trk">' + summary + '<div class="trk-body">' + history + side + '</div></div>';
@@ -1683,7 +1683,7 @@ function faqHtml(item, open = false) {
     (details?.length ? '<ul class="faq-details">' + details.map(line => '<li>' + esc(line) + '</li>').join('') + '</ul>' : '') +
     (item.calculator ? '<p><button type="button" class="text-button" data-help-calculator>' + tr('用计算器算一下 ↓', 'Try the calculator ↓') + '</button></p>' : '') +
     '<div class="faq-foot">' +
-    '<button type="button" class="text-button" data-ask="' + esc(helpText(item, 'q')) + '">' + tr('问 AI 助手 →', 'Ask the AI assistant →') + '</button></div></div></details>';
+    '<button type="button" class="text-button" data-ask="' + esc(helpText(item, 'q')) + '">' + tr('问在线客服 →', 'Ask customer service →') + '</button></div></div></details>';
 }
 function renderHelp() {
   if (!helpData) return;
@@ -1707,7 +1707,7 @@ function renderHelpMatches() {
     (items.length ? tr('和你的问题最相关', 'Closest answers') : tr('没有找到现成的答案', 'No ready answer found')) +
     '</h2><button type="button" class="text-button" id="clear-help-search">' + tr('清除搜索', 'Clear search') + '</button></div>' +
     (items.length ? items.map((item, i) => faqHtml(item, i === 0)).join('') :
-      '<p>' + tr('可以换个说法再搜，或者直接问 AI 助手。', 'Try other words, or ask the AI assistant directly.') + '</p><button type="button" class="button secondary" data-ask="' + esc(query) + '">' + tr('问 AI 助手', 'Ask the AI assistant') + '</button>') + '</article>';
+      '<p>' + tr('可以换个说法再搜，或者直接问在线客服。', 'Try other words, or ask customer service.') + '</p><button type="button" class="button secondary" data-ask="' + esc(query) + '">' + tr('问在线客服', 'Ask customer service') + '</button>') + '</article>';
 }
 function helpTokens(text) {
   const lower = text.toLowerCase(), tokens = lower.match(/[a-z0-9]{3,}/g) || [];
@@ -2043,7 +2043,7 @@ for (const kind of ['invoice','packing']) {
 function trackingNumberProblem(number) {
   if (!number) return tr('请输入运单号。', 'Enter a tracking number.');
   if (/[\u4e00-\u9fff]/.test(number) || !/^[A-Za-z0-9_-]+$/.test(number))
-    return tr('运单号只有字母和数字，请检查有没有多打的字。想问问题，可以点右上角的“询问 AI”。', 'A tracking number has only letters and digits. To ask a question, use Ask AI at the top right.');
+    return tr('运单号只有字母和数字，请检查有没有多打的字。想问问题，可以点右上角的“在线客服”。', 'A tracking number has only letters and digits. To ask a question, use Customer service at the top right.');
   if (number.length < 8) return tr('这个单号太短了。FedEx 运单号一般是 12 位数字，请核对一下。', 'That number looks too short. FedEx numbers usually have 12 digits.');
   if (number.length > 40) return tr('这个单号太长了，请只填一个运单号。', 'That is too long; enter one tracking number.');
   return '';
