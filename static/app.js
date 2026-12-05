@@ -1219,10 +1219,16 @@ function renderTracking() {
 }
 function renderProgress() {
   const progress = task.progress;
-  const current = dirty('rates') ? 0 : task.selected_service ? 2 : task.quote?.status === 'estimated' ? 1 : 0;
+  // On the Shipping page the highlighted step is where the customer is: the parcel details, or choosing a line once
+  // rates are shown and none is chosen. Steps already done carry a check mark, as on the later pages.
+  const quoted = !dirty('rates') && task.quote?.status === 'estimated';
+  const current = quoted && !task.selected_service ? 1 : 0;
+  const done = [quoted, quoted && Boolean(task.selected_service), progress?.steps?.[2]?.status === 'complete', Boolean(progress?.ready_for_summary)];
   [...$('shipping-steps').children].forEach((step, index) => {
     step.classList.toggle('current', index === current);
-    step.classList.toggle('complete', index < current);
+    step.classList.toggle('complete', index !== current && done[index]);
+    const number = step.querySelector('span[aria-hidden]');
+    if (number) number.textContent = index !== current && done[index] ? '✓' : String(index + 1);
     if (index === current) step.setAttribute('aria-current', 'step');
     else step.removeAttribute('aria-current');
   });
