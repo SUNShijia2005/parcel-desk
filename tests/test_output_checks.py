@@ -86,6 +86,14 @@ class OutputCheckTests(unittest.TestCase):
         text = "Sea freight is the cheapest option. Do you want to compare air rates as well?"
         self.assertEqual(self.chat("Which is cheapest?", text)["text"], text)
 
+    def test_a_discount_request_offers_a_person(self):
+        # Seen live: the model said there are no discounts, with no way to ask a person.
+        text = "The current rates listed on the Shipping page are our standard public rates. We do not have individual discounts available for booking online."
+        answer = self.chat("can I have a discount?", text)
+        self.assertTrue(answer["offer_human"]); self.assertIn("a person can take a look", answer["text"])
+        self.assertTrue(self.chat("能打折吗", "价格按公司价目表，不能打折。")["offer_human"])
+        self.assertFalse(self.chat("How long does sea freight take?", "Sea freight takes 22–26 days after sailing.").get("offer_human"))
+
     def test_ordinary_statements_about_staff_are_kept(self):
         text = "The warehouse staff will weigh it and you pay the difference."
         self.assertEqual(self.chat("What happens next?", text)["text"], text)

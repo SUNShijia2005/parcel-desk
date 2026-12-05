@@ -1435,11 +1435,15 @@ def chat(task, message):
         text += ("\nChoosing a line and paying are done on the page: tap \u201cChoose this line\u201d under the price you want, then pay on the Checklist page. "
                  "I can't place orders or make payments for you." if english else
                  "\n选渠道和付款要你自己在页面上点：在运费列表里点想要的那条的“选这个渠道”，付款在准备清单页。我不能替你下单或付款。")
+    # A discount is not the assistant's to give; a person can look at special cases.
+    if text and DISCOUNT.search(message) and not re.search(r"\bperson\b|\bagent\b|人工|客服", text, re.I):
+        text += ("\nFor a special case, a person can take a look: tap the button below." if english else "\n有特殊情况可以找人工客服看看，点下面的按钮。")
     answer = {"role": "assistant", "text": text, "mode": mode, "intent": decision["intent"], "changes": changes, "scenario": scenario, "trace": trace, "citations": list(unique.values()), "connection_required": connection_required, "model_error": model_error,
               # Where the shipment stood after this reply: the page shows a next-step button when it moved on.
               "status_key": shipment_status(working)["key"] if company_kind(working) else None,
               # A parcel that has not arrived: the page offers a Talk to a person button under the reply.
-              "offer_human": bool(text and received_not(message) and text == rule_text)}
+              # A parcel that has not arrived, or a request for a discount: the page offers a Talk to a person button.
+              "offer_human": bool(text and (received_not(message) and text == rule_text or DISCOUNT.search(message)))}
     working.setdefault("messages", []).extend([{"role": "user", "text": message}, answer])
     working["messages"] = working["messages"][-80:]
     task.clear()
