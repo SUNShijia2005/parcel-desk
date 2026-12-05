@@ -950,6 +950,9 @@ def _replace_line_choice(text, english, has_line):
     return ((" " if english else "").join(kept) + ("\n" if kept else "") + note).strip()
 
 
+NEXT_STEP_SENTENCE = re.compile(r"\bnext step\b|下一步", re.I)
+
+
 PAGE_NAMES = {"rates": ("寄件", "Shipping"), "documents": ("收件人与货品", "Recipient and items"), "summary": ("准备清单", "Checklist")}
 
 
@@ -1327,6 +1330,10 @@ def chat(task, message):
                 text = _replace_contact_promise(text, english, working)
             if text:
                 text = _replace_line_choice(text, english, bool(working.get("selected_service")))
+            # Once the parcel has left, there is no next step for the customer: a sentence naming one is dropped.
+            if text and company_kind(working) and shipment_status(working)["done"]:
+                kept = [part for part in re.split(r"(?<=[.!?。！？])\s*", text) if part.strip() and not NEXT_STEP_SENTENCE.search(part)]
+                text = (" " if english else "").join(kept) or text
             if text and any(row["tool"] == "track_demo" for row in trace) and not DEMO_UNRELATED.search(text):
                 text += ("\nThis is an official demo parcel in France, unrelated to your shipment." if english else "\n这是官方演示包裹（在法国），与你的包裹无关。")
         except (RuntimeError, ValidationError, TypeError, KeyError) as error:

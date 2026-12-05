@@ -283,9 +283,15 @@ def next_step_note(task):
     from .domain import shipment_status
     status=shipment_status(task)
     page=STEP_PAGES.get(status["view"])
-    return ("Where this shipment stands, from the program: "+status["en"]+". The customer's next step on this site: "+status["next_en"]+
-            (" (on the "+page+" page)" if page and not status["done"] else "")+". When you say what to do next, give exactly this step. "
-            "Never describe steps the site does not have, such as a shipping label or someone calling the customer, or a warehouse "
+    if status["done"]:
+        # Shipped, out for delivery or delivered: nothing is left for the customer to do on the site.
+        step=("Where this shipment stands, from the program: "+status["en"]+". The customer has nothing left to do on the site; "
+              "do not mention a next step. ")
+    else:
+        step=("Where this shipment stands, from the program: "+status["en"]+". The customer's next step on this site: "+status["next_en"]+
+              (" (on the "+page+" page)" if page else "")+". Mention it only when they ask what to do next or have just finished a step, "
+              "in your own words; do not quote this note. ")
+    return (step+"Never describe steps the site does not have, such as a shipping label or someone calling the customer, or a warehouse "
             "address other than the one in the company facts; never say the order is placed or complete before it is paid. "
             "You cannot choose, lock or book a line for the customer: they choose one by clicking Choose this line under it in the "
             "rates list on the Shipping page. Never offer to choose or lock a line, and never say one is chosen unless the saved "

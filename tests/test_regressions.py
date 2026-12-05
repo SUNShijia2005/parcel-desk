@@ -228,6 +228,14 @@ class UserTestingFixTests(unittest.TestCase):
         self.assertIn("Never describe steps the site does not have", note)
         self.assertIn("Never offer to choose or lock a line", note)
 
+    def test_a_shipped_parcel_has_no_next_step_for_the_model(self):
+        # Seen live: "The next step for you on this site is: On its way; see the progress."
+        from unittest.mock import patch
+        with patch("parcel.domain.shipment_status", return_value={"key": "in_transit", "en": "In transit", "next_en": "On its way; see the progress",
+                                                                  "view": "summary", "done": True}):
+            note = model.next_step_note(empty_task())
+        self.assertIn("nothing left to do", note); self.assertNotIn("On its way; see the progress", note)
+
     def test_the_model_is_told_which_page_the_customer_is_on(self):
         # Seen live: on Recipient and items, "I don't know how much my clothes is" was answered about weight.
         task = dict(empty_task(), _page="documents")
