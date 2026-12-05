@@ -292,6 +292,14 @@ body.drawer-open .container { width: min(var(--container), calc(100% - 56px)); }
 .quick-questions button { border: 1px solid var(--input-line); border-radius: 6px; background: white; padding: 3px 6px; font-size: 12px; }
 .quick-questions button:hover { background: var(--blush); }
 #chat-pending { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+/* Typing indicator while the assistant's reply is on its way. */
+.message-body.typing { display: inline-flex; gap: 5px; align-items: center; padding: 13px 14px; }
+.message-body.typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: .35; animation: typing-dot 1.2s infinite ease-in-out; }
+.message-body.typing span:nth-child(2) { animation-delay: .15s; }
+.message-body.typing span:nth-child(3) { animation-delay: .3s; }
+@keyframes typing-dot { 0%, 60%, 100% { opacity: .35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+/* Tool notes and sources under a reply wait until its text has been typed out. */
+.reveal-wait { visibility: hidden; }
 .model-setup { margin: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 14px 16px; max-height: 50dvh; overflow: auto; }
 .model-setup h2 { font-size: 16px; }
 .model-setup .advanced, .model-data-note { margin-block: 9px; }

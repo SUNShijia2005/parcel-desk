@@ -55,6 +55,8 @@ let lastMessageKey = '', knowledgeLoaded = false, evaluationLoaded = false;
 let helpData = null, helpSources = {}, helpMatches = null, weightResult = null;
 const expandedHelpGroups = new Set(), HELP_PREVIEW = 3;
 let disabledByBusy = [], modelSettings = null, chatPending = false;
+// A sent chat message shows at once with a typing indicator; the reply that comes back is then typed out.
+let sentMessage = null, revealFrom = null;
 let language = storageGet('parcel-language') === 'en' ? 'en' : 'zh';
 // Prices follow the reader: RMB in Chinese, US dollars in English. A pick is remembered per language,
 // so choosing ¥ on the Chinese page never makes the English page open in RMB (the old shared key is ignored).
@@ -155,7 +157,7 @@ async function api(path, body) {
 }
 function setBusy(on, label) {
   busy = on; $('busy-status').hidden = !on || chatPending;
-  $('chat-pending').hidden = !on || !chatPending;
+  $('chat-pending').hidden = !on || !chatPending || sentMessage != null;
   $('busy-status').textContent = on ? label : '';
   $('service-panel').setAttribute('aria-busy', String(on && !chatPending));
   if (on) {
@@ -546,7 +548,7 @@ function renderMessages() {
   all('[data-ship-question]').forEach(button => { button.hidden = onDocuments || onSummary || onHome; });
   all('[data-summary-question]').forEach(button => { button.hidden = !onSummary || button.dataset.summaryQuestion !== (companyMode() || 'sea'); });
   all('[data-doc-question]').forEach(button => { button.hidden = !onDocuments || button.dataset.docQuestion !== (companyMode() || 'sea'); });
-  $('messages').innerHTML = messages.length ? messages.map(m => {
+  $('messages').innerHTML = (messages.length || sentMessage ? messages.map(m => {
     if (m.role === 'system') return '<div class="message system"><span>' + esc(tr(m.text, m.text_en || m.text)) + '</span></div>';
     if (m.role === 'agent') return '<div class="message agent"><div class="message-body"><div class="agent-label">' +
       esc(!m.agent || m.agent === '客服' ? tr('客服', 'Agent') : tr('客服 ', 'Agent ') + m.agent) + '</div><div class="message-text">' + esc(m.text) + '</div></div></div>';
@@ -577,13 +579,46 @@ function renderMessages() {
       ? (companyMode() === 'air'
         ? tr('付款、约上门取件、称重后多退少补，这些都可以问我。', 'Ask me about paying, booking the pickup, or settling up after weighing.')
         : tr('付款、寄到仓库、称重后多退少补，这些都可以问我。', 'Ask me about paying, sending to the warehouse, or settling up after weighing.'))
-    : tr('你打算从哪儿寄到哪儿？', 'Where are you shipping from and to?')) + '</div></div></div>';
+    : tr('你打算从哪儿寄到哪儿？', 'Where are you shipping from and to?')) + '</div></div></div>') + (sentMessage
+    ? '<div class="message user"><div class="message-body"><div class="message-text">' + esc(sentMessage) + '</div></div></div>' +
+      (handoffOpen() ? '' : '<div class="message"><div class="message-body typing" role="status" aria-label="' + tr('正在回复', 'Replying') + '"><span></span><span></span><span></span></div></div>')
+    : '');
   const container = $('messages'), latest = container.lastElementChild;
+  if (sentMessage) { container.scrollTop = container.scrollHeight; lastMessageKey = key; return; }
+  if (revealFrom != null) { const from = revealFrom; revealFrom = null; if (messages.length > from) revealReply(container, messages, from); }
   // Start a new answer where its text begins, including on short screens.
   container.scrollTop = key !== lastMessageKey && latest
     ? container.scrollTop + latest.getBoundingClientRect().top - container.getBoundingClientRect().top - 10
     : previousScroll;
   lastMessageKey = key;
+}
+// Types out the newest assistant reply that arrived after message index `from`. Only the look changes: the whole
+// reply has already passed the program checks before it reaches the page.
+function revealReply(container, messages, from) {
+  let index = -1;
+  for (let i = messages.length - 1; i >= from; i--) if (messages[i].role === 'assistant') { index = i; break; }
+  const body = index >= 0 && container.children[index]?.querySelector('.message-body');
+  const textBox = body?.querySelector('.message-text');
+  if (!textBox || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const nodes = [], walker = document.createTreeWalker(textBox, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) nodes.push({node:walker.currentNode, text:walker.currentNode.nodeValue});
+  const total = nodes.reduce((sum, n) => sum + n.text.length, 0);
+  if (!total) return;
+  nodes.forEach(n => { n.node.nodeValue = ''; });
+  const extras = [...body.children].filter(child => child !== textBox);
+  extras.forEach(child => child.classList.add('reveal-wait'));
+  // About 60 characters a second for short replies; long ones finish within about 4 seconds.
+  const perFrame = Math.max(1, Math.ceil(total / 240));
+  let shown = 0;
+  const step = () => {
+    if (!textBox.isConnected) return;
+    shown = Math.min(total, shown + perFrame);
+    let left = shown;
+    for (const n of nodes) { const take = Math.min(left, n.text.length); n.node.nodeValue = n.text.slice(0, take); left -= take; }
+    if (shown < total) requestAnimationFrame(step);
+    else extras.forEach(child => child.classList.remove('reveal-wait'));
+  };
+  requestAnimationFrame(step);
 }
 // Human handoff: the customer's side of chats answered from the staff console (/agent).
 let handoffTimer = 0;
@@ -1874,10 +1909,19 @@ $('chat-message').addEventListener('input', () => { if (task) storageSet('parcel
 $('chat-form').onsubmit = event => {
   event.preventDefault(); const message = $('chat-message').value.trim(); if (!message || busy) return;
   chatPending = true;
-  $('chat-pending').textContent = handoffOpen() ? tr('正在发送…', 'Sending…') : tr('正在回复…', 'Replying…');
+  // The message appears in the chat at once and the box empties; if sending fails, the text goes back in the box.
+  const before = (task.messages || []).length;
+  sentMessage = message; $('chat-message').value = ''; renderMessages();
   run(handoffOpen() ? tr('正在发送…', 'Sending…') : tr('正在回复…', 'Replying…'), async () => {
-    await action('/api/chat', {message, page:currentView}); $('chat-message').value = ''; storageRemove('parcel-chat-draft:' + task.id);
-  }).finally(() => { chatPending = false; $('chat-pending').hidden = true; });
+    try {
+      const data = await api('/api/chat', {id:task.id, version:task.version, message, page:currentView});
+      // The reply has arrived: drop the placeholder and type out the new answer.
+      sentMessage = null; revealFrom = before; task = data.task; render(); updateCurrentHistory();
+      storageRemove('parcel-chat-draft:' + task.id);
+    } catch (error) {
+      sentMessage = null; revealFrom = null; $('chat-message').value = message; renderMessages(); throw error;
+    }
+  }).finally(() => { chatPending = false; sentMessage = null; revealFrom = null; $('chat-pending').hidden = true; });
 };
 $('chat-message').onkeydown = event => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); $('chat-form').requestSubmit(); } };
 all('[data-message]').forEach(button => {
