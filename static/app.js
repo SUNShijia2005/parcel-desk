@@ -2029,11 +2029,10 @@ function renderDirection() {
     const box = $('paste-doc-' + who);
     box.dataset.parseKind = kind;
     box.querySelector('textarea').placeholder = tr(...PASTE_EXAMPLES[kind]);
-    // The US side must be in English letters, so it says so; the China side takes either and needs no note.
     const hints = kind === 'us'
-      ? {name:[['英文或拼音', 'In English'], ['例如 Wang Xiaoming', 'e.g. Wang Xiaoming']],
+      ? {name:[null, ['例如 Wang Xiaoming', 'e.g. Wang Xiaoming']],
          phone:[null, null],
-         address:[['英文', 'In English'], ['例如 1 Main St, Apt 2B, Boston, MA 02110', 'e.g. 1 Main St, Apt 2B, Boston, MA 02110']]}
+         address:[null, ['例如 1 Main St, Apt 2B, Boston, MA 02110', 'e.g. 1 Main St, Apt 2B, Boston, MA 02110']]}
       : {name:[null, ['例如 李华', 'e.g. Li Hua']], phone:[null, null],
          address:[null, ['例如 上海市浦东新区示例路 88 号 301 室', 'e.g. Room 301, 88 Example Rd, Pudong, Shanghai']]};
     // An empty phone starts at +1 on both sides; the customer can switch it to +86.
