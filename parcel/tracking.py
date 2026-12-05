@@ -8,6 +8,16 @@ from urllib.error import HTTPError
 import re
 from .net import NETWORK_ERRORS, opener
 from .domain import ValidationError
+import sys
+
+# What a customer sees when live tracking cannot run. The reason (missing key, HTTP status, Ship24's own message)
+# is for whoever runs the site, so it goes to the server log instead.
+UNAVAILABLE="暂时查不到物流信息，请稍后再试。"
+
+
+def _unavailable(reason):
+    print("[tracking] "+reason,file=sys.stderr,flush=True)
+    return ValidationError(UNAVAILABLE)
 
 ROOT=Path(__file__).resolve().parents[1]
 SAMPLE="SHIP24_SAMPLE_DELIVERED_000"
@@ -91,19 +101,19 @@ def track(number=SAMPLE,allow_live=False):
     if number==SAMPLE:
         d=json.loads((ROOT/"data/ship24/official_sample_delivered.json").read_text())
         return summarize(d["api_response"],"official_synthetic_sample",d["queried_at_utc"])
-    if not allow_live: raise ValidationError("真实运单请在物流页面启用实时查询；该操作会使用 Ship24 额度。")
+    if not allow_live: raise ValidationError("请在“追踪”页查询这个单号。")
     key=read_key()
-    if not key: raise ValidationError("本地尚未配置 Ship24 Key。")
-    if not key.isascii() or any(c.isspace() for c in key): raise ValidationError("Ship24 Key 格式需要检查。")
+    if not key: raise _unavailable("no Ship24 key is configured")
+    if not key.isascii() or any(c.isspace() for c in key): raise _unavailable("the Ship24 key has spaces or non-ASCII characters")
     hints=courier_hints(number)
     try:
         data=_ship24("POST","/trackers/track",key,{"trackingNumber":number,**({"courierCode":hints} if hints else {})})
     except _Ship24Error as error:
-        if error.code!="tracker_conflict": raise ValidationError(error.text)
+        if error.code!="tracker_conflict": raise _unavailable(error.text)
         # Ship24 already tracks this number with other parameters (e.g. an earlier query without courier
         # codes); read those existing trackers instead of creating another one.
         try: data=_ship24("GET","/trackers/search/"+number+"/results",key)
-        except _Ship24Error as again: raise ValidationError(again.text)
+        except _Ship24Error as again: raise _unavailable(again.text)
         rows=data.get("data",{}).get("trackings",[]) or []
         rows.sort(key=lambda row:len(row.get("events") or []),reverse=True)
         data={"data":{"trackings":rows}}

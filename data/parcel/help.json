@@ -922,8 +922,8 @@
           "id": "privacy",
           "q_zh": "我填的信息存在哪？会发给谁？",
           "q_en": "Where is my information stored, and who sees it?",
-          "a_zh": "都存在这台电脑上。接通 AI 助手后，聊天内容和必要的包裹信息（重量、尺寸、目的地等）会发给你设置的模型服务商，联系人、地址、电话和货品明细不会自动附带；查询真实物流时，只有单号会发给 Ship24。API 密钥只保存在本机的配置文件里。",
-          "a_en": "Everything is stored on this computer. With the AI assistant connected, chat messages and essential parcel details (weight, size, destination) go to the model provider you set up; contacts, addresses, phone numbers and item lines are not attached automatically. Live tracking sends only the tracking number to Ship24. API keys stay in a local settings file.",
+          "a_zh": "你的寄件信息保存在本网站（这个演示版存在本机）。在线客服由 AI 模型回答，所以聊天内容和必要的包裹信息（重量、尺寸、目的地等）会发给提供 AI 模型的服务商；联系人、地址、电话和货品明细不会一起发送。查询物流时，只有单号会发给物流数据服务 Ship24。",
+          "a_en": "Your shipments are stored by this site (in this demo, on this computer). Customer service is answered by an AI model, so chat messages and essential parcel details (weight, size, destination) go to the company that provides the model; contacts, addresses, phone numbers and item lists are not sent with them. When you track a parcel, only the tracking number goes to our tracking data service, Ship24.",
           "keywords_zh": "隐私 数据 存储 安全 发送",
           "keywords_en": "privacy data stored security sent",
           "sources": []

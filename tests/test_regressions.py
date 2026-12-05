@@ -101,7 +101,7 @@ class NetworkErrorTests(unittest.TestCase):
     def test_tracking_connection_reset_becomes_validation_error(self):
         with patch.dict("os.environ", {"SHIP24_API_KEY": "test-only"}), patch("parcel.tracking.opener") as opener:
             opener.return_value.open.side_effect = ConnectionResetError("detail")
-            with self.assertRaisesRegex(ValidationError, "暂时不可用"):
+            with self.assertRaisesRegex(ValidationError, "暂时查不到物流信息"):
                 track("TEST12345", allow_live=True)
 
     def test_redirects_are_refused(self):
@@ -482,7 +482,7 @@ class TrackerConflictTests(unittest.TestCase):
         self.assertEqual(calls[1], ("GET", "https://api.ship24.com/public/v1/trackers/search/9261290359835176276221/results"))
         self.assertEqual((result["status"], result["couriers"], len(result["events"])), ("in_transit", ["fedex"], 1))
 
-    def test_other_rejections_show_ship24_reason(self):
+    def test_other_rejections_log_ship24_reason_and_show_a_plain_message(self):
         import io, json
         from urllib.error import HTTPError
         from parcel import tracking
@@ -490,7 +490,19 @@ class TrackerConflictTests(unittest.TestCase):
         class Opener:
             def open(self, request, timeout):
                 raise HTTPError(request.full_url, 400, "Bad Request", {}, io.BytesIO(json.dumps({"errors": [{"code": "x", "message": "Invalid courier code"}]}).encode()))
-        with patch.object(tracking, "read_key", return_value="test-key"), patch("parcel.tracking.opener", return_value=Opener()):
+        log = io.StringIO()
+        with patch.object(tracking, "read_key", return_value="test-key"), patch("parcel.tracking.opener", return_value=Opener()), patch("sys.stderr", log):
             with self.assertRaises(ValidationError) as caught:
                 tracking.track("1Z999AA10123456784", allow_live=True)
-        self.assertIn("Invalid courier code", str(caught.exception))
+        # The customer sees a plain message; the reason is in the server log.
+        self.assertEqual(str(caught.exception), tracking.UNAVAILABLE)
+        self.assertNotIn("Ship24", str(caught.exception))
+        self.assertIn("Invalid courier code", log.getvalue())
+
+    def test_a_missing_key_is_not_shown_to_customers(self):
+        import io
+        from parcel import tracking
+        with patch.object(tracking, "read_key", return_value=""), patch("sys.stderr", io.StringIO()):
+            with self.assertRaises(ValidationError) as caught:
+                tracking.track("1Z999AA10123456784", allow_live=True)
+        self.assertNotIn("Key", str(caught.exception)); self.assertNotIn("Ship24", str(caught.exception))
