@@ -217,7 +217,13 @@ class UserTestingFixTests(unittest.TestCase):
         _, payloads = self._run_model([answer])
         contents = [m["content"] for m in payloads[0]["messages"]]
         self.assertEqual(contents[-1], "price?")
-        self.assertEqual(contents[-2], model.STYLE_REMINDER)
+        self.assertEqual(contents[-2], model.reply_language("price?"))
+        self.assertEqual(contents[-3], model.STYLE_REMINDER)
+
+    def test_the_reply_language_is_stated_to_the_model(self):
+        # Seen live: "Shanghai, New York, 15kg, 50,40,40" got a Chinese reply from Chinese tool results.
+        self.assertIn("English", model.reply_language("Shanghai, New York, 15kg, 50,40,40"))
+        self.assertIn("中文", model.reply_language("上海寄纽约 15kg"))
 
     def test_markdown_and_emoji_are_removed_from_replies(self):
         raw = "### 1. 要求\n* **成分审查：** 看 `MSDS`\n---\n### 💡 关于您的寄件：\n可以寄。"
