@@ -891,7 +891,8 @@ def _documents_turn(task, message):
                "summary_zh": _trace_summary("check_documents", {}, task["checks"])[0], "summary_en": _trace_summary("check_documents", {}, task["checks"])[1]}]
              if result else [])
     answer = {"role": "assistant", "text": text, "mode": "local", "intent": "documents", "changes": changes, "scenario": None,
-              "trace": trace, "citations": [], "connection_required": False}
+              "trace": trace, "citations": [], "connection_required": False,
+              "status_key": shipment_status(task)["key"] if company_kind(task) else None}
     task.setdefault("messages", []).extend([{"role": "user", "text": message}, answer])
     task["messages"] = task["messages"][-80:]
     return {key: answer[key] for key in ["text", "mode", "intent", "changes", "scenario", "trace", "citations"]} | {"model_error": None}
@@ -1350,7 +1351,9 @@ def chat(task, message):
         text += ("\nChoosing a line and paying are done on the page: tap \u201cChoose this line\u201d under the price you want, then pay on the Checklist page. "
                  "I can't place orders or make payments for you." if english else
                  "\n选渠道和付款要你自己在页面上点：在运费列表里点想要的那条的“选这个渠道”，付款在准备清单页。我不能替你下单或付款。")
-    answer = {"role": "assistant", "text": text, "mode": mode, "intent": decision["intent"], "changes": changes, "scenario": scenario, "trace": trace, "citations": list(unique.values()), "connection_required": connection_required, "model_error": model_error}
+    answer = {"role": "assistant", "text": text, "mode": mode, "intent": decision["intent"], "changes": changes, "scenario": scenario, "trace": trace, "citations": list(unique.values()), "connection_required": connection_required, "model_error": model_error,
+              # Where the shipment stood after this reply: the page shows a next-step button when it moved on.
+              "status_key": shipment_status(working)["key"] if company_kind(working) else None}
     working.setdefault("messages", []).extend([{"role": "user", "text": message}, answer])
     working["messages"] = working["messages"][-80:]
     task.clear()

@@ -563,12 +563,19 @@ function renderMessages() {
   all('[data-summary-question]').forEach(button => { button.hidden = !onSummary || button.dataset.summaryQuestion !== (companyMode() || 'sea'); });
   all('[data-doc-question]').forEach(button => { button.hidden = !onDocuments || button.dataset.docQuestion !== (companyMode() || 'sea'); });
   // Under the newest reply: a button to the page where the shipment's next step is done, when that is another page.
+  // Only when the conversation is about the shipment's progress: the reply changed details or checked documents, the
+  // shipment moved on a step with it, or the customer asked what comes next (or just said ok). Not for tracking or chat.
   const lastReply = messages.map(m => m.role).lastIndexOf('assistant'), status = task.status;
-  const nextStep = status && !status.done && status.view && status.view !== currentView && !handoffOpen()
+  const reply = messages[lastReply] || {}, asked = String(messages[lastReply - 1]?.role === 'user' ? messages[lastReply - 1].text : '');
+  const earlier = messages.slice(0, Math.max(lastReply, 0)).filter(m => m.role === 'assistant' && m.status_key).pop();
+  const aboutProgress = reply.intent !== 'tracking' && (['update', 'documents'].includes(reply.intent) ||
+    Boolean(reply.status_key && earlier && reply.status_key !== earlier.status_key) ||
+    /\b(?:next|what now|now what|then what|ok(?:ay)?|yes|sure|done)\b|下一步|接下来|然后呢|然后|怎么办|好的|好了|填好了|可以了/i.test(asked));
+  const nextStep = aboutProgress && status && !status.done && status.view && status.view !== currentView && !handoffOpen()
     ? '<button type="button" class="next-step-button" data-next-view="' + esc(status.view) + '">' +
       esc(tr('下一步：' + status.next_zh, 'Next: ' + status.next_en)) + ' <span aria-hidden="true">→</span></button>'
     // Already on the Shipping page with rates shown: the next step is the line list below the form.
-    : status && status.key === 'choose' && currentView === 'rates' && task.quote && !handoffOpen()
+    : aboutProgress && status && status.key === 'choose' && currentView === 'rates' && task.quote && !handoffOpen()
       ? '<button type="button" class="next-step-button" data-next-quotes>' + esc(tr('在下方选一个渠道', 'Choose a line below')) + ' <span aria-hidden="true">↓</span></button>' : '';
   $('messages').innerHTML = (messages.length || sentMessage ? messages.map((m, index) => {
     if (m.role === 'system') return '<div class="message system"><span>' + esc(tr(m.text, m.text_en || m.text)) + '</span></div>';
