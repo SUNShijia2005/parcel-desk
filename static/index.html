@@ -227,7 +227,6 @@
         </svg>
       </header>
       <div class="shipping-workspace">
-      <div class="shipping-main">
       <div class="service-panel panel-body" id="service-panel">
           <div id="rate-error" class="form-error" role="alert" hidden></div>
           <p class="example-row"><button class="text-button example-link" type="button" data-example-open data-en="See a complete filled-in example">看完整填写范例</button></p>
@@ -321,15 +320,13 @@
           </form>
           <div class="draft-actions"><span id="rate-draft-status" role="status"></span><button id="discard-rates" class="text-button" type="button" data-en="Discard changes" hidden>撤销修改</button></div>
       </div>
-      <!-- The rates sit under the form, in the same column, so the chat beside them stays in view. -->
-      <section id="quote-output" class="results" aria-label="参考运费" data-aria-en="Reference shipping rates" tabindex="-1" hidden></section>
-      </div>
       <div class="shipping-side">
         <div class="shipping-assistant-slot" id="shipping-assistant"></div>
         <button class="button secondary" id="shipping-ask" type="button" data-ask aria-controls="assistant-drawer" aria-expanded="false"><svg class="line-icon" aria-hidden="true"><use href="#icon-assistant"/></svg><span data-en="Customer service">在线客服</span></button>
       </div>
       </div>
     </div>
+    <section id="quote-output" class="results container" aria-label="参考运费" data-aria-en="Reference shipping rates" tabindex="-1" hidden></section>
     <section class="service-directory">
       <div class="container directory-inner">
         <div class="services">
@@ -480,6 +477,8 @@
   <p class="example-note" data-en="Someone else's made-up shipment. Keep this open and fill in your own details the same way.">别人填好的一票虚构寄件。可以一直开着，照着填你自己的。</p>
   <div id="example-body"></div>
 </aside>
+<!-- Wide screens: when the chat beside the form is scrolled out of view, this opens it floating over the page. -->
+<button type="button" id="chat-fab" class="chat-fab" hidden aria-controls="assistant-drawer"><svg class="line-icon" aria-hidden="true"><use href="#icon-assistant"/></svg><span data-en="Customer service">在线客服</span></button>
 <aside id="assistant-drawer" class="assistant-drawer" role="complementary" aria-labelledby="assistant-title" hidden>
   <div class="drawer-header">
     <div class="assistant-heading"><svg class="line-icon" aria-hidden="true"><use href="#icon-assistant"/></svg><h2 id="assistant-title" data-en="AI shipping assistant">AI 寄件助手</h2><span id="task-short" class="demo-label" hidden></span></div>

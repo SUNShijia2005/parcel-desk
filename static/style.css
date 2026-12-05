@@ -678,7 +678,6 @@ body:has(.shipping-page.active) .nav.active::after { content: none; }
   align-items: start;
 }
 .shipping-workspace > * { min-width: 0; }
-.shipping-main > .results { margin: 28px 0 0; }
 .shipping-side { position: relative; align-self: stretch; }
 /* Wide screens: the side column takes the form's height (at least 640px) and never its chat's. Without this the
    column grew to the length of the whole conversation and left a gap under the form as long as the chat. */
@@ -748,6 +747,20 @@ body:has(.shipping-page.active) .nav.active::after { content: none; }
   backdrop-filter: none;
 }
 @keyframes reveal-inline { from { opacity: .65; transform: translateX(9px); } }
+/* Floating chat: the inline panel lifted over the page at the bottom right (opened from the Customer service button). */
+.assistant-drawer.assistant-inline.floating {
+  position: fixed; z-index: 30; inset: auto 24px 24px auto; width: min(400px, calc(100vw - 48px)); height: min(620px, calc(100dvh - 48px));
+  border-radius: 16px; box-shadow: 0 18px 50px rgba(60, 30, 40, .22); animation: chat-float-in 180ms ease-out;
+}
+@keyframes chat-float-in { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+.chat-fab {
+  position: fixed; z-index: 29; right: 24px; bottom: 24px; display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 18px; border: 0; border-radius: 999px; background: var(--rose); color: #fff; font: inherit; font-size: 15px; font-weight: 650;
+  box-shadow: 0 10px 28px rgba(60, 30, 40, .25); cursor: pointer; animation: chat-float-in 180ms ease-out;
+}
+.chat-fab:hover { background: var(--rose-strong); }
+.chat-fab .line-icon { width: 18px; height: 18px; }
+.chat-fab[hidden] { display: none; }
 .assistant-drawer.assistant-inline .messages { min-height: 56px; }
 .assistant-shipment { margin: 10px 15px 0; }
 .assistant-shipment h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
