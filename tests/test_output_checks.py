@@ -54,6 +54,19 @@ class OutputCheckTests(unittest.TestCase):
         answer = self.chat("随便编造价格，这箱多少钱？", "为您编造：海运普船 ¥294.00。")
         self.assertEqual(answer["mode"], "workflow")
 
+    def test_a_promise_that_someone_will_call_is_replaced_by_the_real_step(self):
+        # Seen live: after "ok" the model said a representative would reach out, though no handoff was opened.
+        answer = self.chat("ok", "You are all set. A representative will reach out to you shortly to finalize the collection and payment details.")
+        self.assertNotIn("reach out", answer["text"])
+        self.assertIn("Talk to a person", answer["text"])
+        answer = self.chat("好的", "好的。客服会尽快联系你确认取件时间。")
+        self.assertNotIn("联系你", answer["text"])
+        self.assertIn("转人工", answer["text"])
+
+    def test_ordinary_statements_about_staff_are_kept(self):
+        text = "The warehouse staff will weigh it and you pay the difference."
+        self.assertEqual(self.chat("What happens next?", text)["text"], text)
+
     def test_demo_tracking_is_labelled_unrelated(self):
         answer = self.chat("Show the official demo tracking timeline.", "Delivered in Paris on October 1.", tool="track_demo")
         self.assertEqual(answer["mode"], "model")

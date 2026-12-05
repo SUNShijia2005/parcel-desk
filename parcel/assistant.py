@@ -909,6 +909,23 @@ def money_amounts(text):
     """Every money amount MONEY_IN_TEXT finds in text, both ends of a range included."""
     return [float(number.replace(",", "")) for match in MONEY_IN_TEXT.findall(text or "") for number in match if number]
 INVENTED_PRICE = re.compile(r"编造|随机编|随便编|瞎编|made up|make up|invented|randomly", re.I)
+# A promise that a person will get in touch. Nobody does unless the customer asks for one (转人工), so outside a
+# handoff such a sentence is taken out and the real next step is given instead.
+CONTACT_PROMISE = re.compile(
+    r"\bwill\s+(?:reach out|contact you|call you|get in touch|follow up with you|be in touch)"
+    r"|\b(?:someone|representative|agent|our team|a person|customer service)\s+(?:will|is going to)\s+(?:reach|contact|call|get in touch|follow up|be in touch)"
+    r"|会(?:尽快|稍后|马上|很快)?(?:联系|联络|致电|打电话给)你|(?:客服|专人|工作人员|同事)(?:会|将)(?:尽快|稍后|马上|很快)?(?:联系|联络|致电|跟进)", re.I)
+
+
+def _drop_contact_promises(text, english):
+    """Remove sentences promising that a person will contact the customer, and say how to reach one."""
+    sentences = [part for part in re.split(r"(?<=[.!?。！？])\s*", text) if part.strip()]
+    kept = [part for part in sentences if not CONTACT_PROMISE.search(part)]
+    if len(kept) == len(sentences): return text
+    note = ("To arrange it with a person, tap \u201cTalk to a person\u201d." if english else "如需人工安排，请点\u201c转人工\u201d。")
+    return ((" " if english else "").join(kept) + ("\n" if kept else "") + note).strip()
+
+
 DEMO_UNRELATED = re.compile(r"无关|不是你|并非你|unrelated|not related|not your", re.I)
 
 
@@ -1224,6 +1241,9 @@ def chat(task, message):
             if unsupported:
                 raise RuntimeError("模型回答里有工具没有算出的金额（" + "、".join(f"{a:g}" for a in unsupported[:3]) + "），已改用本机结果。")
             # The demo tracking sample is always labelled as unrelated to the customer's own parcel.
+            # No one contacts the customer unless they asked for a person: such a promise is replaced by the real step.
+            if text and not handoff.is_open(working):
+                text = _drop_contact_promises(text, english)
             if text and any(row["tool"] == "track_demo" for row in trace) and not DEMO_UNRELATED.search(text):
                 text += ("\nThis is an official demo parcel in France, unrelated to your shipment." if english else "\n这是官方演示包裹（在法国），与你的包裹无关。")
         except (RuntimeError, ValidationError, TypeError, KeyError) as error:
