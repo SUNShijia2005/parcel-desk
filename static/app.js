@@ -452,6 +452,17 @@ function syncDrawer() {
 }
 // On the shipping and documents pages the assistant sits beside the form on wide screens.
 const ASSISTANT_SLOTS = {rates:['shipping-assistant', 'shipping-ask'], documents:['documents-assistant', 'documents-ask'], summary:['summary-assistant', 'summary-ask']};
+// Where the chat was scrolled to. Moving the panel to another page's slot resets its scroll, so it is put back:
+// at the bottom if the customer was at the bottom (the latest message), else where they left it.
+let chatScroll = {top:0, atBottom:true};
+$('messages').addEventListener('scroll', () => {
+  const box = $('messages');
+  if (box.clientHeight) chatScroll = {top:box.scrollTop, atBottom:box.scrollHeight - box.scrollTop - box.clientHeight < 40};
+});
+function restoreChatScroll() {
+  const box = $('messages');
+  if (box.clientHeight) box.scrollTop = chatScroll.atBottom ? box.scrollHeight : chatScroll.top;
+}
 function syncAssistantPlacement() {
   const slot = ASSISTANT_SLOTS[currentView];
   const inline = !!slot && wideShipping.matches;
@@ -467,6 +478,7 @@ function syncAssistantPlacement() {
   for (const [, ask] of Object.values(ASSISTANT_SLOTS)) $(ask).hidden = inline && ask === slot[1] && !inlineCollapsed;
   renderAssistantShipment();
   syncDrawer();
+  restoreChatScroll();
 }
 function openAssistant(trigger) {
   if (!assistant.hidden) { $('chat-message').focus(); return; }
@@ -594,6 +606,7 @@ function renderMessages() {
       (handoffOpen() ? '' : '<div class="message"><div class="message-body typing" role="status" aria-label="' + tr('正在回复', 'Replying') + '"><span></span><span></span><span></span></div></div>')
     : '');
   const container = $('messages'), latest = container.lastElementChild;
+  if (!container.clientHeight) { lastMessageKey = key; return; }
   if (sentMessage) { container.scrollTop = container.scrollHeight; lastMessageKey = key; return; }
   if (revealFrom != null) { const from = revealFrom; revealFrom = null; if (messages.length > from) revealReply(container, messages, from); }
   // Start a new answer where its text begins, including on short screens.
