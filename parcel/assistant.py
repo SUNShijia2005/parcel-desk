@@ -1108,6 +1108,41 @@ def _fallback_rule_text(message, task, english):
     return None
 
 
+# A parcel's tracking number sent in the chat: letters and digits mixed (VHNV217DV6ZFNS, 1Z999AA10123456784), or a long
+# number (FedEx 12 digits and up). A phone number (11 digits), a ZIP or a box size ("50x40x40cm") is not one.
+TRACKING_NUMBER = re.compile(r"(?<![A-Za-z0-9])(?=(?:[A-Za-z0-9]*\d){4})(?=(?:[A-Za-z0-9]*[A-Za-z]){2})[A-Za-z0-9]{10,34}(?![A-Za-z0-9])|(?<![\d+])\d{12,34}(?!\d)")
+NOT_TRACKING_NUMBER = re.compile(r"\d\s*[x×*]\s*\d|(?:kg|cm|lb|lbs|in|mm)$", re.I)
+# The courier number of the parcel's trip to the warehouse is a form field, filled from the chat elsewhere.
+INBOUND_NUMBER = re.compile(r"国内快递|寄(?:到|往|去)仓库|仓库|\b(?:domestic courier|courier number|to the warehouse|inbound)\b", re.I)
+
+
+def _tracking_number_turn(task, message):
+    """A tracking number in the chat gets a button that tracks it on the Tracking page (the same Ship24 query as typing it there).
+
+    The number must be most of the message, or come with tracking words, or follow a tracking question. On the
+    recipient/items page and the checklist a bare number is the courier number to the warehouse, so only an
+    explicit tracking request counts there."""
+    if SAMPLE in message or INBOUND_NUMBER.search(message): return None
+    found = [m.group(0) for m in TRACKING_NUMBER.finditer(message) if not NOT_TRACKING_NUMBER.search(m.group(0))]
+    if not found: return None
+    number = found[0].upper()
+    asked = bool(TRACKING_INTENT.search(message))
+    last = next((m for m in reversed(task.get("messages") or []) if m.get("role") == "assistant"), {})
+    after_tracking = last.get("intent") == "tracking"
+    mostly_number = len(number) >= 0.6 * len(re.sub(r"\s", "", message))
+    if task.get("_page") in {"documents", "summary"} and not asked: return None
+    if number.isdigit() and not (asked or after_tracking): return None
+    if not (asked or after_tracking or mostly_number): return None
+    english = not bool(re.search(r"[\u4e00-\u9fff]", message))
+    text = (f"That looks like a tracking number. Tap below to track {number} on the Tracking page." if english else
+            f"这看起来是一个运单号。点下面的按钮，在“追踪”页查询 {number}。")
+    answer = {"role": "assistant", "text": text, "mode": "local", "intent": "tracking", "changes": [], "scenario": None,
+              "trace": [], "citations": [], "connection_required": False, "track_number": number}
+    task.setdefault("messages", []).extend([{"role": "user", "text": message}, answer])
+    task["messages"] = task["messages"][-80:]
+    return {key: answer[key] for key in ["text", "mode", "intent", "changes", "scenario", "trace", "citations", "track_number"]} | {"model_error": None}
+
+
 def chat(task, message):
     if not isinstance(message, str) or not message.strip() or len(message) > 6000:
         raise ValidationError("请输入 1–6000 字的问题。")
@@ -1118,6 +1153,8 @@ def chat(task, message):
     # chosen when the message names a party ("把收件人改成 Wang Lei").
     guarded = _guardrail_turn(task, message)
     if guarded: return guarded
+    tracked = _tracking_number_turn(task, message)
+    if tracked: return tracked
     if task.get("_page") == "documents" or (DOC_FIELD.search(message) and (task.get("selected_service") or {}).get("service") and company_kind(task)):
         filled = _documents_turn(task, message)
         if filled: return filled

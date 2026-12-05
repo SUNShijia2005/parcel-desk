@@ -252,6 +252,20 @@ class UserTestingFixTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 self._run_model([call] * 10)
 
+    def test_a_tracking_number_in_the_chat_gets_a_track_button(self):
+        # Seen live: "VHNV217DV6ZFNS" in the chat got "I can't answer that one yet".
+        from parcel.assistant import chat
+        answer = chat(empty_task(), "VHNV217DV6ZFNS")
+        self.assertEqual((answer["intent"], answer["track_number"], answer["mode"]), ("tracking", "VHNV217DV6ZFNS", "local"))
+        self.assertEqual(chat(empty_task(), "我的单号是 1z999aa10123456784")["track_number"], "1Z999AA10123456784")
+
+    def test_numbers_that_are_not_tracking_numbers_are_left_alone(self):
+        from parcel.assistant import _tracking_number_turn
+        for message, page in [("13800000000", None), ("10027", None), ("50x40x40cm", None), ("794644790138", None), ("SF1234567890", "summary")]:
+            task = dict(empty_task(), _page=page)
+            self.assertIsNone(_tracking_number_turn(task, message), message)
+        self.assertIsNotNone(_tracking_number_turn(dict(empty_task(), _page="summary"), "track SF1234567890"))
+
     def test_page_script_has_no_two_functions_of_one_name(self):
         # Seen live: a second etaText replaced the tracking one, and tracking a parcel failed with "from.slice".
         import re

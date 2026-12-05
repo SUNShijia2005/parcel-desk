@@ -597,7 +597,11 @@ function renderMessages() {
           ? tr('程序检查没有采用 AI 的回答，上面是按公司规则和工具结果给出的答案。还有问题可以', 'A program check replaced the AI\u2019s reply; the answer above comes from the company rules and tools. For more help,')
           : tr('AI 助手这次没答好，上面是系统的简要结果。可以换个说法再问，或者', 'The AI assistant could not answer fully; above is the basic result. Try asking another way, or')) + ' </span><button class="text-button" type="button" data-human>' + tr('转人工', 'talk to a person') + '</button></div>'
       : m.role === 'assistant' && m.connection_required && SETTINGS_MODE ? '<div class="message-connection"><button class="text-button" type="button" data-model-settings>' + tr('启用 AI 对话', 'Turn on AI chat') + '</button></div>' : '';
-    return '<div class="message ' + (m.role === 'user' ? 'user' : '') + '"><div class="message-body"><div class="message-text">' + (m.role === 'user' ? esc(m.text) : replyHtml(m.text)) + '</div>' + connection + changes + scenario + (index === lastReply ? nextStep : '') + (m.role === 'assistant' ? traceHtml(m) : '') + refs(m.citations) + '</div></div>';
+    return '<div class="message ' + (m.role === 'user' ? 'user' : '') + '"><div class="message-body"><div class="message-text">' + (m.role === 'user' ? esc(m.text) : replyHtml(m.text)) + '</div>' + connection + changes + scenario + (index === lastReply ? nextStep : '') +
+      // A tracking number sent in the chat: one tap tracks it on the Tracking page.
+      (m.role === 'assistant' && m.track_number ? '<button type="button" class="next-step-button" data-track-number="' + esc(m.track_number) + '">' +
+        esc(tr('查询 ', 'Track ') + m.track_number) + ' <span aria-hidden="true">→</span></button>' : '') +
+      (m.role === 'assistant' ? traceHtml(m) : '') + refs(m.citations) + '</div></div>';
   }).join('') : '<div class="message"><div class="message-body"><div class="message-text">' + (currentView === 'documents'
     ? (companyMode() === 'air'
       ? tr('把美国取件地址、国内收件人，或者货品的数量和每件价值（人民币）直接发给我，我帮你填进表格。', 'Send me the US pickup address, the recipient in China, or your items with quantities and values in RMB, and I will fill in the form.')
@@ -1902,6 +1906,14 @@ document.addEventListener('click', event => {
   if (event.target.closest('[data-next-quotes]')) {
     if (smallScreen.matches) closeAssistant();
     $('quote-output').scrollIntoView({behavior:reducedMotion.matches ? 'auto' : 'smooth', block:'start'}); $('quote-output').focus({preventScroll:true});
+    return;
+  }
+  const trackNumber = event.target.closest('[data-track-number]');
+  if (trackNumber) {
+    if (smallScreen.matches) closeAssistant();
+    go('tracking', true);
+    $('tracking-number').value = trackNumber.dataset.trackNumber;
+    $('tracking-form').requestSubmit();
     return;
   }
   const nextView = event.target.closest('[data-next-view]');
