@@ -217,8 +217,15 @@ class UserTestingFixTests(unittest.TestCase):
         _, payloads = self._run_model([answer])
         contents = [m["content"] for m in payloads[0]["messages"]]
         self.assertEqual(contents[-1], "price?")
-        self.assertEqual(contents[-2], model.reply_language("price?"))
-        self.assertEqual(contents[-3], model.STYLE_REMINDER)
+        self.assertEqual(contents[-2], model.next_step_note(empty_task()))
+        self.assertEqual(contents[-3], model.reply_language("price?"))
+        self.assertEqual(contents[-4], model.STYLE_REMINDER)
+
+    def test_the_model_is_told_the_shipments_real_next_step(self):
+        # Seen live: after "yes" the model invented a label, a payment call and a Shanghai warehouse.
+        note = model.next_step_note(empty_task())
+        self.assertIn("next step on this site", note)
+        self.assertIn("Never describe steps the site does not have", note)
 
     def test_the_reply_language_is_stated_to_the_model(self):
         # Seen live: "Shanghai, New York, 15kg, 50,40,40" got a Chinese reply from Chinese tool results.

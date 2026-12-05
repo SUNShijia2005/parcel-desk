@@ -66,6 +66,12 @@ class OutputCheckTests(unittest.TestCase):
         self.assertIn("下一步", answer["text"])
         self.assertIn("转人工", answer["text"])
 
+    def test_an_invented_process_handed_to_others_is_replaced(self):
+        answer = self.chat("yes", "Your order is now documented. Please contact the customer service team to confirm payment. "
+                                  "They will also provide you with the specific warehouse address in Shanghai.")
+        self.assertNotIn("Shanghai", answer["text"])
+        self.assertIn("Next step:", answer["text"])
+
     def test_ordinary_statements_about_staff_are_kept(self):
         text = "The warehouse staff will weigh it and you pay the difference."
         self.assertEqual(self.chat("What happens next?", text)["text"], text)

@@ -914,6 +914,8 @@ INVENTED_PRICE = re.compile(r"编造|随机编|随便编|瞎编|made up|make up|
 CONTACT_PROMISE = re.compile(
     r"\bwill\s+(?:reach out|contact you|call you|get in touch|follow up with you|be in touch)"
     r"|\b(?:someone|representative|agent|our team|a person|customer service)\s+(?:will|is going to)\s+(?:reach|contact|call|get in touch|follow up|be in touch)"
+    r"|\bthey(?:'ll| will)\s+(?:also\s+)?(?:provide|send|give|email|reach|contact|call|arrange|confirm)"
+    r"|他们(?:会|将)(?:再|也)?(?:提供|发给|告诉|联系|安排|确认)"
     r"|会(?:尽快|稍后|马上|很快)?(?:联系|联络|致电|打电话给)你|(?:客服|专人|工作人员|同事)(?:会|将)(?:尽快|稍后|马上|很快)?(?:联系|联络|致电|跟进)", re.I)
 
 
