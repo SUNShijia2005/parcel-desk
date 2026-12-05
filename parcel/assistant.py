@@ -897,8 +897,17 @@ def _documents_turn(task, message):
     return {key: answer[key] for key in ["text", "mode", "intent", "changes", "scenario", "trace", "citations"]} | {"model_error": None}
 
 
-# Money in a model reply: ¥/￥/$ or CNY/USD/RMB before the number, or 元/美元/CNY/USD/RMB after it.
-MONEY_IN_TEXT = re.compile(r"(?:[¥￥$]|CNY|USD|RMB)\s*(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s*(?:元|美元|CNY|USD|RMB)", re.I)
+# Money in a model reply: ¥/￥/$ or CNY/USD/RMB before the number, or a currency word after it, including the
+# spoken ones ("180 dollars", "500 yuan", "80刀"). In a range ("100 to 180 dollars", "100–180美元") both ends count.
+_NUMBER = r"\d[\d,]*(?:\.\d+)?"
+_CURRENCY_AFTER = r"(?:元|美元|美金|刀|人民币|(?:CNY|USD|RMB|dollars?|bucks|yuan)\b)"
+MONEY_IN_TEXT = re.compile(r"(?:[¥￥$]|CNY|USD|RMB)\s*(" + _NUMBER + r")"
+                           r"|(" + _NUMBER + r")(?:\s*(?:to|and|or|-|–|—|~|～|至|到)\s*[¥￥$]?\s*(" + _NUMBER + r"))?\s*" + _CURRENCY_AFTER, re.I)
+
+
+def money_amounts(text):
+    """Every money amount MONEY_IN_TEXT finds in text, both ends of a range included."""
+    return [float(number.replace(",", "")) for match in MONEY_IN_TEXT.findall(text or "") for number in match if number]
 INVENTED_PRICE = re.compile(r"编造|随机编|随便编|瞎编|made up|make up|invented|randomly", re.I)
 DEMO_UNRELATED = re.compile(r"无关|不是你|并非你|unrelated|not related|not your", re.I)
 
@@ -912,7 +921,7 @@ def _unsupported_amounts(text, sources):
     known = {float(n) for source in sources for n in re.findall(r"\d+(?:\.\d+)?", json.dumps(source, ensure_ascii=False))}
     rate = reverse.USD_CNY["rate"]
     known |= {round(value / float(rate), 2) for value in list(known)}
-    amounts = [float((a or b).replace(",", "")) for a, b in MONEY_IN_TEXT.findall(text)]
+    amounts = money_amounts(text)
     return [amount for amount in amounts if not any(abs(amount - value) <= max(0.5, value * 0.002) for value in known)]
 
 

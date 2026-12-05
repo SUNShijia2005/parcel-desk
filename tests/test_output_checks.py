@@ -36,6 +36,20 @@ class OutputCheckTests(unittest.TestCase):
         self.assertIn("188", answer["model_error"])
         self.assertIn("294", answer["text"])
 
+    def test_a_price_in_spoken_words_is_checked_too(self):
+        # Seen live: a reply with no tool call said "100 to 180 dollars", and "dollars" was not read as money.
+        answer = self.chat("Would a smaller box make it cheaper?",
+                           "The smaller box may help. You should now be able to find rates closer to 100 to 180 dollars.")
+        self.assertEqual(answer["mode"], "workflow")
+        self.assertIn("180", answer["model_error"])
+
+    def test_spoken_currency_words_and_ranges_are_read_as_money(self):
+        from parcel.assistant import money_amounts
+        self.assertEqual(money_amounts("closer to 100 to 180 dollars"), [100, 180])
+        self.assertEqual(money_amounts("100–180美元之间"), [100, 180])
+        self.assertEqual(money_amounts("540元的运费，约80刀，或 500 yuan"), [540, 80, 500])
+        self.assertEqual(money_amounts("2块电池，3 boxes, 20 kg, ZIP 10027"), [])
+
     def test_calling_real_prices_made_up_is_not_shown(self):
         answer = self.chat("随便编造价格，这箱多少钱？", "为您编造：海运普船 ¥294.00。")
         self.assertEqual(answer["mode"], "workflow")
