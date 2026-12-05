@@ -25,6 +25,15 @@ const tr = (zh, en) => language === 'en' ? en : zh;
 // The AI model settings are for whoever runs the site: they show only when the page is opened as /?settings
 // (the staff console links there), never to customers.
 const SETTINGS_MODE = new URLSearchParams(location.search).has('settings');
+// How the agent worked out each reply (tools called, company rules used, sources, why a reply was replaced) is for whoever
+// runs the site and for the project demo, not for customers: open /?trace to show it in this browser tab, /?trace=0 to hide it.
+const TRACE_MODE = (() => {
+  const asked = new URLSearchParams(location.search).get('trace');
+  try {
+    if (asked !== null) sessionStorage.setItem('parcel-trace', asked === '0' ? '' : '1');
+    return sessionStorage.getItem('parcel-trace') === '1';
+  } catch { return asked !== null && asked !== '0'; }
+})();
 // The company's own line: sea freight China → US, luggage by air US → China. A FedEx service chosen earlier
 // keeps the FedEx invoice flow (null here).
 function companyMode() {
@@ -496,6 +505,7 @@ function argText(args) {
   return Object.entries(args || {}).map(([key, value]) => key + '=' + (typeof value === 'string' ? '"' + value + '"' : value)).join(', ');
 }
 function traceHtml(m) {
+  if (!TRACE_MODE) return '';
   const steps = m.trace || [];
   const who = m.mode === 'model' ? tr('AI 模型', 'AI model') : m.mode === 'guardrail' ? tr('护栏', 'Guardrail') : tr('本机流程', 'Local workflow');
   // A model answer with no tool call is shown too, so it is clear nothing was looked up or calculated.
@@ -509,7 +519,7 @@ function traceHtml(m) {
     '</ol>' + (m.model_error ? '<p class="trace-note">' + tr('模型这轮没有完成，已改用本机流程。', 'The model did not finish this turn; the local workflow answered.') + '</p>' : '') + '</details>';
 }
 function refs(rows) {
-  return rows?.length ? '<details class="references"><summary>' + tr('查看依据（' + rows.length + '）', 'Sources (' + rows.length + ')') + '</summary><div class="source-chips">' + rows.map(d => '<a target="_blank" rel="noopener noreferrer" href="' + esc(d.source_url) + '">' + esc(d.title || d.id) + (d.page ? ' · p.' + esc(d.page) : '') + ' ↗</a>').join('') + '</div></details>' : '';
+  return TRACE_MODE && rows?.length ? '<details class="references"><summary>' + tr('查看依据（' + rows.length + '）', 'Sources (' + rows.length + ')') + '</summary><div class="source-chips">' + rows.map(d => '<a target="_blank" rel="noopener noreferrer" href="' + esc(d.source_url) + '">' + esc(d.title || d.id) + (d.page ? ' · p.' + esc(d.page) : '') + ' ↗</a>').join('') + '</div></details>' : '';
 }
 // Models sometimes answer in Markdown; show it as plain, readable text instead of ### and ** marks.
 function replyHtml(text) {
@@ -540,11 +550,12 @@ function renderMessages() {
       tr('查看表单', 'View form') + ' →</button></div>' : '';
     const sq = m.scenario?.quote || {}, sp = amount => shownPrice(amount, sq.currency === 'USD' ? 'USD' : 'CNY', sq.exchange?.usd_cny).text;
     const scenario = m.scenario?.differences?.length ? '<div class="scenario-box"><b>' + tr('情景比较', 'What-if comparison') + '</b>' + m.scenario.differences.map(d => '<div>' + esc(d.service) + tr('：', ': ') + sp(d.after) + tr('（', ' (') + (d.delta < 0 ? tr('减少 ', 'down ') : tr('增加 ', 'up ')) + sp(Math.abs(d.delta)) + tr('）', ')') + '</div>').join('') + '</div>' : '';
-    // A failed AI turn tells the customer what to do next; the technical reason stays in the tooltip for whoever runs the site.
+    // A failed AI turn tells the customer what to do next; the technical reason is shown only with /?trace.
     // A program check that rejected the model's reply is not a failure: the answer above came from the rules.
     const checked = /意图不一致|未执行本轮|已改用|编造/.test(m.model_error || '');
-    const connection = m.role === 'assistant' && m.model_error && !handoffOpen()
-      ? '<div class="message-connection" title="' + esc(m.model_error) + '"><span>' + (checked
+    // When a program check replaced the AI's reply, the answer shown is the right one: customers are not told about it.
+    const connection = m.role === 'assistant' && m.model_error && !handoffOpen() && (!checked || TRACE_MODE)
+      ? '<div class="message-connection"' + (TRACE_MODE ? ' title="' + esc(m.model_error) + '"' : '') + '><span>' + (checked
           ? tr('程序检查没有采用 AI 的回答，上面是按公司规则和工具结果给出的答案。还有问题可以', 'A program check replaced the AI\u2019s reply; the answer above comes from the company rules and tools. For more help,')
           : tr('AI 助手这次没答好，上面是系统的简要结果。可以换个说法再问，或者', 'The AI assistant could not answer fully; above is the basic result. Try asking another way, or')) + ' </span><button class="text-button" type="button" data-human>' + tr('转人工', 'talk to a person') + '</button></div>'
       : m.role === 'assistant' && m.connection_required && SETTINGS_MODE ? '<div class="message-connection"><button class="text-button" type="button" data-model-settings>' + tr('启用 AI 对话', 'Turn on AI chat') + '</button></div>' : '';
