@@ -252,6 +252,17 @@ class SeaShippingFlowTests(unittest.TestCase):
         self.assertIn("海运寄件清单", page); self.assertIn("海运快船普货", page); self.assertIn(sea.WAREHOUSE["address_zh"], page)
         self.assertNotIn("FedEx", page)
 
+    def test_emails_are_optional_but_checked_and_printed(self):
+        from parcel.domain import sea_document_check, select_service, shipment_check, summary_html, issue_text_en, clean_fields
+        self.assertFalse([i for i in sea_document_check(self.documents())["issues"] if "email" in i["code"]])
+        issues = [i for i in sea_document_check(self.documents(recipient_email="john@", sender_email="zhang@example.com"))["issues"] if i["code"] == "invalid_email"]
+        self.assertEqual([i["field"] for i in issues], ["recipient_email"])
+        self.assertIn("recipient email", issue_text_en(issues[0]))
+        self.assertEqual(clean_fields({"sender_email": "zhang@example.com"})["sender_email"], "zhang@example.com")
+        task = self.task(); select_service(task, "ZIM-G")
+        task["fields"].update(self.documents(recipient_email="john@example.com")); task["checks"] = shipment_check(task)
+        self.assertIn("john@example.com", summary_html(task, english=True))
+
     def test_the_english_checklist_has_no_chinese_of_its_own(self):
         import re
         from parcel.domain import select_service, shipment_check, summary_html

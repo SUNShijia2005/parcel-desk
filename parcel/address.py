@@ -26,9 +26,20 @@ def _cn_chunks(text):
     return [c for c in re.split(r"[\n\r\t,，;；|/、]+|\s+", text) if c.strip()]
 
 
+EMAIL_IN_TEXT = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+
+
+def _take_email(raw):
+    """An email in a pasted address, and the text without it (so it is not read as part of the name or street)."""
+    found = EMAIL_IN_TEXT.search(raw)
+    if not found: return None, raw
+    return found.group(0), (raw[:found.start()] + " " + raw[found.end():]).strip()
+
+
 def parse_cn(text):
     """Chinese sender address → name, phone, province, city, district, detail, postcode."""
     raw = str(text or "")[:1000]
+    email, raw = _take_email(raw)
     warnings = []
     phone = None
     found = CN_PHONE.search(raw)
@@ -85,7 +96,7 @@ def parse_cn(text):
                                  None if province and province["province"] in {"北京", "上海", "天津", "重庆"} else city,
                                  district] if x)
     full_address = region + detail if province else address
-    return {"kind": "cn", "name": name, "phone": phone, "province": province["province"] if province else None,
+    return {"kind": "cn", "name": name, "phone": phone, "email": email, "province": province["province"] if province else None,
             "province_en": province["en"] if province else None, "city": city, "district": district,
             "detail": detail or None, "postcode": postcode, "address": full_address or None,
             "origin": (province["province"] + (" " + city.rstrip("市") if city and province["province"] + "市" != city else "")) if province else None,
@@ -108,6 +119,7 @@ def _strip_state(chunk):
 def parse_us(text):
     """US recipient address → name, phone, street, city, state, ZIP (suggested from the city if absent)."""
     raw = str(text or "")[:1000]
+    email, raw = _take_email(raw)
     warnings = []
     phone = None
     found = US_PHONE.search(raw)
@@ -176,7 +188,7 @@ def parse_us(text):
     if not name: warnings.append(_w("没找到收件人姓名。", "No recipient name found."))
     if resolved["conflict"]: warnings.append(_w(resolved["conflict"] + "。", "The ZIP code, state and city disagree; check them."))
     line2 = ", ".join(x for x in [city, " ".join(x for x in [state, zip_code or ""] if x)] if x)
-    return {"kind": "us", "name": name, "phone": phone, "street": street, "city": city, "state": state,
+    return {"kind": "us", "name": name, "phone": phone, "email": email, "street": street, "city": city, "state": state,
             "state_label": state_label(state) if state else None, "zip": zip_code, "zip_suggestion": suggestion,
             "zone": resolved["zone"], "conflict": resolved["conflict"],
             "address": ", ".join(x for x in [street, line2] if x) or None, "warnings": warnings}

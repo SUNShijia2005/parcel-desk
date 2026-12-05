@@ -20,8 +20,8 @@ RATES = json.loads((ROOT / "data/parcel/rates.json").read_text())
 RATES_SOUTH = json.loads((ROOT / "data/parcel/rates_south.json").read_text())
 NUMERIC = {"weight_kg","length_cm","width_cm","height_cm","budget_cny","fuel_percent","invoice_total","declared_value_usd"}
 TEXT = {"origin_province","destination_country","destination_state","destination_city","destination_zip",
-        "goods","deadline","oda_tier","sender_name","sender_address","sender_phone","recipient_name",
-        "recipient_address","recipient_phone","currency","country_of_origin","invoice_number","ship_date",
+        "goods","deadline","oda_tier","sender_name","sender_address","sender_phone","sender_email","recipient_name",
+        "recipient_address","recipient_phone","recipient_email","currency","country_of_origin","invoice_number","ship_date",
         # direction: "cn_us" (default) or "us_cn". origin_province is always the China-side place and
         # destination_* the US-side place; direction says which way the parcel travels.
         "direction","tax_category",
@@ -423,6 +423,17 @@ def issue_english(row, kind):
     }.get(code, zh)
 
 
+# Email is optional for both parties; when given it must look like an address.
+EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")
+
+
+def _email_issues(f, issue, who_labels):
+    for key, label in who_labels:
+        value = str(f.get(key) or "").strip()
+        if value and not EMAIL.match(value):
+            issue("invalid_email", label + "格式不对，请写成 name@example.com 这样。", key)
+
+
 def inbound_numbers(value):
     return [part for part in re.split(r"[\s,，、;；/]+", str(value or "")) if part]
 
@@ -442,6 +453,7 @@ def sea_document_check(fields):
     for key in ["recipient_name", "recipient_address"]:
         if CJK.search(str(f.get(key) or "")):
             issue("chinese_us_party", "收件人在美国，姓名和地址请用英文或拼音填写，例如 Wang Xiaoming。", key)
+    _email_issues(f, issue, [("sender_email", "寄件人邮箱"), ("recipient_email", "收件人邮箱")])
     # The address starts out as "City, ST ZIP" from the shipment; the street still has to go in front.
     address = str(f.get("recipient_address") or "")
     if address and not re.search(r"\d", ZIP_IN_ADDRESS.sub("", address)):
@@ -501,6 +513,7 @@ def air_document_check(fields, channel=None):
     for key, label in [("sender_name", "美国取件人姓名"), ("sender_phone", "美国取件人电话"), ("sender_address", "美国取件地址"),
                        ("recipient_name", "国内收件人姓名"), ("recipient_phone", "国内收件人电话"), ("recipient_address", "国内收件地址")]:
         if not f.get(key): issue("missing_" + key, "缺少" + label, key)
+    _email_issues(f, issue, [("sender_email", "美国取件人邮箱"), ("recipient_email", "国内收件人邮箱")])
     for key in ["sender_name", "sender_address"]:
         if CJK.search(str(f.get(key) or "")):
             issue("chinese_us_party", "美国取件人的姓名和地址请用英文或拼音填写，例如 Wang Xiaoming。", key)
@@ -696,6 +709,7 @@ def sea_steps(task):
 FIELD_NAMES_EN = {"declared_value_usd": "declared value", "weight_kg": "weight", "length_cm": "length", "width_cm": "width", "height_cm": "height",
                   "destination_zip": "US ZIP code", "destination": "destination (city, state or ZIP)", "origin_province": "province or city in China",
                   "goods": "contents", "inbound_tracking": "courier number to the warehouse", "sender_name": "sender name", "sender_phone": "sender phone",
+                  "sender_email": "sender email", "recipient_email": "recipient email",
                   "sender_address": "sender address", "recipient_name": "recipient name", "recipient_phone": "recipient phone",
                   "recipient_address": "recipient address", "items": "item list", "description": "description", "quantity": "quantity", "unit_price": "unit price"}
 
@@ -716,6 +730,8 @@ def issue_text_en(issue):
     if code == "zip_mismatch":
         zips = re.findall(r"\d{5}", issue.get("message") or "") + ["", ""]
         return f"The address ZIP code {zips[0]} differs from the ZIP used for the price, {zips[1]}; please check."
+    if code == "invalid_email":
+        return "The " + FIELD_NAMES_EN.get(issue.get("field"), "email") + " doesn't look right; write it like name@example.com."
     if code.startswith("missing_"):
         name = FIELD_NAMES_EN.get(issue.get("field") or code[8:], code[8:])
         return line + "add the " + name + "." if line else "Add the " + name + "."
@@ -765,11 +781,11 @@ def _company_summary_html(task, kind, english):
     size = " × ".join(str(measure(fields.get(key)) or t("待填写", "?")) for key in ["length_cm", "width_cm", "height_cm"])
     facts = [(t("货品", "Contents"), fields.get("goods")), (t("实际重量（kg）", "Actual weight (kg)"), measure(fields.get("weight_kg"))), (t("尺寸（cm）", "Size (cm)"), size)]
     if home:
-        facts += [(t("美国取件", "US pickup"), join(["sender_name", "sender_phone", "sender_address"])),
-                  (t("国内收件", "Recipient in China"), join(["recipient_name", "recipient_phone", "recipient_address"]))]
+        facts += [(t("美国取件", "US pickup"), join(["sender_name", "sender_phone", "sender_email", "sender_address"])),
+                  (t("国内收件", "Recipient in China"), join(["recipient_name", "recipient_phone", "recipient_email", "recipient_address"]))]
     else:
-        facts += [(t("寄件人", "Sender"), join(["sender_name", "sender_phone", "sender_address"])),
-                  (t("收件人", "Recipient"), join(["recipient_name", "recipient_phone"])), (t("收件地址", "Recipient address"), fields.get("recipient_address"))]
+        facts += [(t("寄件人", "Sender"), join(["sender_name", "sender_phone", "sender_email", "sender_address"])),
+                  (t("收件人", "Recipient"), join(["recipient_name", "recipient_phone", "recipient_email"])), (t("收件地址", "Recipient address"), fields.get("recipient_address"))]
     rows = "".join("<tr><th>" + esc(label) + "</th><td>" + esc(value) + "</td></tr>" for label, value in facts)
     if progress["steps"][1]["status"] == "complete":
         name = selected.get("name_en") if english and selected.get("name_en") else selected.get("name")

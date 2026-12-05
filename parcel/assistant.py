@@ -25,7 +25,7 @@ FIELD_LABELS = {
     "budget_cny": "预算", "deadline": "期望送达日", "direction": "寄件方向",
     "declared_value_usd": "申报价值（美元）", "tax_category": "进口税类别",
     "recipient_name": "收件人姓名", "recipient_phone": "收件人电话", "recipient_address": "收件人地址",
-    "sender_name": "寄件人姓名", "sender_phone": "寄件人电话", "sender_address": "寄件人地址",
+    "sender_name": "寄件人姓名", "sender_phone": "寄件人电话", "sender_email": "寄件人邮箱", "recipient_email": "收件人邮箱", "sender_address": "寄件人地址",
     "inbound_tracking": "寄往仓库的快递单号", "items": "货品清单",
 }
 RATE_FIELD_NAMES_EN = {

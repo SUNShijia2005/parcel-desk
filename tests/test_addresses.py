@@ -66,6 +66,13 @@ class RegionTests(unittest.TestCase):
 
 
 class AddressParsingTests(unittest.TestCase):
+    def test_an_email_in_a_pasted_address_is_its_own_field(self):
+        us = parse_us("John Smith, 123 Main St, Los Angeles, CA 90012, (213) 555-0198, john.smith@gmail.com")
+        self.assertEqual((us["email"], us["name"], us["address"]), ("john.smith@gmail.com", "John Smith", "123 Main St, Los Angeles, CA 90012"))
+        cn = parse_cn("李华 13800138000 lihua@qq.com 上海市浦东新区世纪大道100号")
+        self.assertEqual((cn["email"], cn["name"]), ("lihua@qq.com", "李华"))
+        self.assertIsNone(parse_us("John Smith, 123 Main St, Los Angeles, CA 90012")["email"])
+
     def test_taobao_style_lines(self):
         result = parse_cn("收货人: 李四\n手机号码: 139 1234 5678\n所在地区: 上海上海市浦东新区\n详细地址: 世纪大道100号 25楼")
         self.assertEqual((result["name"], result["phone"], result["province"], result["district"]), ("李四", "13912345678", "上海", "浦东新区"))

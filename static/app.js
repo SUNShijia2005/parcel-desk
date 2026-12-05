@@ -47,7 +47,7 @@ const COMPANY_STEPS = {
   sea:{service:['选渠道', 'Choose a line', 'rates'], documents:['收件人与货品', 'Recipient and items', 'documents']},
   air:{service:['选渠道', 'Choose a line', 'rates'], documents:['寄件人、收件人与货品', 'Pickup, recipient and items', 'documents']}
 };
-const fieldLabels = {origin_province:'起运省市', destination_country:'目的地国家', destination_city:'目的地城市', destination_state:'州代码', destination_zip:'邮编', goods:'货品', weight_kg:'实际重量', length_cm:'长度', width_cm:'宽度', height_cm:'高度', budget_cny:'预算', deadline:'期望送达', residential:'住宅属性', oda_tier:'偏远地区档位', fuel_percent:'燃油比例', items:'货品明细', sender_name:'寄件人姓名', sender_address:'寄件人地址', sender_phone:'寄件人电话', recipient_name:'收件人姓名', recipient_address:'收件人地址', recipient_phone:'收件人电话', currency:'币种', country_of_origin:'原产地', invoice_total:'发票合计', destination:'目的地', direction:'寄件方向', declared_value_usd:'申报价值', tax_category:'进口税类别'};
+const fieldLabels = {origin_province:'起运省市', destination_country:'目的地国家', destination_city:'目的地城市', destination_state:'州代码', destination_zip:'邮编', goods:'货品', weight_kg:'实际重量', length_cm:'长度', width_cm:'宽度', height_cm:'高度', budget_cny:'预算', deadline:'期望送达', residential:'住宅属性', oda_tier:'偏远地区档位', fuel_percent:'燃油比例', items:'货品明细', sender_name:'寄件人姓名', sender_address:'寄件人地址', sender_phone:'寄件人电话', sender_email:'寄件人邮箱', recipient_email:'收件人邮箱', recipient_name:'收件人姓名', recipient_address:'收件人地址', recipient_phone:'收件人电话', currency:'币种', country_of_origin:'原产地', invoice_total:'发票合计', destination:'目的地', direction:'寄件方向', declared_value_usd:'申报价值', tax_category:'进口税类别'};
 const serviceNames = {IE:'国际经济', IP:'国际优先', IPE:'国际优先特快'};
 const forms = {rates: $('rate-form'), documents: $('document-form')};
 let task, health, busy = false, currentView = 'workspace', drafts = {}, storageAvailable = true;
@@ -770,7 +770,7 @@ const englishFields = {
   destination_state:'State', destination_zip:'ZIP code', goods:'Contents', weight_kg:'Weight',
   length_cm:'Length', width_cm:'Width', height_cm:'Height', budget_cny:'Budget', deadline:'Arrival date',
   residential:'Address type', oda_tier:'Remote area tier', fuel_percent:'Fuel surcharge', items:'Items',
-  sender_name:'Sender name', sender_address:'Sender address', sender_phone:'Sender phone',
+  sender_name:'Sender name', sender_address:'Sender address', sender_phone:'Sender phone', sender_email:'Sender email', recipient_email:'Recipient email',
   recipient_name:'Recipient name', recipient_address:'Recipient address', recipient_phone:'Recipient phone',
   currency:'Currency', country_of_origin:'Country of origin', inbound_tracking:'Courier numbers to the warehouse', invoice_total:'Invoice total', destination:'Destination', direction:'Direction', declared_value_usd:'Declared value', tax_category:'Import tax category'
 };
@@ -1282,7 +1282,7 @@ function renderSeaSummary() {
     (task.timeline && !task.payment?.deposit ? '<br>' + esc(etaText(task.timeline.eta_from, task.timeline.eta_to)) + tr('（今天付款）', ' (if paid today)') : '') + '</small></p>'
     : '<button class="text-button" data-go="rates">' + (home ? tr('比较并选回国空运渠道', 'Compare air lines') : tr('比较并选海运或空运渠道', 'Compare sea and air lines')) + ' →</button>';
   const party = (prefix, label) => f[prefix + '_name'] || f[prefix + '_address']
-    ? '<p>' + [f[prefix + '_name'], f[prefix + '_phone'], f[prefix + '_address']].filter(Boolean).map(esc).join('<br>') + '</p>'
+    ? '<p>' + [f[prefix + '_name'], f[prefix + '_phone'], f[prefix + '_email'], f[prefix + '_address']].filter(Boolean).map(esc).join('<br>') + '</p>'
     : '<button class="text-button" data-go="documents">' + label + ' →</button>';
   const recipient = home
     ? '<h3>' + tr('美国取件', 'US pickup') + '</h3>' + party('sender', tr('填写取件地址', 'Add the pickup address')) +
@@ -2379,7 +2379,7 @@ function setFormField(form, name, value, overwrite) {
 function warningText(row) { return typeof row === 'string' ? row : tr(row.zh, row.en); }
 function applyParsedAddress(kind, context, parsed) {
   const who = (kind === 'cn') === !usCn() ? 'sender' : 'recipient', docChanged = [], rateChanged = [], differs = [];
-  for (const field of ['name', 'phone', 'address'])
+  for (const field of ['name', 'phone', 'email', 'address'])
     if (setFormField(forms.documents, who + '_' + field, parsed[field], context === 'documents')) docChanged.push(fieldName(who + '_' + field));
   const shipment = kind === 'cn' ? {origin_province:parsed.origin}
     : {destination_city:parsed.city, destination_state:parsed.state, destination_zip:parsed.zip};
@@ -2408,7 +2408,7 @@ async function parsePasted(box) {
   try { parsed = await api('/api/parse-address', {kind:box.dataset.parseKind, text}); }
   catch (error) { output.innerHTML = hint('hint-error', esc(error.message)); return; }
   const result = applyParsedAddress(box.dataset.parseKind, box.dataset.parseContext, parsed);
-  const found = [parsed.name, parsed.phone, parsed.address].filter(Boolean).map(esc).join(' · ');
+  const found = [parsed.name, parsed.phone, parsed.email, parsed.address].filter(Boolean).map(esc).join(' · ');
   const filled = [];
   if (result.docChanged.length) filled.push(tr('寄件文件：', 'Documents: ') + result.docChanged.map(esc).join(tr('、', ', ')));
   if (result.rateChanged.length) filled.push(tr('运费页：', 'Rates: ') + result.rateChanged.map(esc).join(tr('、', ', ')));
@@ -2847,6 +2847,7 @@ function issueText(issue) {
   if (code === 'missing_street') return 'Add the house number and street at the front, e.g. 1 Main St, Boston, MA 02110.';
   if (code === 'zip_mismatch') { const zips = issue.message.match(/\d{5}/g) || []; return 'The address ZIP code ' + (zips[0] || '') + ' differs from the ZIP used for the price, ' + (zips[1] || '') + '; please check.'; }
   if (code === 'missing_items') return 'Add the item list.';
+  if (code === 'invalid_email') return 'The ' + String(fieldName(issue.field) || 'email').toLowerCase() + ' doesn\'t look right; write it like name@example.com.';
   if (code === 'missing_description') return line + 'say what the item is.';
   if (code === 'vague_description') return line + 'too vague; say what it is, e.g. T-shirt or snacks.';
   if (code === 'refused_item') return line + 'this cannot go home; customs destroys the whole shipment if found. Take it out.';
@@ -2879,7 +2880,7 @@ function rememberParties() {
     const card = document.querySelector('[data-saved-for="' + who + '"]').closest('.party-card');
     if (!card || !card.offsetParent) continue;
     const value = name => String(forms.documents.elements[who + '_' + name].value || '').trim();
-    const party = {name:value('name'), phone:value('phone'), address:value('address')};
+    const party = {name:value('name'), phone:value('phone'), email:value('email'), address:value('address')};
     if (!party.name || !party.address) continue;
     if ((task.checks?.issues || []).some(issue => String(issue.field || '').startsWith(who + '_'))) continue;  // only details that passed the check
     const kind = partyKind(who);
@@ -2909,7 +2910,7 @@ document.addEventListener('click', event => {
     storageSet(SAVED_KEY, JSON.stringify(saved)); renderSavedParties(); return;
   }
   const party = list[Number(fill.dataset.savedIndex)]; if (!party) return;
-  for (const name of ['name', 'phone', 'address']) forms.documents.elements[who + '_' + name].value = party[name] || '';
+  for (const name of ['name', 'phone', 'email', 'address']) forms.documents.elements[who + '_' + name].value = party[name] || '';
   syncPhoneViews();
   forms.documents.elements[who + '_name'].dispatchEvent(new Event('input', {bubbles:true}));
   toast(tr('已填入 ' + party.name, 'Filled in ' + party.name));
