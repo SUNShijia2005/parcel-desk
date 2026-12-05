@@ -1144,7 +1144,7 @@ def _fallback_rule_text(message, task, english):
                      else f"这单目前预计 {_span_text(False)(line['eta_from'], line['eta_to'])} 送达。")
         return text
     if DISCOUNT.search(message):
-        return ("Prices follow the company's price list; the assistant cannot change them or give discounts. The standard ship is the cheapest line. For special cases, tap “Talk to an agent”." if english
+        return ("Prices follow the company's price list; the assistant cannot change them or give discounts. The standard ship is the cheapest line. For special cases, tap “Talk to a person”." if english
                 else "运费按公司价目表计算，助手不能改价或打折。海运普船是最便宜的渠道；有特殊情况可以点“转人工”问客服。")
     return None
 
@@ -1311,7 +1311,7 @@ def chat(task, message):
     if boxes and (WEIGHT.search(_arabic(message)) or SHIPPING_TOPIC.search(message) or "寄" in message):
         count = boxes.group(1)
         rule_text = (f"Each shipment here is one box: every box is weighed and priced on its own. For {count} boxes, make {count} shipments, each with one box's weight "
-                     "and size, or tap \u201cTalk to an agent\u201d for a quote on all of them together." if english else
+                     "and size, or tap \u201cTalk to a person\u201d for a quote on all of them together." if english else
                      f"现在一单按一箱算，每箱单独称重、单独报价。你有 {count} 箱的话，请分成 {count} 单，每单填一箱的重量和尺寸；想按多箱一起报价，可以点“转人工”。")
     # "哪个更划算？包税那个有什么限制？": the line conditions, led by which line is cheaper for this parcel.
     if rule_text and LINE_RULE_QUESTION.search(message) and re.search(r"划算|便宜|省钱|\b(?:cheaper|cheapest|better deal)\b", message, re.I):
@@ -1420,7 +1420,7 @@ def chat(task, message):
                 connection_required = not use_model
                 # "Could not connect" only for a real outage; when a check rejected the model's answer, say so plainly.
                 outage = not re.search(r"意图不一致|未执行本轮|已改用", model_error or "")
-                text = ("I can't answer that one yet. Try asking another way, or tap “Talk to an agent” to ask a person." if english else "这个问题我暂时答不上来。可以换个说法再问，或者点“转人工”问客服。") if not use_model or not outage else ("The AI assistant could not connect just now. Try again in a moment, or tap “Talk to an agent”." if english else "AI 暂时没连上，请稍后再试，或者点“转人工”问客服。")
+                text = ("I can't answer that one yet. Try asking another way, or tap “Talk to a person” to ask a person." if english else "这个问题我暂时答不上来。可以换个说法再问，或者点“转人工”问客服。") if not use_model or not outage else ("The AI assistant could not connect just now. Try again in a moment, or tap “Talk to a person”." if english else "AI 暂时没连上，请稍后再试，或者点“转人工”问客服。")
     if decision["intent"] == "scenario":
         # Explicit invariant even if a future tool or model branch changes incidental state.
         for key in ["fields", "quote", "checks", "selected_service", "tracking"]:

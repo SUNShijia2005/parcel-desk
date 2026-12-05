@@ -706,7 +706,7 @@ document.addEventListener('click', event => {
     // The agent replies in the chat, so make sure it is open.
     if (assistant.hidden) openAssistant(event.target.closest('[data-human]'));
     chatPending = true;
-    run(tr('正在转接…', 'Connecting…'), () => action('/api/chat', {message:'转人工'})).finally(() => { chatPending = false; $('chat-pending').hidden = true; });
+    run(tr('正在转接…', 'Connecting…'), () => action('/api/chat', {message:tr('转人工', 'Talk to a person')})).finally(() => { chatPending = false; $('chat-pending').hidden = true; });
   } else if (event.target.closest('[data-end-handoff]')) {
     if (busy) return;
     run(tr('正在结束…', 'Ending…'), () => action('/api/handoff/end', {}));
@@ -858,7 +858,7 @@ function seaBlock(quote) {
   const rate = quote.exchange?.usd_cny;
   const title = '<h3 class="sea-title">' + tr('海运', 'Sea freight') +
     (s.simulated ? ' <span class="pill amber" title="' + esc(tr(s.source, s.source_en)) + '">' + tr('模拟公司', 'Simulated company') + '</span>' : '') + '</h3>';
-  const ask = '<p class="sea-book"><button type="button" class="button secondary compact" data-human>' + tr('转人工', 'Talk to an agent') + '</button></p>';
+  const ask = '<p class="sea-book"><button type="button" class="button secondary compact" data-human>' + tr('转人工', 'Talk to a person') + '</button></p>';
   const wrap = body => '<section class="sea-block">' + title + body + '</section>';
   if (s.status === 'needs_input') return wrap('<p class="sea-summary">' + tr('填好重量、箱子尺寸和收件城市或邮编后，这里显示海运价格。', 'Enter the weight, box size and US city or ZIP to see sea prices.') + '</p>');
   if (s.status !== 'estimated') {
@@ -929,7 +929,7 @@ function airBlock(quote) {
   const title = '<h3 class="sea-title">' + tr('空运', 'Air freight') +
     ' <span class="pill green">' + tr('免费上门取件', 'Free pickup') + '</span>' +
     (a.simulated ? ' <span class="pill amber" title="' + esc(tr(a.source, a.source_en)) + '">' + tr('模拟公司', 'Simulated company') + '</span>' : '') + '</h3>';
-  const ask = '<p class="sea-book"><button type="button" class="button secondary compact" data-human>' + tr('转人工', 'Talk to an agent') + '</button></p>';
+  const ask = '<p class="sea-book"><button type="button" class="button secondary compact" data-human>' + tr('转人工', 'Talk to a person') + '</button></p>';
   const wrap = body => '<section class="sea-block">' + title + body + '</section>';
   if (a.status === 'needs_input') return wrap('<p class="sea-summary">' + tr('填好重量和箱子尺寸后，这里显示回国空运价格。', 'Enter the weight and box size to see prices for luggage home.') + '</p>');
   if (a.status !== 'estimated') return wrap('<p class="form-error">' + esc(tr(a.message, 'These cannot go home in luggage: ' + (a.goods_words || []).join(', ') + '. Chinese customs destroys the whole shipment if found.')) + '</p>' + ask);
