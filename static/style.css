@@ -678,6 +678,7 @@ body:has(.shipping-page.active) .nav.active::after { content: none; }
   align-items: start;
 }
 .shipping-workspace > * { min-width: 0; }
+.shipping-main > .results { margin: 28px 0 0; }
 .shipping-side { position: relative; align-self: stretch; }
 /* Wide screens: the side column takes the form's height (at least 640px) and never its chat's. Without this the
    column grew to the length of the whole conversation and left a gap under the form as long as the chat. */
