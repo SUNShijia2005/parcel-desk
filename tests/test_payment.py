@@ -41,6 +41,11 @@ class PaymentTests(unittest.TestCase):
         self.assertEqual(payment.pay_deposit(task, "wechat")["deposit"]["amount"], 15 * 96)
         self.assertEqual(payment.weigh(task, 16, 50, 40, 30)["weighed"]["total"], 16 * 96)
 
+    def test_a_bank_card_is_a_payment_method(self):
+        task = ready_task()
+        deposit = payment.pay_deposit(task, "card")["deposit"]
+        self.assertEqual((deposit["method"], deposit["method_en"]), ("card", "Bank card"))
+
     def test_cannot_pay_too_early_twice_or_without_a_method(self):
         task = ready_task()
         with self.assertRaises(ValidationError): payment.pay_deposit(task, "visa")

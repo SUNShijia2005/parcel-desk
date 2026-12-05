@@ -63,6 +63,11 @@ class AirFlowTests(unittest.TestCase):
         self.assertEqual((progress["mode"], progress["ready_for_summary"]), ("air", True))
         page = summary_html(task)
         self.assertIn("回国行李寄件清单", page); self.assertIn("包清关包税", page); self.assertIn("尚未订舱", page)
+        import re
+        from tests.test_sea import program_text
+        english = summary_html(task, english=True)
+        self.assertIn("home to China by air", english); self.assertIn("customs and duties included", english); self.assertIn("nothing is booked", english)
+        self.assertIsNone(re.search(r"[\u4e00-\u9fff]", program_text(english, task)))
 
     def test_check_rules(self):
         result = air_document_check(self.documents(sender_name="李华", sender_address="Los Angeles, CA 90012",

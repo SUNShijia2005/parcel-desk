@@ -1194,6 +1194,7 @@ body.example-open .container { width: min(var(--container), calc(100% - 56px)); 
 .pay-method { flex: 1; padding: 10px 12px; border: 1.5px solid var(--input-line); border-radius: 12px; background: #fff; font-weight: 600; font-size: 14px; }
 .pay-method.wechat[aria-checked="true"] { border-color: #2aae67; background: #eefaf2; color: #1d7a48; }
 .pay-method.alipay[aria-checked="true"] { border-color: #1677ff; background: #eef5ff; color: #0f5bc4; }
+.pay-method.card[aria-checked="true"] { border-color: var(--rose); background: var(--blush); color: var(--rose-strong); }
 .pay-button { width: 100%; margin-top: 12px; }
 .pay-fineprint { margin-top: 8px; color: var(--muted); font-size: 12px; text-align: center; }
 

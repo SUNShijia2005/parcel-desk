@@ -117,7 +117,7 @@ def company_facts():
             f"recipient “{SEA['warehouse']['recipient']}”, phone {SEA['warehouse']['phone']}. "
             "The courier number is filled in only after sending; before that the field stays empty. Booking is done by a human agent after 转人工. "
             "How shipping works on this site, China → US: fill in the parcel on 寄件 and click 比较运费; choose a sea or air line; on 收件人与货品 fill in the US recipient "
-            "and items and click 保存并检查; prepay the estimate on the 准备清单 page (simulated WeChat Pay or Alipay, nothing is really charged); send the parcel to the warehouse "
+            "and items and click 保存并检查; prepay the estimate on the 准备清单 page (simulated WeChat Pay or Alipay, plus bank card on the English page; nothing is really charged); send the parcel to the warehouse "
             "by domestic courier and add the courier number; the warehouse weighs it, then the customer pays the difference or gets the extra back (多退少补). "
             "US → China: switch the direction, choose an air line, fill in the pickup address, recipient in China and items, then 转人工 to book a free pickup. "
             "The site and the assistant never create tracking numbers or bookings themselves. "

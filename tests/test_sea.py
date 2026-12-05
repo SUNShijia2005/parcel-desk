@@ -12,6 +12,15 @@ def prices(result):
     return {o["code"]: o["total"] for o in result["options"]}
 
 
+
+def program_text(page, task):
+    """The page with every value the customer typed taken out, so only the program's own words are left."""
+    fields = task["fields"]
+    typed = [str(v) for v in fields.values() if isinstance(v, (str, int, float))] + [str(i.get("description")) for i in fields.get("items") or []]
+    for value in sorted(typed, key=len, reverse=True):
+        if value: page = page.replace(value, "")
+    return page
+
 class SeaPriceTests(unittest.TestCase):
     def test_price_list_cells(self):
         rows = {c["code"]: c["tiers"] for c in sea.SEA["channels"]}
@@ -242,6 +251,22 @@ class SeaShippingFlowTests(unittest.TestCase):
         page = summary_html(task)
         self.assertIn("海运寄件清单", page); self.assertIn("海运快船普货", page); self.assertIn(sea.WAREHOUSE["address_zh"], page)
         self.assertNotIn("FedEx", page)
+
+    def test_the_english_checklist_has_no_chinese_of_its_own(self):
+        import re
+        from parcel.domain import select_service, shipment_check, summary_html
+        task = self.task(); select_service(task, "ZIM-G")
+        task["fields"].update(self.documents()); task["checks"] = shipment_check(task)
+        page = summary_html(task, english=True)
+        self.assertIn("Shipping checklist: sea to the US", page); import html; self.assertIn(html.escape(sea.WAREHOUSE["address_en"]), page)
+        self.assertIn("bank card", page)
+        self.assertIsNone(re.search(r"[\u4e00-\u9fff]", program_text(page, task)))
+        # Unfinished: what is still needed is in English too.
+        unfinished = self.task(); select_service(unfinished, "ZIM-G")
+        unfinished["fields"].update(self.documents(recipient_name="", items=[])); unfinished["checks"] = shipment_check(unfinished)
+        page = summary_html(unfinished, english=True)
+        self.assertIn("Still needed", page); self.assertIn("Missing recipient name.", page)
+        self.assertIsNone(re.search(r"[\u4e00-\u9fff]", program_text(page, unfinished)))
 
     def test_fedex_invoice_check_is_not_accepted_for_sea(self):
         from parcel.domain import select_service, document_check, task_progress

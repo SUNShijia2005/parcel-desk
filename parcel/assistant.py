@@ -386,7 +386,7 @@ PICKUP_QUESTION = re.compile(r"上门取件|约取件|取件时间|怎么取件|
 def settle_text(direction, english):
     where_zh, where_en = ("取件时", "at pickup") if direction == "us_cn" else ("仓库收到后", "once the warehouse receives it")
     return (f"You prepay the estimate from the website. The parcel is weighed and measured {where_en}, and the final charge uses that weight. "
-            "If it costs more than you prepaid, the checklist page asks you to pay the difference; if it costs less, the extra goes back to the same WeChat Pay or Alipay account." if english else
+            "If it costs more than you prepaid, the checklist page asks you to pay the difference; if it costs less, the extra goes back the same way you paid." if english else
             f"先按网页估算预付。{where_zh}会重新量重量和尺寸，按实际计费重量算最终运费：比预付多，准备清单页会提示你补差价；比预付少，多付的钱退回原来的微信或支付宝。")
 
 

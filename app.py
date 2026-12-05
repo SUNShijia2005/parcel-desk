@@ -190,7 +190,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(public_task(STORE.get(params.get("id",[""])[0])),download="parcel-task.json")
             if path=="/api/export/summary":
                 task=STORE.get(params.get("id",[""])[0])
-                return self.send(summary_html(task),ctype="text/html; charset=utf-8")
+                return self.send(summary_html(task,english=params.get("lang",[""])[0]=="en"),ctype="text/html; charset=utf-8")
             if path=="/api/csv-template":
                 kind=params.get("kind",["invoice"])[0]
                 if kind not in CSV_TEMPLATES: raise ValidationError("模板类型无效。")

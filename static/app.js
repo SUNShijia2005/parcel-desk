@@ -1329,13 +1329,15 @@ function inboundCard(home) {
 let payMethod = 'wechat';
 function paymentCard(progress, home) {
   const pay = task.payment, selected = task.selected_service || {};
+  if (language !== 'en' && payMethod === 'card') payMethod = 'wechat';
   if (!pay && !(progress.ready_for_summary && selected.service)) return '';
   const yuan = amount => '¥' + money(amount);
   const where = home ? tr('取件', 'pickup') : tr('仓库', 'warehouse');
   const methodName = row => tr(row.method_zh, row.method_en);
   const when = value => new Date(value).toLocaleString(language === 'en' ? 'en-US' : 'zh-CN', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'});
   const methods = '<div class="pay-methods" role="radiogroup" aria-label="' + tr('付款方式', 'Payment method') + '">' +
-    [['wechat', '微信支付', 'WeChat Pay'], ['alipay', '支付宝', 'Alipay']].map(([key, zh, en]) =>
+    // The English page also offers a bank card (simulated like the others: no card details are asked for).
+    [...(language === 'en' ? [['card', '银行卡', 'Bank card']] : []), ['wechat', '微信支付', 'WeChat Pay'], ['alipay', '支付宝', 'Alipay']].map(([key, zh, en]) =>
       '<button type="button" role="radio" aria-checked="' + String(payMethod === key) + '" class="pay-method ' + key + '" data-pay-method="' + key + '">' + tr(zh, en) + '</button>').join('') + '</div>';
   const payButton = (kind, amount) => methods + '<button type="button" class="button primary pay-button" data-pay="' + kind + '" data-mutation>' +
     tr('模拟支付 ', 'Pay (simulated) ') + yuan(amount) + '</button><p class="pay-fineprint">' + tr('模拟付款，不会实际扣款。', 'Simulated payment: no money is charged.') + '</p>';
@@ -1805,7 +1807,7 @@ function documentReadyToExport() {
 async function saveDocuments() { await action('/api/documents/check', {fields:fieldsForSave('documents')}, 'documents'); }
 function openPrintable(kind) {
   documentReadyToExport();
-  const url = (kind === 'summary' ? '/api/export/summary' : '/api/document') + '?id=' + encodeURIComponent(task.id) + (kind === 'summary' ? '' : '&kind=' + kind);
+  const url = (kind === 'summary' ? '/api/export/summary' : '/api/document') + '?id=' + encodeURIComponent(task.id) + (kind === 'summary' ? (language === 'en' ? '&lang=en' : '') : '&kind=' + kind);
   const title = kind === 'summary' ? tr('寄件准备清单', 'Shipping checklist') : kind === 'invoice' ? tr('商业发票草稿', 'Commercial invoice draft') : tr('装箱单草稿', 'Packing list draft');
   $('printable-preview')?.remove();
   const card = document.createElement('article'); card.id = 'printable-preview'; card.className = 'card printable-preview';
@@ -2784,7 +2786,7 @@ const ERRORS_EN = {
   '这个渠道不在当前报价里，请重新比较。': 'That line is not in the current rates; compare again.',
   '美国邮编应为 5 位，可附加 4 位扩展码。': 'A US ZIP code has 5 digits, optionally plus 4.',
   '运单号格式无效。': 'That tracking number does not look right.',
-  '请选择微信支付或支付宝。': 'Choose WeChat Pay or Alipay.',
+  '请选择付款方式。': 'Choose a payment method.',
   '请输入 1–6000 字的问题。': 'Type a question of 1–6,000 characters.',
   '请先选一个渠道。': 'Choose a line first.',
   '收件人和货品填好、检查通过后才能付款。': 'You can pay once the recipient and items are filled in and checked.',

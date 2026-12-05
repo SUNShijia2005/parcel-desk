@@ -9,7 +9,7 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from .domain import ValidationError, company_kind, quote, task_progress
 
-METHODS = {"wechat": ("微信支付", "WeChat Pay"), "alipay": ("支付宝", "Alipay")}
+METHODS = {"wechat": ("微信支付", "WeChat Pay"), "alipay": ("支付宝", "Alipay"), "card": ("银行卡", "Bank card")}
 
 
 def _now():
@@ -21,7 +21,7 @@ def _money(value):
 
 
 def _method(method):
-    if method not in METHODS: raise ValidationError("请选择微信支付或支付宝。")
+    if method not in METHODS: raise ValidationError("请选择付款方式。")
     zh, en = METHODS[method]
     return {"method": method, "method_zh": zh, "method_en": en}
 
