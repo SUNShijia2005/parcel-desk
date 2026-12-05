@@ -708,7 +708,9 @@ document.addEventListener('click', event => {
     chatPending = true;
     run(tr('正在转接…', 'Connecting…'), () => action('/api/chat', {message:tr('转人工', 'Talk to a person')})).finally(() => { chatPending = false; $('chat-pending').hidden = true; });
   } else if (event.target.closest('[data-end-handoff]')) {
-    if (busy) return;
+    // "Back to AI" appears where "Talk to a person" was: a second tap within two seconds is ignored, not taken as ending the chat.
+    const since = Date.now() - Date.parse(task?.handoff?.requested_at || 0);
+    if (busy || since < 2000) return;
     run(tr('正在结束…', 'Ending…'), () => action('/api/handoff/end', {}));
   }
 });
