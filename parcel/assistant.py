@@ -919,7 +919,7 @@ CONTACT_PROMISE = re.compile(
     r"|会(?:尽快|稍后|马上|很快)?(?:联系|联络|致电|打电话给)你|(?:客服|专人|工作人员|同事)(?:会|将)(?:尽快|稍后|马上|很快)?(?:联系|联络|致电|跟进)", re.I)
 
 
-PAGE_NAMES = {"rates": ("包裹信息", "Parcel details"), "documents": ("收件人与货品", "Recipient and items"), "summary": ("准备清单", "Checklist")}
+PAGE_NAMES = {"rates": ("寄件", "Shipping"), "documents": ("收件人与货品", "Recipient and items"), "summary": ("准备清单", "Checklist")}
 
 
 def _replace_contact_promise(text, english, task):

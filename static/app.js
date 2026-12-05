@@ -554,7 +554,10 @@ function renderMessages() {
   const lastReply = messages.map(m => m.role).lastIndexOf('assistant'), status = task.status;
   const nextStep = status && !status.done && status.view && status.view !== currentView && !handoffOpen()
     ? '<button type="button" class="next-step-button" data-next-view="' + esc(status.view) + '">' +
-      esc(tr('下一步：' + status.next_zh, 'Next: ' + status.next_en)) + ' <span aria-hidden="true">→</span></button>' : '';
+      esc(tr('下一步：' + status.next_zh, 'Next: ' + status.next_en)) + ' <span aria-hidden="true">→</span></button>'
+    // Already on the Shipping page with rates shown: the next step is the line list below the form.
+    : status && status.key === 'choose' && currentView === 'rates' && task.quote && !handoffOpen()
+      ? '<button type="button" class="next-step-button" data-next-quotes>' + esc(tr('在下方选一个渠道', 'Choose a line below')) + ' <span aria-hidden="true">↓</span></button>' : '';
   $('messages').innerHTML = (messages.length || sentMessage ? messages.map((m, index) => {
     if (m.role === 'system') return '<div class="message system"><span>' + esc(tr(m.text, m.text_en || m.text)) + '</span></div>';
     if (m.role === 'agent') return '<div class="message agent"><div class="message-body"><div class="agent-label">' +
@@ -1872,6 +1875,11 @@ document.addEventListener('click', event => {
   const ask = event.target.closest('[data-ask]');
   if (ask) { openAssistant(ask); return; }
   if (event.target.closest('[data-model-settings]')) { openModelSettings(); return; }
+  if (event.target.closest('[data-next-quotes]')) {
+    if (smallScreen.matches) closeAssistant();
+    $('quote-output').scrollIntoView({behavior:reducedMotion.matches ? 'auto' : 'smooth', block:'start'}); $('quote-output').focus({preventScroll:true});
+    return;
+  }
   const nextView = event.target.closest('[data-next-view]');
   if (nextView) {
     if (smallScreen.matches) closeAssistant();

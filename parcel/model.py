@@ -266,7 +266,7 @@ def configured():
     return bool(os.environ.get("LLM_API_KEY", "").strip() and os.environ.get("LLM_MODEL", "").strip())
 
 
-STEP_PAGES={"rates":"Parcel details","documents":"Recipient and items","summary":"Checklist"}
+STEP_PAGES={"rates":"Shipping","documents":"Recipient and items","summary":"Checklist"}
 
 
 def next_step_note(task):
