@@ -232,7 +232,13 @@ function syncPhoneViews() {
     const select = box.querySelector('.phone-code'), input = box.querySelector('.phone-number');
     if (input.value.trim() !== number) input.value = number;
     select.value = code || (!number ? box.dataset.defaultCode : /^1\d{10}$/.test(number.replace(/\D/g, '')) ? '+86' : '+1') || '+1';
+    phoneExample(box);
   }
+}
+// The example number follows the country code chosen beside it.
+function phoneExample(box) {
+  box.querySelector('.phone-number').placeholder = box.querySelector('.phone-code').value === '+86'
+    ? tr('例如 13800000000', 'e.g. 13800000000') : tr('例如 617-555-0123', 'e.g. 617-555-0123');
 }
 function storePhone(box) {
   const number = box.querySelector('.phone-number').value.trim();
@@ -241,7 +247,7 @@ function storePhone(box) {
 for (const box of document.querySelectorAll('[data-phone]')) {
   for (const part of box.querySelectorAll('select, input')) {
     part.addEventListener('input', () => storePhone(box));
-    part.addEventListener('change', () => storePhone(box));
+    part.addEventListener('change', () => { storePhone(box); phoneExample(box); });
   }
 }
 function collect(form) {
@@ -2026,9 +2032,9 @@ function renderDirection() {
     // The US side must be in English letters, so it says so; the China side takes either and needs no note.
     const hints = kind === 'us'
       ? {name:[['英文或拼音', 'In English'], ['例如 Wang Xiaoming', 'e.g. Wang Xiaoming']],
-         phone:[null, ['例如 617-555-0123', 'e.g. 617-555-0123']],
+         phone:[null, null],
          address:[['英文', 'In English'], ['例如 1 Main St, Apt 2B, Boston, MA 02110', 'e.g. 1 Main St, Apt 2B, Boston, MA 02110']]}
-      : {name:[null, ['例如 李华', 'e.g. Li Hua']], phone:[null, ['例如 13800000000', 'e.g. 13800000000']],
+      : {name:[null, ['例如 李华', 'e.g. Li Hua']], phone:[null, null],
          address:[null, ['例如 上海市浦东新区示例路 88 号 301 室', 'e.g. Room 301, 88 Example Rd, Pudong, Shanghai']]};
     // An empty phone starts at +1 on both sides; the customer can switch it to +86.
     document.querySelector('[data-phone="' + who + '_phone"]').dataset.defaultCode = '+1';
@@ -2036,7 +2042,7 @@ function renderDirection() {
     syncPhoneViews();
     for (const [field, [label, example]] of Object.entries(hints)) {
       const input = field === 'phone' ? document.querySelector('[data-phone="' + who + '_phone"] .phone-number') : forms.documents.elements[who + '_' + field];
-      if (input) input.placeholder = tr(...example);
+      if (input && example) input.placeholder = tr(...example);
       const hint = document.querySelector('[data-lang-hint="' + who + '_' + field + '"]');
       if (hint) hint.textContent = label ? tr('（' + label[0] + '）', ' (' + label[1] + ')') : '';
     }
