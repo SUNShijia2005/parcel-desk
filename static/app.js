@@ -78,7 +78,6 @@ function currencyToggle() {
 }
 var priceData = null, priceTab = 'sea', priceZone = 'east', calcGoods = 'general', calcResult = null, calcLanguage = null;
 let historyRows = [], drawerTrigger, sampleTracking, inlineCollapsed = false;
-let chatFloating = false, sideInView = true;  // the floating chat (see setFloating)
 // Shipping form helpers (defined near the end of this file).
 let regions = null, destinationTimer = 0, destinationSeq = 0, lastDestination = null;
 const units = {weight:'kg', size:'cm'};
@@ -466,7 +465,7 @@ function restoreChatScroll() {
 }
 function syncAssistantPlacement() {
   const slot = ASSISTANT_SLOTS[currentView];
-  const inline = !!slot && wideShipping.matches;
+  const inline = false;  // the chat always floats; see updateChatFab
   const wasInline = assistant.classList.contains('assistant-inline');
   if (inline && assistant.parentElement !== $(slot[0])) {
     $(slot[0]).append(assistant);
@@ -477,12 +476,10 @@ function syncAssistantPlacement() {
   assistant.classList.toggle('assistant-inline', inline);
   assistant.hidden = inline ? inlineCollapsed : !document.body.classList.contains('drawer-open');
   for (const [, ask] of Object.values(ASSISTANT_SLOTS)) $(ask).hidden = inline && ask === slot[1] && !inlineCollapsed;
-  // Floating only makes sense for the inline panel on a page that has one.
-  if (!inline && chatFloating) { chatFloating = false; assistant.classList.remove('floating'); }
   renderAssistantShipment();
   syncDrawer();
   restoreChatScroll();
-  if (typeof updateChatFab === 'function') { const side = sideColumn(); if (side) { const r = side.getBoundingClientRect(); sideInView = r.bottom > 80 && r.top < innerHeight - 120; } updateChatFab(); }
+  if (typeof updateChatFab === 'function') updateChatFab();
 }
 function openAssistant(trigger) {
   if (!assistant.hidden) { $('chat-message').focus(); return; }
@@ -493,32 +490,11 @@ function openAssistant(trigger) {
   $('messages').scrollTop = $('messages').scrollHeight;
   $('chat-message').focus({preventScroll:true});
 }
-// Floating chat (wide screens): once the side column with the chat has scrolled out of view, a Customer service
-// button appears at the bottom right; it lifts the same panel out of its column to float over the page. Closing
-// it, or scrolling back to the column, puts it back in place. The panel is not moved in the page, so its scroll
-// position and the column's height stay as they were.
-function sideColumn() { return $(ASSISTANT_SLOTS[currentView]?.[0] || '')?.closest('.shipping-side'); }
-function setFloating(on) {
-  chatFloating = on;
-  assistant.classList.toggle('floating', on);
-  if (on) { inlineCollapsed = false; syncAssistantPlacement(); $('messages').scrollTop = $('messages').scrollHeight; $('chat-message').focus({preventScroll:true}); }
-  updateChatFab();
-}
-function updateChatFab() {
-  const inline = assistant.classList.contains('assistant-inline');
-  $('chat-fab').hidden = !inline || chatFloating || sideInView;
-}
-const sideWatcher = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
-  for (const entry of entries) if (entry.target === sideColumn()) {
-    sideInView = entry.isIntersecting;
-    if (sideInView && chatFloating) setFloating(false);
-    updateChatFab();
-  }
-}, {rootMargin:'-80px 0px -120px 0px'}) : null;
-document.querySelectorAll('.shipping-side').forEach(side => sideWatcher?.observe(side));
-$('chat-fab').onclick = () => setFloating(true);
+// The chat is a floating window on every page, opened from the Customer service button fixed at the bottom
+// right (and the other Customer service buttons). The button shows whenever the chat is closed.
+function updateChatFab() { $('chat-fab').hidden = !assistant.hidden; }
+$('chat-fab').onclick = () => openAssistant($('chat-fab'));
 function closeAssistant() {
-  if (chatFloating) { setFloating(false); return; }
   const inline = assistant.classList.contains('assistant-inline');
   if (inline) inlineCollapsed = true;
   else document.body.classList.remove('drawer-open');

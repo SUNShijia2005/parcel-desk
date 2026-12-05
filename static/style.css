@@ -251,24 +251,24 @@ th, td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: sta
 .timeline-event:last-child { border-color: transparent; padding-bottom: 0; }
 .timeline-event time, .timeline-event p { color: var(--muted); font-size: 13px; }
 .timeline-event h3 { margin-block: 3px; overflow-wrap: anywhere; }
-body.drawer-open { padding-inline-end: var(--drawer-width); }
-body.drawer-open .container { width: min(var(--container), calc(100% - 56px)); }
+/* The chat floats over the page at the bottom right (full screen on phones, below). */
 .assistant-drawer {
   position: fixed;
-  z-index: 5;
-  inset: 0 0 0 auto;
-  width: var(--drawer-width);
-  height: 100dvh;
+  z-index: 30;
+  inset: auto 24px 24px auto;
+  width: min(400px, calc(100vw - 48px));
+  height: min(640px, calc(100dvh - 48px));
+  border: 1px solid #eadbda;
+  border-radius: 16px;
+  overflow: clip;
   display: flex;
   flex-direction: column;
   background: var(--surface);
   background: #fffffff0;
   backdrop-filter: blur(10px);
-  border-inline-start: 1px solid var(--line);
-  box-shadow: -8px 0 28px #482b360a;
-  animation: reveal 255ms cubic-bezier(.2,.75,.25,1);
+  box-shadow: 0 18px 50px rgba(60, 30, 40, .22);
+  animation: chat-float-in 180ms ease-out;
 }
-@keyframes reveal { from { transform: translateX(100%); } }
 .drawer-header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
 .drawer-header > div { flex: 1; }
 .drawer-header h2 { font-size: 19px; }
@@ -313,9 +313,6 @@ body.drawer-open .container { width: min(var(--container), calc(100% - 56px)); }
 @media (max-width: 920px) {
   .container { width: calc(100% - 56px); }
   .panel-body { padding-inline: 17px; }
-  body.drawer-open .header-inner { flex-wrap: wrap; gap: 8px 16px; padding-top: 9px; }
-  body.drawer-open .site-nav { order: 3; width: 100%; }
-  body.drawer-open .directory-inner { grid-template-columns: 1fr; }
 }
 @media (max-width: 670px) {
   .container, body.drawer-open .container { width: calc(100% - 34px); }
@@ -337,8 +334,9 @@ body.drawer-open .container { width: min(var(--container), calc(100% - 56px)); }
   .quote-main button { grid-column: 1 / -1; justify-self: start; min-height: 34px; }
   .results { margin-bottom: 29px; }
   .route-map text { font-size: 26px; }
-  body.drawer-open { padding-inline-end: 0; overflow: hidden; }
-  .assistant-drawer { width: 100%; }
+  body.drawer-open { overflow: hidden; }
+  .assistant-drawer { inset: 0; width: 100%; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
+  .chat-fab { right: 16px; bottom: 16px; }
   input, select, textarea { font-size: 16px; }
 }
 @media (max-width: 360px) {
@@ -678,6 +676,9 @@ body:has(.shipping-page.active) .nav.active::after { content: none; }
   align-items: start;
 }
 .shipping-workspace > * { min-width: 0; }
+/* The chat floats (see .assistant-drawer), so the side column with its slot is not used. */
+.shipping-workspace { grid-template-columns: minmax(0, 1fr); }
+.shipping-side { display: none; }
 .shipping-side { position: relative; align-self: stretch; }
 /* Wide screens: the side column takes the form's height (at least 640px) and never its chat's. Without this the
    column grew to the length of the whole conversation and left a gap under the form as long as the chat. */
@@ -747,11 +748,6 @@ body:has(.shipping-page.active) .nav.active::after { content: none; }
   backdrop-filter: none;
 }
 @keyframes reveal-inline { from { opacity: .65; transform: translateX(9px); } }
-/* Floating chat: the inline panel lifted over the page at the bottom right (opened from the Customer service button). */
-.assistant-drawer.assistant-inline.floating {
-  position: fixed; z-index: 30; inset: auto 24px 24px auto; width: min(400px, calc(100vw - 48px)); height: min(620px, calc(100dvh - 48px));
-  border-radius: 16px; box-shadow: 0 18px 50px rgba(60, 30, 40, .22); animation: chat-float-in 180ms ease-out;
-}
 @keyframes chat-float-in { from { opacity: 0; transform: translateY(14px) scale(.98); } }
 .chat-fab {
   position: fixed; z-index: 29; right: 24px; bottom: 24px; display: inline-flex; align-items: center; gap: 8px;
