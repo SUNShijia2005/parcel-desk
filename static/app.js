@@ -2030,7 +2030,8 @@ function renderDirection() {
          address:[['英文', 'In English'], ['例如 1 Main St, Apt 2B, Boston, MA 02110', 'e.g. 1 Main St, Apt 2B, Boston, MA 02110']]}
       : {name:[null, ['例如 李华', 'e.g. Li Hua']], phone:[null, ['例如 13800000000', 'e.g. 13800000000']],
          address:[null, ['例如 上海市浦东新区示例路 88 号 301 室', 'e.g. Room 301, 88 Example Rd, Pudong, Shanghai']]};
-    document.querySelector('[data-phone="' + who + '_phone"]').dataset.defaultCode = kind === 'us' ? '+1' : '+86';
+    // An empty phone starts at +1 on both sides; the customer can switch it to +86.
+    document.querySelector('[data-phone="' + who + '_phone"]').dataset.defaultCode = '+1';
     renderSavedParties();
     syncPhoneViews();
     for (const [field, [label, example]] of Object.entries(hints)) {
