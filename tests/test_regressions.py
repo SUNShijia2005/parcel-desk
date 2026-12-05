@@ -261,10 +261,16 @@ class UserTestingFixTests(unittest.TestCase):
 
     def test_numbers_that_are_not_tracking_numbers_are_left_alone(self):
         from parcel.assistant import _tracking_number_turn
-        for message, page in [("13800000000", None), ("10027", None), ("50x40x40cm", None), ("794644790138", None), ("SF1234567890", "summary")]:
+        for message, page in [("13800000000", None), ("10027", None), ("50x40x40cm", None), ("794644790138", None), ("SF1234567890", "documents")]:
             task = dict(empty_task(), _page=page)
             self.assertIsNone(_tracking_number_turn(task, message), message)
         self.assertIsNotNone(_tracking_number_turn(dict(empty_task(), _page="summary"), "track SF1234567890"))
+        # Once the parcel has left the warehouse, a number sent from the checklist is one to track.
+        from unittest.mock import patch
+        with patch("parcel.assistant.company_kind", return_value="sea"), patch("parcel.assistant.shipment_status", return_value={"key": "in_transit"}):
+            self.assertIsNotNone(_tracking_number_turn(dict(empty_task(), _page="summary"), "VHNV217DV6ZFNS"))
+        with patch("parcel.assistant.company_kind", return_value="sea"), patch("parcel.assistant.shipment_status", return_value={"key": "weighing"}):
+            self.assertIsNone(_tracking_number_turn(dict(empty_task(), _page="summary"), "SF1234567890"))
 
     def test_not_receiving_a_parcel_gets_the_company_rules_and_a_person(self):
         # Seen live: "I don't receive it" was answered with the unpaid shipment's next step.

@@ -1129,8 +1129,8 @@ def _tracking_number_turn(task, message):
     """A tracking number in the chat gets a button that tracks it on the Tracking page (the same Ship24 query as typing it there).
 
     The number must be most of the message, or come with tracking words, or follow a tracking question. On the
-    recipient/items page and the checklist a bare number is the courier number to the warehouse, so only an
-    explicit tracking request counts there."""
+    recipient/items page, and on the checklist while the parcel still has to be sent to the warehouse, a bare number
+    is the courier number to the warehouse, so only an explicit tracking request counts there."""
     if SAMPLE in message or INBOUND_NUMBER.search(message): return None
     found = [m.group(0) for m in TRACKING_NUMBER.finditer(message) if not NOT_TRACKING_NUMBER.search(m.group(0))]
     if not found: return None
@@ -1139,7 +1139,9 @@ def _tracking_number_turn(task, message):
     last = next((m for m in reversed(task.get("messages") or []) if m.get("role") == "assistant"), {})
     after_tracking = last.get("intent") == "tracking"
     mostly_number = len(number) >= 0.6 * len(re.sub(r"\s", "", message))
-    if task.get("_page") in {"documents", "summary"} and not asked: return None
+    # On the checklist a bare number is the courier number only while the parcel still has to go to the warehouse.
+    awaiting_courier = company_kind(task) and shipment_status(task)["key"] == "weighing"
+    if not asked and (task.get("_page") == "documents" or task.get("_page") == "summary" and (awaiting_courier or not company_kind(task))): return None
     if number.isdigit() and not (asked or after_tracking): return None
     if not (asked or after_tracking or mostly_number): return None
     english = not bool(re.search(r"[\u4e00-\u9fff]", message))
