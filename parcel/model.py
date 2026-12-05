@@ -278,7 +278,10 @@ def next_step_note(task):
     return ("Where this shipment stands, from the program: "+status["en"]+". The customer's next step on this site: "+status["next_en"]+
             (" (on the "+page+" page)" if page and not status["done"] else "")+". When you say what to do next, give exactly this step. "
             "Never describe steps the site does not have, such as a shipping label or someone calling the customer, or a warehouse "
-            "address other than the one in the company facts; never say the order is placed or complete before it is paid.")
+            "address other than the one in the company facts; never say the order is placed or complete before it is paid. "
+            "You cannot choose, lock or book a line for the customer: they choose one by clicking Choose this line under it in the "
+            "rates list on the Shipping page. Never offer to choose or lock a line, and never say one is chosen unless the saved "
+            "shipment has a selected_service.")
 
 
 def reply_language(message):

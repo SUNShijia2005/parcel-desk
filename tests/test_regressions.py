@@ -226,6 +226,7 @@ class UserTestingFixTests(unittest.TestCase):
         note = model.next_step_note(empty_task())
         self.assertIn("next step on this site", note)
         self.assertIn("Never describe steps the site does not have", note)
+        self.assertIn("Never offer to choose or lock a line", note)
 
     def test_the_reply_language_is_stated_to_the_model(self):
         # Seen live: "Shanghai, New York, 15kg, 50,40,40" got a Chinese reply from Chinese tool results.

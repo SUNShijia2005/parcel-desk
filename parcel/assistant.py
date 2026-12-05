@@ -919,6 +919,27 @@ CONTACT_PROMISE = re.compile(
     r"|会(?:尽快|稍后|马上|很快)?(?:联系|联络|致电|打电话给)你|(?:客服|专人|工作人员|同事)(?:会|将)(?:尽快|稍后|马上|很快)?(?:联系|联络|致电|跟进)", re.I)
 
 
+# The chat cannot choose a line: only the "Choose this line" button does. An offer to choose or lock one, or a claim
+# that one is chosen while none is, is replaced by how to choose it.
+LINE_OFFER = re.compile(
+    r"\b(?:would you like|do you want|shall i|should i|want me)\b[^.?!]{0,40}\b(?:proceed with|lock|select|choose|book|confirm|go with)\b[^.?!]{0,30}\b(?:option|line|service|plan|ship|method)"
+    r"|(?:是否|要不要|需不需要|需要我|要我)[^。？！?]{0,8}(?:为您|为你|帮您|帮你)?(?:锁定|选定|选择|预订|确认)[^。？！?]{0,10}(?:方案|渠道|线路|服务)", re.I)
+LINE_CLAIM = re.compile(
+    r"\bI(?:'ve| have)\s+(?:selected|chosen|locked|booked)\b|\b(?:line|option|service|plan)\s+(?:is|has been)\s+(?:now\s+)?(?:selected|chosen|locked|booked)\b"
+    r"|\byou(?:'ve| have)\s+(?:now\s+)?(?:selected|chosen)\b"
+    r"|已(?:经)?(?:为您|为你|帮您|帮你)?(?:锁定|选定|选好|预订)|(?:您|你)已(?:经)?选(?:择|好|定)", re.I)
+
+
+def _replace_line_choice(text, english, has_line):
+    """Drop sentences offering to choose a line (and claiming one is chosen when none is), and say how to choose it."""
+    sentences = [part for part in re.split(r"(?<=[.!?。！？])\s*", text) if part.strip()]
+    kept = [part for part in sentences if not LINE_OFFER.search(part) and (has_line or not LINE_CLAIM.search(part))]
+    if len(kept) == len(sentences): return text
+    note = ("To choose a line, click \u201cChoose this line\u201d under it in the rates list on the Shipping page." if english
+            else "选渠道请在寄件页的运费列表里，点该渠道旁的\u201c选这个渠道\u201d。")
+    return ((" " if english else "").join(kept) + ("\n" if kept else "") + note).strip()
+
+
 PAGE_NAMES = {"rates": ("寄件", "Shipping"), "documents": ("收件人与货品", "Recipient and items"), "summary": ("准备清单", "Checklist")}
 
 
@@ -1255,6 +1276,8 @@ def chat(task, message):
             # No one contacts the customer unless they asked for a person: such a promise is replaced by the real step.
             if text and not handoff.is_open(working):
                 text = _replace_contact_promise(text, english, working)
+            if text:
+                text = _replace_line_choice(text, english, bool(working.get("selected_service")))
             if text and any(row["tool"] == "track_demo" for row in trace) and not DEMO_UNRELATED.search(text):
                 text += ("\nThis is an official demo parcel in France, unrelated to your shipment." if english else "\n这是官方演示包裹（在法国），与你的包裹无关。")
         except (RuntimeError, ValidationError, TypeError, KeyError) as error:

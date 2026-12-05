@@ -72,6 +72,20 @@ class OutputCheckTests(unittest.TestCase):
         self.assertNotIn("Shanghai", answer["text"])
         self.assertIn("Next step:", answer["text"])
 
+    def test_the_chat_does_not_offer_or_claim_to_choose_a_line(self):
+        # Seen live: "是否需要为您锁定该运输方案？" and "已为您锁定海运普船方案" while the chat cannot choose a line.
+        answer = self.chat("就选普船", "您已选择标准运输方式，运输周期约为22-26天。是否需要为您锁定该运输方案？")
+        self.assertNotIn("锁定", answer["text"])
+        self.assertNotIn("您已选择", answer["text"])
+        self.assertIn("选这个渠道", answer["text"])
+        answer = self.chat("ok", "Your parcel is ready. Would you like to proceed with this shipping option?")
+        self.assertNotIn("proceed", answer["text"])
+        self.assertIn("Choose this line", answer["text"])
+
+    def test_other_questions_and_line_facts_are_kept(self):
+        text = "Sea freight is the cheapest option. Do you want to compare air rates as well?"
+        self.assertEqual(self.chat("Which is cheapest?", text)["text"], text)
+
     def test_ordinary_statements_about_staff_are_kept(self):
         text = "The warehouse staff will weigh it and you pay the difference."
         self.assertEqual(self.chat("What happens next?", text)["text"], text)
