@@ -11,6 +11,7 @@ from . import reverse
 from . import handoff
 from . import sea
 from . import air
+from . import us_air
 from . import fill
 from .domain import sea_mode, company_kind, shipment_status
 from . import eta
@@ -54,7 +55,9 @@ NEGATED = re.compile(r"不要|先不|暂不|不修改|不更新|不改动|保持
 # English auxiliaries ("is", "can"...) only signal a question at the start of a clause;
 # otherwise statements such as "the weight is 8kg" would never be saved.
 QUESTION = re.compile(r"[?？]|怎么|如何|是否|能否|多少|哪个|哪种|区别|为什么|吗|够不够|能不能|可不可以|会不会|行不行|可否|\bhow (?:much|many|long)\b|(?:^|[.!;,。！；，]\s*)(?:how|why|which|what|would|could|can|is|does|do|are|will|should)\b", re.I)
-CHANGE = re.compile(r"改成|改为|改到|修改|更新|更正|换成|换到|调整|设置|写错|填错|说错|应该是|\b(?:change|update|set|correct|correction|replace)\b", re.I)
+CHANGE = re.compile(r"改成|改为|改到|修改|更新|更正|换成|换到|调整|设置|写错|填错|说错|应该是|改寄|\b(?:change|update|set|correct|correction|replace)\b", re.I)
+# "My weight is wrong, it should be 9 kg": a correction only as a statement ("Is 9 kg wrong?" is a question).
+CORRECTION = re.compile(r"\b(?:wrong|should be)\b", re.I)
 QUOTE_INTENT = re.compile(r"报价|运费|多少钱|估算|便宜|费用|收费|\b(?:quote|cost|price|estimate|cheaper|cheapest|how much)\b", re.I)
 CHEAPEST = re.compile(r"最便宜|最省钱|哪个便宜|哪个更便宜|\bcheapest\b|\bcheaper\b", re.I)
 # Asking for a lower price than the price list: the program says so instead of showing the same quote again.
@@ -197,6 +200,7 @@ def extract_fields(message):
     labelled = _labelled_dims(target) or _labelled_dims(text)
     if labelled:
         fields.update(labelled)
+    target = re.sub(r"(\d)\s*(?:cm|厘米|公分)\s*(?=[x×*]|by\b|乘)", r"\1 ", target)
     dims = None if labelled else re.search(r"(?<![\d.])(-?\d+(?:\.\d+)?)\s*(?:[x×*]|by|乘)\s*(-?\d+(?:\.\d+)?)\s*(?:[x×*]|by|乘)\s*(-?\d+(?:\.\d+)?)\s*(cm|厘米|公分|inches|inch|in(?![a-z])|英寸|\"|″|mm|毫米|m|米)?", target)
     if dims and dims.group(4) in {None, "cm", "厘米", "公分"}:
         fields.update(dict(zip(["length_cm", "width_cm", "height_cm"], map(float, dims.groups()[:3]))))
@@ -330,9 +334,11 @@ def _classify(message, task):
         procedural = bool(re.search(r"怎么|如何|怎样|哪些|什么|\b(?:how|what|which)\b", message, re.I))
         execute_check = not negated and not hypothetical and not procedural and bool(CHECK_REQUEST.search(message))
         return {"intent": "documents" if execute_check else "consultation", "fields": {}, "can_update": False, "allow_demo": False, "model_write": False}
-    measure = bool(WEIGHT.search(_arabic(message)) or re.search(r"\d\s*(?:[x×*]|by|乘)\s*\d", message, re.I) or _labelled_dims(message))
+    measure = bool(WEIGHT.search(_arabic(message)) or re.search(r"\d\s*(?:cm|厘米|公分)?\s*(?:[x×*]|by|乘)\s*\d", message, re.I) or _labelled_dims(message))
     # "现在改成 6 公斤，运费怎么算？" changes the parcel and asks the price; only 如果/假如 makes it a what-if.
-    explicit_change = bool(proposed and CHANGE.search(message) and not hypothetical and not negated)
+    body_weight = bool(re.search(r"减肥|体重|瘦了|胖了|\bi (?:lost|gained|weigh)\b|\bmy body weight\b", message, re.I))
+    if body_weight: proposed = {k: v for k, v in proposed.items() if k != "weight_kg"}
+    explicit_change = bool(proposed and (CHANGE.search(message) or CORRECTION.search(message) and not question) and not hypothetical and not negated)
     shipment_topic = bool(SHIPPING_TOPIC.search(message) or re.search(r"寄回|把.{0,15}寄|(?:我想|我要|准备|需要)寄|寄.{0,25}(?:到|往)|从.{0,25}寄|\b(?:ship|send|mail)\b", message, re.I))
     # "长沙发一箱化妆品到波士顿多少钱" on a shipment with none of these details yet describes the customer's parcel; only a
     # question that changes saved details (or says 如果/假如) is a what-if.
@@ -349,7 +355,13 @@ def _classify(message, task):
     # Statements about the parcel itself ("箱子是…", "it weighs…", "the box is…") count with a measurement alone.
     about_parcel = bool(re.search(r"箱子(?:是|有|大概)|包裹(?:是|有|大概)|重量(?:是|为|大概|约)|尺寸(?:是|为)|\bit weighs\b|\b(?:box|parcel|package) weighs\b|\bthe (?:box|parcel|package) is\b|邮编(?:是|为|[:：])|邮政编码(?:是|为)|(?:收件|收货)?邮编\s*\d{5}|\bpostal\s*code\b|\bpostcode\b|\bdimensions\b|\bmy zip\b|\bzip(?: code)?(?: is|\s*:)", message, re.I))
     declaration = bool(re.search(r"我想|我要|我需要|想把|要把|准备把|寄回|寄往|寄到|从.+寄|重量(?:是|为)|尺寸(?:是|为)|预算(?:是|为|[\s:：]*\d)|\b(?:i want|i need|send|ship|weight is|dimensions are|budget is)\b", message, re.I))
-    can_update = bool(proposed and (follow_up or route_described or first_description and QUOTE_INTENT.search(message) and (shipment_topic or measure) or CHANGE.search(message) and (shipment_topic or measure) or declaration and shipment_topic or about_parcel and (measure or "destination_zip" in proposed)))
+    # A message that is only a measurement ("42cm x 32cm x 22cm", "7.5 kg") fills those details while they are empty;
+    # it does not overwrite a saved value (that needs 改成 / change / 不对，是…).
+    bare_measure = measure and not any((task.get("fields") or {}).get(key) for key in proposed) and not re.sub(r"[\d.\s,，。;；:：x×*乘/]|(?<![a-z])(?:cm|kgs?|lbs?|inch(?:es)?|in|by|pounds?|kilos?|kilograms?)(?![a-z])|厘米|公分|公斤|千克|斤|磅", "", message, flags=re.I)
+    # A change naming a place ("Make it go to New York instead", "改寄西雅图") needs no other shipping word.
+    place_change = bool({"destination_city", "origin_province", "destination_zip"} & set(proposed)) and not question and not hypothetical and not negated \
+        and bool(CHANGE.search(message) or re.search(r"\binstead\b|\bmake it go\b|改寄", message, re.I))
+    can_update = bool(proposed and (follow_up or route_described or bare_measure or place_change or explicit_change and not CHANGE.search(message) and measure or first_description and QUOTE_INTENT.search(message) and (shipment_topic or measure) or CHANGE.search(message) and (shipment_topic or measure) or declaration and shipment_topic or about_parcel and (measure or "destination_zip" in proposed)))
     return {"intent": "update" if can_update else "consultation", "fields": proposed if can_update else {}, "can_update": can_update, "allow_demo": False,
             "model_write": "statement" if open_write else False}
 
@@ -433,10 +445,55 @@ def _no_quote(pattern):
     return lambda message: bool(pattern.search(message)) and not QUOTE_INTENT.search(message)
 
 
+# Where the company ships, what happens when a parcel is lost, and duties: all in the company data, so the program answers.
+OTHER_COUNTRY = re.compile(r"加拿大|墨西哥|英国|法国|德国|意大利|日本|韩国|澳大利亚|澳洲|新西兰|欧洲|新加坡|其他国家|别的国家|"
+                           r"\b(?:canada|mexico|uk|united kingdom|england|france|germany|italy|japan|korea|australia|new zealand|europe|singapore|other countries|another country|internationally)\b", re.I)
+NOT_SERVED_PLACE = re.compile(r"夏威夷|阿拉斯加|波多黎各|\b(?:hawaii|alaska|puerto rico)\b", re.I)
+SHIP_ASK = re.compile(r"[?？]|吗|能|可以|寄|送|发|\b(?:ship|send|deliver|mail|can|do you)\b", re.I)
+LOST_QUESTION = re.compile(r"丢了|丢件|丢失|弄丢|寄丢|破损|损坏|摔坏|被扣|扣关|赔偿|理赔|赔多少|怎么赔|保险|保价|"
+                           r"\b(?:lost|missing|damaged|broken|never (?:arrived|came)|seized|compensat\w*|insurance|insured|claim)\b", re.I)
+DUTIES_QUESTION = re.compile(r"关税|税费|包税|交税|缴税|\b(?:dut(?:y|ies)|tax(?:es)?|tariffs?)\b", re.I)
+
+
+def _coverage_text(message, english, direction):
+    if OTHER_COUNTRY.search(message):
+        return ("We only ship between China and the US: parcels from China to the US, and luggage from the US home to China. Other countries are not covered." if english else
+                "我们只做中美之间：从中国寄美国，以及从美国寄行李回国。其他国家暂时寄不了。")
+    if direction == "us_cn":
+        return ("The pickup area in the US isn't stated in the company's rules for that place. Tap \u201cTalk to a person\u201d to check." if english else
+                "那里能不能上门取件，公司规则里没写。请点“转人工”问一下。")
+    rule = sea.SEA["rules"]["no_ak_hi_pr"]
+    return (rule["en"] + " by sea freight. For air, tap \u201cTalk to a person\u201d to check." if english else rule["zh"] + "（海运）。空运能不能送，请点“转人工”问一下。")
+
+
+def _lost_text(message, english, direction):
+    if direction == "us_cn":
+        rules = air.AIR
+        return (rules["compensation_en"] + " To report a problem, tap \u201cTalk to a person\u201d." if english else rules["compensation_zh"] + "出了问题请点“转人工”。")
+    comp = us_air.US_AIR["compensation"]
+    if english:
+        return ("If a parcel is lost: sea freight — " + sea.SEA["compensation_en"].rstrip(".") + "; air express — " + comp["express"]["en"].split(": ", 1)[-1].rstrip(".") +
+                "; air dedicated line — " + comp["dedicated"]["en"].split(": ", 1)[-1].rstrip(".") + ". The rules list no extra insurance. To report a problem, tap \u201cTalk to a person\u201d.")
+    return ("丢件怎么赔：海运——" + sea.SEA["compensation_zh"] + "；" + comp["express"]["zh"] + "；" + comp["dedicated"]["zh"] + "。规则里没有另外的保险。出了问题请点“转人工”。")
+
+
+def _duties_text(message, english, direction):
+    if direction == "us_cn":
+        return _air_line_rules(english)
+    return ("Sea freight includes duties, and so does air express (FedEx from Hong Kong). For the air dedicated line the company's rules don't say; tap \u201cTalk to a person\u201d to check." if english else
+            "海运包税，空运快递（香港 FedEx）也包税。空派专线包不包税，公司规则里没写，请点“转人工”确认。")
+
+
 # The company's rules as condition → action guidelines (in the spirit of Parlant): tried in order, the first whose
 # condition matches answers, word for word from the rule data, and the trace names it. "direction" limits a guideline to
 # luggage home (us_cn) or parcels to the US (cn_us); a reply of None means "not this one after all", and the next is tried.
 GUIDELINES = [
+    {"id": "where_we_ship", "direction": None, "when_zh": "问能不能寄到别的国家或阿拉斯加、夏威夷、波多黎各", "when_en": "asks about another country, or Alaska, Hawaii or Puerto Rico",
+     "match": lambda m: bool((OTHER_COUNTRY.search(m) or NOT_SERVED_PLACE.search(m)) and SHIP_ASK.search(m)), "reply": _coverage_text},
+    {"id": "lost_or_damaged", "direction": None, "when_zh": "问丢件、破损、赔偿或保险", "when_en": "asks about a lost or damaged parcel, compensation or insurance",
+     "match": _no_quote(LOST_QUESTION), "reply": _lost_text},
+    {"id": "duties", "direction": None, "when_zh": "问包不包税", "when_en": "asks whether duties are included",
+     "match": _no_quote(DUTIES_QUESTION), "reply": _duties_text},
     {"id": "air_line_conditions", "direction": "us_cn", "when_zh": "问回国渠道的条件或区别", "when_en": "asks about the conditions of the luggage-home lines",
      "match": lambda m: bool(PICKUP_QUESTION.search(m)) and not QUOTE_INTENT.search(m) and bool(LINE_RULE_QUESTION.search(m)),
      "reply": lambda m, en, d: _air_line_rules(en)},
