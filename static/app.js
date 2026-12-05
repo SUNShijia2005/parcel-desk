@@ -102,6 +102,7 @@ function applyLanguage() {
   $('language').lang = tr('en', 'zh-CN');
   $('language').setAttribute('aria-label', tr('Switch to English', '切换到中文'));
   updatePageHeading(currentView);
+  buildPlaceLists();
   if (task) {
     renderMessages(); renderDraftStatus(); renderQuote(); renderChecks(); renderTracking(); renderProgress(); renderSummary();
     renderHistory(); renderHandoff();
@@ -1383,7 +1384,7 @@ function formatDeliveryDate(value) {
   return activityDate(value, options) || value;
 }
 function taskLabel(row) {
-  const sides = [row.origin, row.city || row.destination_zip].filter(Boolean);
+  const sides = [placeText(row.origin), placeText(row.city) || row.destination_zip].filter(Boolean);
   const route = (row.direction === 'us_cn' ? sides.reverse() : sides).join(' → ');
   return [row.is_demo ? tr('示例任务', 'Sample shipment') : '', row.goods, route,
     row.weight_kg ? kgText(row.weight_kg) + ' kg' : ''].filter(Boolean).join(' · ') ||
@@ -2113,7 +2114,7 @@ function renderOriginHint() {
   const match = originMatch(text);
   if (!text || !regions) { element.innerHTML = ''; return; }
   if (!match) { element.innerHTML = hint('hint-warn', tr('没有找到这个地方，请换个写法，例如 浙江、杭州。', 'Place not found; try e.g. Zhejiang or Hangzhou.')); return; }
-  const place = tr(match.province.full + (match.city ? ' · ' + match.city : ''), match.province.en + (match.city ? ' · ' + match.city : ''));
+  const place = tr(match.province.full + (match.city ? ' · ' + match.city : ''), match.province.en + (match.city ? ' · ' + ((match.province.pinyin || {})[match.city] || match.city) : ''));
   element.innerHTML = '';
 }
 function stateLabel(code) {
@@ -2189,13 +2190,33 @@ function renderRateHints() {
   renderDirection(); renderOriginHint(); renderMeasureHint(); renderUnits(); scheduleDestination();
 }
 function syncRateExtras() { syncMeasureViews(); renderRateHints(); }
+// Suggestions follow the page language: English shows pinyin and English names, so nothing Chinese pops up in English.
+function provinceKind(province) {
+  const suffix = province.full.slice(province.name.length);
+  return suffix === '市' ? 'Municipality' : suffix === '省' ? 'Province' : suffix.endsWith('自治区') ? 'Autonomous Region' : 'China';
+}
 function buildPlaceLists() {
+  if (!regions) return;
+  const en = language === 'en', option = (value, label) => '<option value="' + esc(value) + '" label="' + esc(label) + '">';
   $('origin-list').innerHTML = regions.provinces.flatMap(province => [
-    '<option value="' + esc(province.name) + '" label="' + esc(province.full) + '">',
-    ...province.cities.map(city => '<option value="' + esc(city) + '" label="' + esc(province.full) + '">')
+    en ? option(province.en, province.en + ' ' + provinceKind(province)) : option(province.name, province.full),
+    ...province.cities.map(city => en ? option((province.pinyin || {})[city] || city, province.en) : option(city, province.full))
   ]).join('');
-  $('city-list').innerHTML = regions.cities.map(city => '<option value="' + esc(city.name) + '" label="' + esc((city.zh ? city.zh + ' · ' : '') + city.state) + '">').join('') +
-    regions.states.map(state => '<option value="' + esc(state.zh) + '" label="' + esc(state.code + ' · ' + state.name) + '">').join('');
+  $('city-list').innerHTML = regions.cities.map(city => option(city.name, en ? city.state : (city.zh ? city.zh + ' · ' : '') + city.state)).join('') +
+    regions.states.map(state => en ? option(state.name, state.code) : option(state.zh, state.code + ' · ' + state.name)).join('');
+}
+// A saved Chinese place name, shown in English where the page is in English (task history).
+function placeText(text) {
+  if (language !== 'en' || !regions || !text) return text;
+  for (const province of regions.provinces) {
+    if (text === province.name || text === province.full) return province.en;
+    const city = province.cities.find(name => text === name || text === name + '市');
+    if (city) return (province.pinyin || {})[city] || text;
+  }
+  const usCity = regions.cities.find(city => (city.aliases || []).includes(text));
+  if (usCity) return usCity.name;
+  const state = regions.states.find(row => row.zh === text);
+  return state ? state.name : text;
 }
 
 function rateProblems() {

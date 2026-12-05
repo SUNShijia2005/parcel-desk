@@ -49,6 +49,22 @@ class RegionTests(unittest.TestCase):
         self.assertIsNone(resolve_destination("Springfield", "IL")["conflict"])
 
 
+    def test_every_suggested_city_has_an_english_name_that_resolves_back(self):
+        # The English page suggests these names, so each must exist and be read as the same city.
+        from parcel.regions import public_data
+        for province in public_data()["provinces"]:
+            self.assertTrue(province["en"].isascii(), province["name"])
+            self.assertEqual(find_province(province["en"])["province"], province["name"])
+            for city in province["cities"]:
+                english = province["pinyin"].get(city)
+                self.assertTrue(english and english.replace("'", "").replace(" ", "").isascii(), city)
+                self.assertEqual(find_province(english)["city"], city)
+
+    def test_english_state_names_resolve(self):
+        self.assertEqual(resolve_destination(city="Texas")["state"], "TX")
+        self.assertEqual(resolve_destination(city="New York")["state"], "NY")
+
+
 class AddressParsingTests(unittest.TestCase):
     def test_taobao_style_lines(self):
         result = parse_cn("收货人: 李四\n手机号码: 139 1234 5678\n所在地区: 上海上海市浦东新区\n详细地址: 世纪大道100号 25楼")

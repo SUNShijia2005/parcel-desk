@@ -36,6 +36,14 @@ CITY_PINYIN = {
     "常州": "Changzhou", "青岛": "Qingdao", "济南": "Jinan", "成都": "Chengdu", "武汉": "Wuhan", "长沙": "Changsha",
     "郑州": "Zhengzhou", "西安": "Xi'an", "合肥": "Hefei", "昆明": "Kunming", "沈阳": "Shenyang", "大连": "Dalian",
     "哈尔滨": "Harbin", "南昌": "Nanchang", "南宁": "Nanning", "贵阳": "Guiyang", "石家庄": "Shijiazhuang", "太原": "Taiyuan",
+    "唐山": "Tangshan", "保定": "Baoding", "廊坊": "Langfang", "秦皇岛": "Qinhuangdao", "邯郸": "Handan", "沧州": "Cangzhou",
+    "大同": "Datong", "呼和浩特": "Hohhot", "包头": "Baotou", "鄂尔多斯": "Ordos", "鞍山": "Anshan", "长春": "Changchun",
+    "大庆": "Daqing", "南通": "Nantong", "徐州": "Xuzhou", "扬州": "Yangzhou", "昆山": "Kunshan", "绍兴": "Shaoxing",
+    "嘉兴": "Jiaxing", "义乌": "Yiwu", "台州": "Taizhou", "湖州": "Huzhou", "芜湖": "Wuhu", "赣州": "Ganzhou",
+    "烟台": "Yantai", "潍坊": "Weifang", "临沂": "Linyi", "洛阳": "Luoyang", "宜昌": "Yichang", "襄阳": "Xiangyang",
+    "株洲": "Zhuzhou", "桂林": "Guilin", "柳州": "Liuzhou", "海口": "Haikou", "三亚": "Sanya", "绵阳": "Mianyang",
+    "大理": "Dali", "拉萨": "Lhasa", "咸阳": "Xianyang", "兰州": "Lanzhou", "西宁": "Xining", "银川": "Yinchuan",
+    "乌鲁木齐": "Urumqi",
 }
 
 
