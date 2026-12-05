@@ -252,6 +252,15 @@ class UserTestingFixTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 self._run_model([call] * 10)
 
+    def test_page_script_has_no_two_functions_of_one_name(self):
+        # Seen live: a second etaText replaced the tracking one, and tracking a parcel failed with "from.slice".
+        import re
+        from collections import Counter
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[1] / "static" / "app.js").read_text()
+        names = Counter(re.findall(r"^(?:async )?function (\w+)\(", source, re.M))
+        self.assertEqual([name for name, count in names.items() if count > 1], [])
+
     def test_documents_show_rounded_measurements(self):
         from parcel.domain import measure
         self.assertEqual(measure("3.175"), "3.17")

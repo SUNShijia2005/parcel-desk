@@ -1112,10 +1112,12 @@ function dayLabel(value, utc = false) {
   return date ? (language === 'en' ? weekday + ', ' + date : date + ' ' + weekday) : '';
 }
 // Ship24 gives a date, a date-time, or a {from, to} range; a midnight-UTC value is a calendar day.
-function etaText(value) {
+// A carrier's estimated delivery from Ship24: a date, a date and time, or {from, to}. (Not etaText, which is for the
+// company's own windows: two functions of one name would let the later one replace this.)
+function trackingEtaText(value) {
   if (!value) return '';
   if (typeof value === 'object') {
-    const from = etaText(value.from), to = etaText(value.to);
+    const from = trackingEtaText(value.from), to = trackingEtaText(value.to);
     return from && to && from !== to ? from + ' – ' + to : from || to;
   }
   const day = /^\d{4}-\d{2}-\d{2}(?:T00:00:00(?:\.000)?(?:Z|\+00:00))?$/.test(value);
@@ -1151,7 +1153,7 @@ function renderTracking() {
   const latest = events[0];
   const latestLine = latest ? [activityDate(latest.occurrenceDatetime, {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'}),
     placeName(latest.location), describe(latest).main].filter(Boolean).map(esc).join(' · ') : '';
-  const eta = etaText(tracking.estimated_delivery);
+  const eta = trackingEtaText(tracking.estimated_delivery);
   const stage = stageIndex(latestStatus);
   const progress = '<ol class="trk-progress">' + TRACKING_STAGES.map(([, zh, en], index) =>
     '<li class="' + (index < stage ? 'done' : index === stage ? (stage === TRACKING_STAGES.length - 1 ? 'done reached' : 'current') : '') + '"><span></span>' + tr(zh, en) + '</li>').join('') + '</ol>';
