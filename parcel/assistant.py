@@ -917,13 +917,22 @@ CONTACT_PROMISE = re.compile(
     r"|会(?:尽快|稍后|马上|很快)?(?:联系|联络|致电|打电话给)你|(?:客服|专人|工作人员|同事)(?:会|将)(?:尽快|稍后|马上|很快)?(?:联系|联络|致电|跟进)", re.I)
 
 
-def _drop_contact_promises(text, english):
-    """Remove sentences promising that a person will contact the customer, and say how to reach one."""
-    sentences = [part for part in re.split(r"(?<=[.!?。！？])\s*", text) if part.strip()]
-    kept = [part for part in sentences if not CONTACT_PROMISE.search(part)]
-    if len(kept) == len(sentences): return text
-    note = ("To arrange it with a person, tap \u201cTalk to a person\u201d." if english else "如需人工安排，请点\u201c转人工\u201d。")
-    return ((" " if english else "").join(kept) + ("\n" if kept else "") + note).strip()
+PAGE_NAMES = {"rates": ("包裹信息", "Parcel details"), "documents": ("收件人与货品", "Recipient and items"), "summary": ("准备清单", "Checklist")}
+
+
+def _replace_contact_promise(text, english, task):
+    """A reply promising that a person will contact the customer is replaced by the shipment's real next step.
+
+    Such a reply also tends to say the customer is "all set" when the shipment still needs payment, so the
+    whole reply is replaced, not only the promise: the program's status says where the shipment stands."""
+    if not CONTACT_PROMISE.search(text): return text
+    status = shipment_status(task)
+    page = PAGE_NAMES.get(status["view"], ("", ""))
+    if english:
+        return (f"Where it stands: {status['en']}. Next step: {status['next_en']}" + (f" (on the {page[1]} page)." if page[1] and not status["done"] else ".") +
+                " Nobody contacts you automatically; for help from a person, tap \u201cTalk to a person\u201d.")
+    return (f"现在：{status['zh']}。下一步：{status['next_zh']}" + (f"（在“{page[0]}”页）。" if page[0] and not status["done"] else "。") +
+            "不会有人自动联系你；需要人工帮忙请点“转人工”。")
 
 
 DEMO_UNRELATED = re.compile(r"无关|不是你|并非你|unrelated|not related|not your", re.I)
@@ -1243,7 +1252,7 @@ def chat(task, message):
             # The demo tracking sample is always labelled as unrelated to the customer's own parcel.
             # No one contacts the customer unless they asked for a person: such a promise is replaced by the real step.
             if text and not handoff.is_open(working):
-                text = _drop_contact_promises(text, english)
+                text = _replace_contact_promise(text, english, working)
             if text and any(row["tool"] == "track_demo" for row in trace) and not DEMO_UNRELATED.search(text):
                 text += ("\nThis is an official demo parcel in France, unrelated to your shipment." if english else "\n这是官方演示包裹（在法国），与你的包裹无关。")
         except (RuntimeError, ValidationError, TypeError, KeyError) as error:

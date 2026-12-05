@@ -58,9 +58,12 @@ class OutputCheckTests(unittest.TestCase):
         # Seen live: after "ok" the model said a representative would reach out, though no handoff was opened.
         answer = self.chat("ok", "You are all set. A representative will reach out to you shortly to finalize the collection and payment details.")
         self.assertNotIn("reach out", answer["text"])
+        self.assertNotIn("all set", answer["text"])
+        self.assertIn("Next step:", answer["text"])
         self.assertIn("Talk to a person", answer["text"])
         answer = self.chat("好的", "好的。客服会尽快联系你确认取件时间。")
-        self.assertNotIn("联系你", answer["text"])
+        self.assertNotIn("客服会尽快联系你", answer["text"])
+        self.assertIn("下一步", answer["text"])
         self.assertIn("转人工", answer["text"])
 
     def test_ordinary_statements_about_staff_are_kept(self):
