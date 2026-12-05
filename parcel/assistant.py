@@ -469,13 +469,38 @@ def _coverage_text(message, english, direction):
     return (rule["en"] + " by sea freight. For air, tap \u201cTalk to a person\u201d to check." if english else rule["zh"] + "（海运）。空运能不能送，请点“转人工”问一下。")
 
 
-def _lost_text(message, english, direction):
-    # Not received: first how to report it, then the compensation rules.
-    if NOT_RECEIVED.search(message) and not LOST_QUESTION.search(message):
-        lead = ("Sorry it hasn't reached you. To report it, tap \u201cTalk to a person\u201d: staff can see the shipment and look into it. " if english else
-                "抱歉还没收到。请点“转人工”报告，客服能看到这单并帮你查。")
-        rules = _lost_text("lost", english, direction)
-        return lead + re.sub(r"\s*(?:To report a problem, tap \u201cTalk to a person\u201d\.|出了问题请点“转人工”。)$", "", rules)
+def _line_compensation(line, english):
+    """The compensation rule of the one line a shipment has chosen, or None."""
+    code = (line or {}).get("service") or ""
+    if code in {c["code"] for c in sea.SEA["channels"]}:
+        rule = sea.SEA["compensation_en" if english else "compensation_zh"]
+    elif code.startswith("AIR-EXP"):
+        rule = us_air.US_AIR["compensation"]["express"]["en" if english else "zh"]
+    elif code.startswith("AIR-LINE"):
+        rule = us_air.US_AIR["compensation"]["dedicated"]["en" if english else "zh"]
+    else:
+        return None
+    name = line.get("name_en" if english else "name") or line.get("name") or code
+    # The air rules start with the line's label ("Express: …", "快递：…"); the sea rule's colon follows its condition, which stays.
+    if code.startswith("AIR"): rule = rule.split(": ", 1)[-1] if english else rule.split("：", 1)[-1]
+    return (f"For your line ({name}): {rule[0].lower() + rule[1:]}".rstrip(".") + "." if english else f"你这单走{name}：{rule}".rstrip("。") + "。")
+
+
+def received_not(message):
+    """A parcel the customer has not received (which may be any of their orders): a person looks into it."""
+    return bool(NOT_RECEIVED.search(message)) and not LOST_QUESTION.search(message) and not NOT_A_PARCEL.search(message)
+
+
+def _lost_text(message, english, direction, line=None):
+    """Not received: a short reply and a person (the reply offers the Talk to a person button). Lost or compensation:
+    the chosen line's rule when there is one, else every line's."""
+    if received_not(message):
+        return ("Sorry it hasn't arrived. A person can look into it for you: tap the button below to talk to one." if english else
+                "抱歉还没收到。客服可以帮你查，点下面的按钮转人工。")
+    if line and direction != "us_cn":
+        own = _line_compensation(line, english)
+        if own:
+            return own + (" The rules list no extra insurance. To report a problem, tap \u201cTalk to a person\u201d." if english else "规则里没有另外的保险。出了问题请点“转人工”。")
     if direction == "us_cn":
         rules = air.AIR
         return (rules["compensation_en"] + " To report a problem, tap \u201cTalk to a person\u201d." if english else rules["compensation_zh"] + "出了问题请点“转人工”。")
@@ -548,9 +573,13 @@ def _match_guideline(message, english, direction=None):
     return None, None
 
 
-def _company_rule_reply(message, english, direction=None, task_id=None):
+def _company_rule_reply(message, english, direction=None, task_id=None, line=None):
     """Questions the company's rules settle are answered by the program, never left to the model to guess."""
-    return _match_guideline(message, english, direction)[1]
+    guideline, text = _match_guideline(message, english, direction)
+    # A lost or missing parcel: only the rule of the line this shipment uses.
+    if guideline and guideline["id"] == "lost_or_damaged" and line:
+        return _lost_text(message, english, direction, line)
+    return text
 
 
 NEG_GOODS = re.compile(r"什么不能寄|哪些不能寄|不能寄什么|哪些东西不能|禁寄|违禁品|what can(?:'t|not) (?:i|be|you) (?:ship|send|mail)|what (?:is|are|items are) (?:banned|prohibited|not allowed)|\b(?:banned|prohibited|restricted|forbidden) (?:items|goods)\b", re.I)
@@ -1261,7 +1290,7 @@ def chat(task, message):
     filled = all(working["fields"].get(key) for key in ("weight_kg", "length_cm", "width_cm", "height_cm"))
     quote_requested = bool(QUOTE_INTENT.search(message)) and not DISCOUNT.search(message) and bool(saved_parcel or (filled and CHEAPEST.search(message)) or SHIPPING_TOPIC.search(message) or decision["fields"] or re.fullmatch(r"(?:(?:现在|那|那现在|改完|改完了|改好了|so|now|ok|okay)[，,。 ]*)?(?:多少[钱费用]?|费用是多少|报价|贵吗|便宜点吗|how much|quote|cost)[?？。.!！ ]*", message, re.I))
     # Warehouse and "can I ship X" questions follow the company's rules exactly, so the program answers them.
-    rule_text = None if decision["can_update"] or quote_requested else _company_rule_reply(message, english, (working.get("fields") or {}).get("direction"), working.get("id"))
+    rule_text = None if decision["can_update"] or quote_requested else _company_rule_reply(message, english, (working.get("fields") or {}).get("direction"), working.get("id"), working.get("selected_service"))
     # "Where is it / when will it arrive" about a shipment with a chosen company line: answered from its own timeline.
     status_question = bool(STATUS_QUESTION.search(message)) and not decision["allow_demo"] and not decision["can_update"] \
         and bool(company_kind(working)) and bool((working.get("selected_service") or {}).get("service"))
@@ -1408,9 +1437,11 @@ def chat(task, message):
                  "\n选渠道和付款要你自己在页面上点：在运费列表里点想要的那条的“选这个渠道”，付款在准备清单页。我不能替你下单或付款。")
     answer = {"role": "assistant", "text": text, "mode": mode, "intent": decision["intent"], "changes": changes, "scenario": scenario, "trace": trace, "citations": list(unique.values()), "connection_required": connection_required, "model_error": model_error,
               # Where the shipment stood after this reply: the page shows a next-step button when it moved on.
-              "status_key": shipment_status(working)["key"] if company_kind(working) else None}
+              "status_key": shipment_status(working)["key"] if company_kind(working) else None,
+              # A parcel that has not arrived: the page offers a Talk to a person button under the reply.
+              "offer_human": bool(text and received_not(message) and text == rule_text)}
     working.setdefault("messages", []).extend([{"role": "user", "text": message}, answer])
     working["messages"] = working["messages"][-80:]
     task.clear()
     task.update(working)
-    return {key: answer[key] for key in ["text", "mode", "intent", "changes", "scenario", "trace", "citations"]} | {"model_error": model_error}
+    return {key: answer[key] for key in ["text", "mode", "intent", "changes", "scenario", "trace", "citations", "offer_human"]} | {"model_error": model_error}

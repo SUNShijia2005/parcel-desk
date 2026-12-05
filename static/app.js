@@ -599,6 +599,9 @@ function renderMessages() {
       : m.role === 'assistant' && m.connection_required && SETTINGS_MODE ? '<div class="message-connection"><button class="text-button" type="button" data-model-settings>' + tr('启用 AI 对话', 'Turn on AI chat') + '</button></div>' : '';
     return '<div class="message ' + (m.role === 'user' ? 'user' : '') + '"><div class="message-body"><div class="message-text">' + (m.role === 'user' ? esc(m.text) : replyHtml(m.text)) + '</div>' + connection + changes + scenario + (index === lastReply ? nextStep : '') +
       // A tracking number sent in the chat: one tap tracks it on the Tracking page.
+      // A parcel that has not arrived: one tap opens a chat with a person.
+      (m.role === 'assistant' && m.offer_human && !handoffOpen() ? '<button type="button" class="next-step-button" data-human>' +
+        esc(tr('转人工', 'Talk to a person')) + ' <span aria-hidden="true">→</span></button>' : '') +
       (m.role === 'assistant' && m.track_number ? '<button type="button" class="next-step-button" data-track-number="' + esc(m.track_number) + '">' +
         esc(tr('查询 ', 'Track ') + m.track_number) + ' <span aria-hidden="true">→</span></button>' : '') +
       (m.role === 'assistant' ? traceHtml(m) : '') + refs(m.citations) + '</div></div>';

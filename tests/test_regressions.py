@@ -283,10 +283,22 @@ class UserTestingFixTests(unittest.TestCase):
     def test_not_receiving_a_parcel_gets_the_company_rules_and_a_person(self):
         # Seen live: "I don't receive it" was answered with the unpaid shipment's next step.
         from parcel.assistant import chat
+        # The customer may mean another of their orders: a short reply and a Talk to a person button, no rules list.
         answer = chat(empty_task(), "I don't receive it")
-        self.assertIn("Talk to a person", answer["text"]); self.assertIn("CNY 20/kg", answer["text"])
-        self.assertIn("转人工", chat(empty_task(), "我还没收到包裹")["text"])
-        self.assertNotIn("CNY 20/kg", chat(empty_task(), "I have not received the quote email")["text"] or "")
+        self.assertTrue(answer["offer_human"]); self.assertNotIn("CNY", answer["text"]); self.assertIn("talk to one", answer["text"])
+        self.assertTrue(chat(empty_task(), "我还没收到包裹")["offer_human"])
+        self.assertFalse(chat(empty_task(), "I have not received the quote email").get("offer_human"))
+        self.assertIn("CNY 20/kg", chat(empty_task(), "What happens if my parcel is lost?")["text"])
+
+    def test_a_lost_parcel_gets_only_its_own_lines_rule_with_its_condition(self):
+        from parcel.assistant import _lost_text
+        sea_line = {"service": "STD-G", "name_en": "Standard ship, general goods", "name": "海运普船普货"}
+        text = _lost_text("What if it is lost?", True, "cn_us", sea_line)
+        self.assertIn("before pickup in the US", text); self.assertIn("CNY 20/kg", text); self.assertNotIn("Hong Kong", text)
+        self.assertIn("在美国提取前", _lost_text("丢了", False, "cn_us", sea_line))
+        express = _lost_text("lost", True, "cn_us", {"service": "AIR-EXP-G", "name_en": "Air express, general goods"})
+        self.assertIn("before the Hong Kong scan", express); self.assertNotIn("20/kg", express)
+        self.assertIn("air dedicated line", _lost_text("lost", True, "cn_us"))
 
     def test_the_model_sees_the_parcel_tracked_on_the_tracking_page(self):
         task = dict(empty_task(), tracking={"tracking_number": "VHNV217DV6ZFNS", "status": "delivered", "data_type": "live_api",
