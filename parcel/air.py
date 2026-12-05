@@ -1,4 +1,4 @@
-"""BlueWave Shipping's US → China luggage by air, the simulated company's line for the way home.
+"""Parcel Desk's US → China luggage by air, the simulated company's line for the way home.
 
 Prices and box limits follow a real forwarder's luggage price list (data/parcel/air_return.json); rules the
 list leaves open (rounding to the jin, combined weight, one clearance fee, brand-new items) are the simulated

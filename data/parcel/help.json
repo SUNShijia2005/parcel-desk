@@ -23,8 +23,8 @@
           "id": "ship-back",
           "q_zh": "能从美国寄回中国吗？价格怎么算？",
           "q_en": "Can I ship from the US back to China? How is it priced?",
-          "a_zh": "能，走蓝海集运的回国行李空运。在寄件页把“寄件方向”切到“美国 → 中国”，填重量和箱子尺寸就能看到价格。有两个渠道：自己清关（21 kg 以下首斤 200 元、之后 40 元/斤；21 kg 以上 20 元/斤；100 kg 以上 15 元/斤；另加清关费 390 元），包清关包税（27.5 元/斤，所有东西加起来满 21 kg 才能走）。每箱含 80 元保险，美国免费上门取件，国内包邮到家。",
-          "a_en": "Yes, with BlueWave's luggage-by-air line. Switch Direction to US → China on the Shipping page and enter the weight and box size. Two lines: you clear customs (under 46.3 lb: CNY 200 for the first 1.1 lb, then about CNY 36.29/lb; 46.3 lb and up about CNY 18.14/lb; 220.5 lb and up about CNY 13.61/lb; plus CNY 390 clearance), or customs and duties included (about CNY 24.95/lb, at least 46.3 lb in total). Each box includes CNY 80 insurance; pickup in the US is free and delivery in China is to the door.",
+          "a_zh": "能，走我们的回国行李空运。在寄件页把“寄件方向”切到“美国 → 中国”，填重量和箱子尺寸就能看到价格。有两个渠道：自己清关（21 kg 以下首斤 200 元、之后 40 元/斤；21 kg 以上 20 元/斤；100 kg 以上 15 元/斤；另加清关费 390 元），包清关包税（27.5 元/斤，所有东西加起来满 21 kg 才能走）。每箱含 80 元保险，美国免费上门取件，国内包邮到家。",
+          "a_en": "Yes, with our luggage-by-air line. Switch Direction to US → China on the Shipping page and enter the weight and box size. Two lines: you clear customs (under 46.3 lb: CNY 200 for the first 1.1 lb, then about CNY 36.29/lb; 46.3 lb and up about CNY 18.14/lb; 220.5 lb and up about CNY 13.61/lb; plus CNY 390 clearance), or customs and duties included (about CNY 24.95/lb, at least 46.3 lb in total). Each box includes CNY 80 insurance; pickup in the US is free and delivery in China is to the door.",
           "example_zh": "一箱 23 kg、60×40×40 cm 的旧衣服：按 46 斤算，包清关包税约 1,345 元，自己清关约 1,390 元。",
           "example_en": "A 50.7 lb (23 kg) box of used clothes, 24×16×16 in: about CNY 1,345 with customs included, CNY 1,390 if you clear customs.",
           "details_zh": [
@@ -67,8 +67,8 @@
           "id": "final-price",
           "q_zh": "这里算出来的是最终价格吗？",
           "q_en": "Is the estimate the final price?",
-          "a_zh": "不是最终价。蓝海集运的价格按你填的重量和尺寸估算，最后按仓库（海运）或取件时（回国空运）实际称重量尺寸收费。FedEx 那几行是公开参考价，只用来比较。",
-          "a_en": "No. BlueWave's prices are estimates from the weight and size you entered; the final charge uses what the warehouse (sea) or the pickup (air home) actually weighs and measures. The FedEx rows are public reference prices for comparison only.",
+          "a_zh": "不是最终价。这里的价格按你填的重量和尺寸估算，最后按仓库（海运）或取件时（回国空运）实际称重量尺寸收费。FedEx 那几行是公开参考价，只用来比较。",
+          "a_en": "No. Our prices are estimates from the weight and size you entered; the final charge uses what the warehouse (sea) or the pickup (air home) actually weighs and measures. The FedEx rows are public reference prices for comparison only.",
           "details_zh": [
             "FedEx 参考价来自 FedEx 2026 年公开价目表：需要有客户账户、在中国付款；广东、福建寄出用另一张价目表，本工具会按起运地自动选。"
           ],
@@ -113,8 +113,8 @@
           "id": "services",
           "q_zh": "有哪些渠道？海运和空运有什么区别？",
           "q_en": "What lines are there? How do sea and air differ?",
-          "a_zh": "中国寄美国走蓝海集运的海运，包税，有四个渠道：快船普货、快船敏货（开船后 16–20 天提取），普船普货（22–26 天）、普船敏货（22–25 天）。普货是一般东西和自带电池的电子产品，敏货是食品、化妆品、液体、粉末这类。美国寄回中国走回国行李空运：1–3 天到国内海关，清关大约 10 天。FedEx 国际快递（IE、IP、IPE）是空运门到门，只列出来做参考。",
-          "a_en": "China → US goes by BlueWave sea freight, duties included, on four lines: fast ship general and fast ship sensitive (picked up 16–20 days after sailing), standard general (22–26 days) and standard sensitive (22–25 days). General goods are ordinary items and electronics with built-in batteries; sensitive goods are food, cosmetics, liquids, powders and the like. US → China goes as luggage by air: 1–3 days to Chinese customs, about 10 days to clear. FedEx express (IE, IP, IPE) is door-to-door air, listed for reference only.",
+          "a_zh": "中国寄美国走我们的海运，包税，有四个渠道：快船普货、快船敏货（开船后 16–20 天提取），普船普货（22–26 天）、普船敏货（22–25 天）。普货是一般东西和自带电池的电子产品，敏货是食品、化妆品、液体、粉末这类。美国寄回中国走回国行李空运：1–3 天到国内海关，清关大约 10 天。FedEx 国际快递（IE、IP、IPE）是空运门到门，只列出来做参考。",
+          "a_en": "China → US goes by our sea freight, duties included, on four lines: fast ship general and fast ship sensitive (picked up 16–20 days after sailing), standard general (22–26 days) and standard sensitive (22–25 days). General goods are ordinary items and electronics with built-in batteries; sensitive goods are food, cosmetics, liquids, powders and the like. US → China goes as luggage by air: 1–3 days to Chinese customs, about 10 days to clear. FedEx express (IE, IP, IPE) is door-to-door air, listed for reference only.",
           "example_zh": "10 kg 普货寄美国东部按 12 kg 收：普船约 324 元，快船约 336 元。",
           "example_en": "10 kg of general goods to the US East is charged as 12 kg: about CNY 324 on the standard ship, 336 on the fast ship.",
           "details_zh": [
@@ -445,8 +445,8 @@
           "id": "china-import-tax",
           "q_zh": "从美国寄回中国要交税吗？",
           "q_en": "Is there tax when shipping from the US to China?",
-          "a_zh": "走蓝海集运的回国行李：选“包清关包税”不用另外交税；选“自己清关”，入境时在机场拿行李申报单申报，申报价值 5000 元以内免税（可以按折旧申报）。如果是用邮寄或快递（比如 FedEx）寄个人物品回国，海关按简易办法征税，税率三档：书、电脑手机相机、食品、玩具、药品等 13%；衣服鞋包、运动用品等 20%；烟酒、珠宝、高档手表和化妆品、电池等 50%。算出来的税不超过 50 元就免征；每次寄递的总值一般不能超过 2000 元。",
-          "a_en": "With BlueWave's luggage line: the customs-included line needs no further tax; on the line where you clear customs, declare on arrival with the airport baggage form, and up to CNY 5,000 declared is duty-free (depreciated value is fine). If you post or express personal items home (by FedEx, say), customs uses the simplified levy at 13% (books, electronics, food, toys, medicine), 20% (clothing, shoes, bags, sports goods) or 50% (tobacco, alcohol, jewellery, luxury watches and cosmetics, batteries); a tax of CNY 50 or less is waived, and one shipment generally may not exceed CNY 2,000.",
+          "a_zh": "走我们的回国行李：选“包清关包税”不用另外交税；选“自己清关”，入境时在机场拿行李申报单申报，申报价值 5000 元以内免税（可以按折旧申报）。如果是用邮寄或快递（比如 FedEx）寄个人物品回国，海关按简易办法征税，税率三档：书、电脑手机相机、食品、玩具、药品等 13%；衣服鞋包、运动用品等 20%；烟酒、珠宝、高档手表和化妆品、电池等 50%。算出来的税不超过 50 元就免征；每次寄递的总值一般不能超过 2000 元。",
+          "a_en": "With our luggage line: the customs-included line needs no further tax; on the line where you clear customs, declare on arrival with the airport baggage form, and up to CNY 5,000 declared is duty-free (depreciated value is fine). If you post or express personal items home (by FedEx, say), customs uses the simplified levy at 13% (books, electronics, food, toys, medicine), 20% (clothing, shoes, bags, sports goods) or 50% (tobacco, alcohol, jewellery, luxury watches and cosmetics, batteries); a tax of CNY 50 or less is waived, and one shipment generally may not exceed CNY 2,000.",
           "example_zh": "申报 150 美元的奶粉（约 1007 元），税率 13%，税额约 131 元，超过 50 元所以要交。",
           "example_en": "Baby formula declared at $150 (about CNY 1,007) at 13% is about CNY 131 of tax, which is above CNY 50 and therefore payable.",
           "details_zh": [
@@ -473,8 +473,8 @@
           "id": "duties-payer",
           "q_zh": "关税谁付？寄件人能替收件人付吗？",
           "q_en": "Who pays duties? Can the sender pay them?",
-          "a_zh": "走蓝海集运海运寄美国是包税的，关税已经算在运费里，收件人不用另付。回国行李选“包清关包税”也一样；选“自己清关”就由你在入境时自己申报。走 FedEx（参考）时默认由收件人付，寄件人也可以在运单上选择自己付。",
-          "a_en": "BlueWave sea freight to the US includes duties in the price, so the recipient pays nothing more. The same goes for luggage home on the customs-included line; on the other line you declare it yourself on arrival. With FedEx (reference) the recipient pays by default, or the sender can choose to pay on the air waybill.",
+          "a_zh": "走我们的海运寄美国是包税的，关税已经算在运费里，收件人不用另付。回国行李选“包清关包税”也一样；选“自己清关”就由你在入境时自己申报。走 FedEx（参考）时默认由收件人付，寄件人也可以在运单上选择自己付。",
+          "a_en": "Our sea freight to the US includes duties in the price, so the recipient pays nothing more. The same goes for luggage home on the customs-included line; on the other line you declare it yourself on arrival. With FedEx (reference) the recipient pays by default, or the sender can choose to pay on the air waybill.",
           "keywords_zh": "关税 税费 谁付 付款",
           "keywords_en": "duties taxes who pays",
           "sources": [],
@@ -607,8 +607,8 @@
           "id": "invoice",
           "q_zh": "商业发票上要写什么？",
           "q_en": "What goes on a commercial invoice?",
-          "a_zh": "走蓝海集运不用自己做商业发票：只要在“收件人与货品”页填收件人和货品清单（中文就行），报关由公司处理。下面这些是走 FedEx（参考）时商业发票要写的：寄件人和收件人的姓名、地址、电话，以及每件货品的描述、数量、单价、金额、币种和原产地。",
-          "a_en": "With BlueWave you do not prepare a commercial invoice: fill in the recipient and item list (in your own words) on the recipient and items page, and the company handles customs. A FedEx (reference) commercial invoice needs the sender's and recipient's names, addresses and phones, and each item's description, quantity, unit price, amount, currency and country of origin.",
+          "a_zh": "在这里寄不用自己做商业发票：只要在“收件人与货品”页填收件人和货品清单（中文就行），报关由公司处理。下面这些是走 FedEx（参考）时商业发票要写的：寄件人和收件人的姓名、地址、电话，以及每件货品的描述、数量、单价、金额、币种和原产地。",
+          "a_en": "Here you do not prepare a commercial invoice: fill in the recipient and item list (in your own words) on the recipient and items page, and the company handles customs. A FedEx (reference) commercial invoice needs the sender's and recipient's names, addresses and phones, and each item's description, quantity, unit price, amount, currency and country of origin.",
           "sources": [
             "invoice"
           ]

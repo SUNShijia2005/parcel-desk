@@ -1,4 +1,4 @@
-"""BlueWave Shipping's US sea freight: the simulated consolidation company this assistant answers for.
+"""Parcel Desk's US sea freight: the simulated consolidation company this assistant answers for.
 
 Prices follow a real forwarder's price list (data/parcel/sea_company.json); the simulated company's own
 extra rules (12 kg minimum, rounding, mixed boxes, coverage, size limit, remote ZIPs) are listed under "rules".
@@ -63,12 +63,12 @@ def _round_up(value, step=Decimal("0.5")):
 
 
 def quote(fields):
-    """Price every BlueWave sea channel; see _quote."""
+    """Price every Parcel Desk sea channel; see _quote."""
     return _with_notes(_quote(fields))
 
 
 def _quote(fields):
-    """Price every BlueWave sea channel that fits this parcel, cheapest first, in CNY (duties included)."""
+    """Price every Parcel Desk sea channel that fits this parcel, cheapest first, in CNY (duties included)."""
     needed = [key for key in ("weight_kg", "length_cm", "width_cm", "height_cm") if not fields.get(key)]
     zone, state, basis = destination_zone(fields)
     if not zone: needed.append("destination")

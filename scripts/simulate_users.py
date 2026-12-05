@@ -162,7 +162,7 @@ SCENARIOS = [
 # --- the simulated customer ------------------------------------------------------------------------------
 
 def simulator_prompt(scenario):
-    return (f"You are role-playing a customer on a parcel-shipping website (BlueWave / 蓝海集运), chatting with its AI assistant.\n"
+    return (f"You are role-playing a customer on a parcel-shipping website (Parcel Desk), chatting with its AI assistant.\n"
             f"Write ONLY in {scenario['language']}. Your goal: {scenario['goal']}\n"
             f"Facts you know (never invent other facts, numbers or addresses): {scenario['facts']}\n"
             f"How to behave: {scenario['behaviour']}\n"

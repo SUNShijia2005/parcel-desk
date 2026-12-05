@@ -81,7 +81,7 @@ class SeaAnswerTests(unittest.TestCase):
         from parcel.assistant import _quote_text
         result = quote({**BOX, "origin_province": "上海", "destination_country": "US", "weight_kg": 3, "length_cm": 30, "width_cm": 20, "height_cm": 15})
         text = _quote_text(result, False)
-        self.assertTrue(text.startswith("蓝海集运海运（包税）"))
+        self.assertTrue(text.startswith("海运（包税）"))
         self.assertIn("海运普船普货 ¥324.00", text)
         self.assertIn("不足 12 kg 按 12 kg 收", text)
         self.assertIn("FedEx 参考价", text)

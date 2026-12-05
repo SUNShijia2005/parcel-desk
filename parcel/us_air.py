@@ -1,4 +1,4 @@
-"""BlueWave Shipping's China → US air lines: air express (FedEx from Hong Kong) and an air dedicated line.
+"""Parcel Desk's China → US air lines: air express (FedEx from Hong Kong) and an air dedicated line.
 
 The simulated company's air prices follow a real forwarder's price list (data/parcel/us_air_company.json).
 The list leaves a few weights open (express 20–23 kg, dedicated line 10–11 kg); how this project fills
@@ -76,7 +76,7 @@ def _dedicated(channel, billable):
 
 
 def quote(fields):
-    """Price every BlueWave China → US air line that fits this parcel, cheapest first, in CNY."""
+    """Price every Parcel Desk China → US air line that fits this parcel, cheapest first, in CNY."""
     base = {"company": US_AIR["company"], "company_en": US_AIR["company_en"], "simulated": US_AIR["simulated"], "currency": "CNY",
             "service_zh": US_AIR["service"], "service_en": US_AIR["service_en"],
             "source": US_AIR["source"], "source_en": US_AIR["source_en"], "received_on": US_AIR["received_on"],

@@ -307,6 +307,17 @@ class UserTestingFixTests(unittest.TestCase):
         self.assertEqual((context["tracking_number"], context["status"]), ("VHNV217DV6ZFNS", "delivered"))
         self.assertNotIn("parcel_looked_up_on_tracking_page", model.shipment_context(dict(task, tracking=dict(task["tracking"], data_type="official_synthetic_sample"))))
 
+    def test_no_company_name_reaches_customers_or_the_model(self):
+        # The simulated company is the site itself; no other company name appears anywhere customers or the model see.
+        import re
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        files = [root / "static" / "index.html", root / "static" / "app.js", root / "parcel" / "model.py", root / "parcel" / "assistant.py",
+                 root / "parcel" / "domain.py"] + sorted((root / "data" / "parcel").glob("*.json"))
+        for path in files:
+            self.assertIsNone(re.search(r"蓝海|BlueWave", path.read_text()), path.name)
+        self.assertIn("Do not list every line", model.REPLY_STYLE)
+
     def test_page_script_has_no_two_functions_of_one_name(self):
         # Seen live: a second etaText replaced the tracking one, and tracking a parcel failed with "from.slice".
         import re

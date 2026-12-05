@@ -663,7 +663,7 @@ def _air_rule_reply(message, english):
 def _air_text(offer, english):
     """The company's luggage-by-air price for US → China, said before the FedEx reference."""
     if not offer or offer.get("status") == "needs_input": return ""
-    name = offer["company_en"] + " luggage by air" if english else offer["company"] + "回国行李空运"
+    name = "Luggage by air" if english else "回国行李空运"
     if offer["status"] != "estimated":
         return name + (": cannot carry " + ", ".join(offer.get("goods_words", [])) + "; Chinese customs bans them." if english else "：" + offer.get("message", ""))
     if english:
@@ -727,8 +727,8 @@ def _for_model(name, result):
 def _sea_text(sea, english):
     """The company's sea price, said first, with the company rules that shaped it."""
     if not sea or sea.get("status") == "needs_input": return ""
-    name = (sea["company_en"] + " sea freight" + (" (duties included)" if sea.get("duties_included") else "")) if english else \
-           (sea["company"] + "海运" + ("（包税）" if sea.get("duties_included") else ""))
+    name = ("Sea freight" + (" (duties included)" if sea.get("duties_included") else "")) if english else \
+           ("海运" + ("（包税）" if sea.get("duties_included") else ""))
     if sea["status"] != "estimated":
         messages = {"refused": "does not carry loose or spare batteries, controlled knives, or flammable or explosive goods.",
                     "not_served": "does not deliver to Alaska, Hawaii or Puerto Rico.",
@@ -751,7 +751,7 @@ def _us_air_text(offer, english):
     if not offer or offer.get("status") != "estimated" or not offer.get("options"): return ""
     if english:
         rows = "; ".join(f"{o['en']} ¥{o['total']:,.2f} ({o['transit_en']})" for o in offer["options"])
-        return f"{offer['company_en']} air: {rows}."
+        return f"Air: {rows}."
     rows = "；".join(f"{o['zh']} ¥{o['total']:,.2f}（{o['transit_zh']}）" for o in offer["options"])
     return f"{offer['company']}空运：{rows}。"
 
