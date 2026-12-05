@@ -367,6 +367,8 @@ function switchView(view, focus, updateHistory) {
   $('back-to-shipping').hidden = view !== 'documents';
   $('back-to-documents').hidden = view !== 'summary';
   updatePageHeading(view);
+  // The chat's next-step button and starter questions depend on the page, so the messages are drawn again.
+  if (task && previous !== view) renderMessages();
   // Coming back to the home page, the sections below the first screen rise in again as you scroll.
   if (view === 'workspace' && previous && previous !== 'workspace') all('[data-reveal]').forEach(element => element.classList.remove('revealed'));
   if (view === 'workspace' && !hasEnteredHome) {
@@ -548,7 +550,12 @@ function renderMessages() {
   all('[data-ship-question]').forEach(button => { button.hidden = onDocuments || onSummary || onHome; });
   all('[data-summary-question]').forEach(button => { button.hidden = !onSummary || button.dataset.summaryQuestion !== (companyMode() || 'sea'); });
   all('[data-doc-question]').forEach(button => { button.hidden = !onDocuments || button.dataset.docQuestion !== (companyMode() || 'sea'); });
-  $('messages').innerHTML = (messages.length || sentMessage ? messages.map(m => {
+  // Under the newest reply: a button to the page where the shipment's next step is done, when that is another page.
+  const lastReply = messages.map(m => m.role).lastIndexOf('assistant'), status = task.status;
+  const nextStep = status && !status.done && status.view && status.view !== currentView && !handoffOpen()
+    ? '<button type="button" class="next-step-button" data-next-view="' + esc(status.view) + '">' +
+      esc(tr('下一步：' + status.next_zh, 'Next: ' + status.next_en)) + ' <span aria-hidden="true">→</span></button>' : '';
+  $('messages').innerHTML = (messages.length || sentMessage ? messages.map((m, index) => {
     if (m.role === 'system') return '<div class="message system"><span>' + esc(tr(m.text, m.text_en || m.text)) + '</span></div>';
     if (m.role === 'agent') return '<div class="message agent"><div class="message-body"><div class="agent-label">' +
       esc(!m.agent || m.agent === '客服' ? tr('客服', 'Agent') : tr('客服 ', 'Agent ') + m.agent) + '</div><div class="message-text">' + esc(m.text) + '</div></div></div>';
@@ -568,7 +575,7 @@ function renderMessages() {
           ? tr('程序检查没有采用 AI 的回答，上面是按公司规则和工具结果给出的答案。还有问题可以', 'A program check replaced the AI\u2019s reply; the answer above comes from the company rules and tools. For more help,')
           : tr('AI 助手这次没答好，上面是系统的简要结果。可以换个说法再问，或者', 'The AI assistant could not answer fully; above is the basic result. Try asking another way, or')) + ' </span><button class="text-button" type="button" data-human>' + tr('转人工', 'talk to a person') + '</button></div>'
       : m.role === 'assistant' && m.connection_required && SETTINGS_MODE ? '<div class="message-connection"><button class="text-button" type="button" data-model-settings>' + tr('启用 AI 对话', 'Turn on AI chat') + '</button></div>' : '';
-    return '<div class="message ' + (m.role === 'user' ? 'user' : '') + '"><div class="message-body"><div class="message-text">' + (m.role === 'user' ? esc(m.text) : replyHtml(m.text)) + '</div>' + connection + changes + scenario + (m.role === 'assistant' ? traceHtml(m) : '') + refs(m.citations) + '</div></div>';
+    return '<div class="message ' + (m.role === 'user' ? 'user' : '') + '"><div class="message-body"><div class="message-text">' + (m.role === 'user' ? esc(m.text) : replyHtml(m.text)) + '</div>' + connection + changes + scenario + (index === lastReply ? nextStep : '') + (m.role === 'assistant' ? traceHtml(m) : '') + refs(m.citations) + '</div></div>';
   }).join('') : '<div class="message"><div class="message-body"><div class="message-text">' + (currentView === 'documents'
     ? (companyMode() === 'air'
       ? tr('把美国取件地址、国内收件人，或者货品的数量和每件价值（人民币）直接发给我，我帮你填进表格。', 'Send me the US pickup address, the recipient in China, or your items with quantities and values in RMB, and I will fill in the form.')
@@ -1865,6 +1872,12 @@ document.addEventListener('click', event => {
   const ask = event.target.closest('[data-ask]');
   if (ask) { openAssistant(ask); return; }
   if (event.target.closest('[data-model-settings]')) { openModelSettings(); return; }
+  const nextView = event.target.closest('[data-next-view]');
+  if (nextView) {
+    if (smallScreen.matches) closeAssistant();
+    go(nextView.dataset.nextView, true);
+    return;
+  }
   if (event.target.closest('[data-form-updates]')) {
     if (smallScreen.matches) closeAssistant();
     go(currentView === 'documents' ? 'documents' : 'rates', true);
