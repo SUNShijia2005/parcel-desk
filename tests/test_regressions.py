@@ -228,6 +228,14 @@ class UserTestingFixTests(unittest.TestCase):
         self.assertIn("Never describe steps the site does not have", note)
         self.assertIn("Never offer to choose or lock a line", note)
 
+    def test_the_model_is_told_which_page_the_customer_is_on(self):
+        # Seen live: on Recipient and items, "I don't know how much my clothes is" was answered about weight.
+        task = dict(empty_task(), _page="documents")
+        note = model.next_step_note(task)
+        self.assertIn("on the Recipient and items page right now", note)
+        self.assertIn("value per item", note)
+        self.assertNotIn("right now", model.next_step_note(empty_task()))
+
     def test_the_reply_language_is_stated_to_the_model(self):
         # Seen live: "Shanghai, New York, 15kg, 50,40,40" got a Chinese reply from Chinese tool results.
         self.assertIn("English", model.reply_language("Shanghai, New York, 15kg, 50,40,40"))

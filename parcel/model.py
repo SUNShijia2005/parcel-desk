@@ -281,7 +281,21 @@ def next_step_note(task):
             "address other than the one in the company facts; never say the order is placed or complete before it is paid. "
             "You cannot choose, lock or book a line for the customer: they choose one by clicking Choose this line under it in the "
             "rates list on the Shipping page. Never offer to choose or lock a line, and never say one is chosen unless the saved "
-            "shipment has a selected_service.")
+            "shipment has a selected_service."+page_note(task))
+
+
+ON_PAGE={"rates":"Shipping","documents":"Recipient and items","summary":"Checklist","tracking":"Tracking"}
+
+
+def page_note(task):
+    """The page the customer is looking at, stated plainly so their message is read in its terms."""
+    page=ON_PAGE.get(task.get("_page"))
+    if not page: return ""
+    note=" The customer is on the "+page+" page right now; read their message in terms of what that page asks for."
+    if task.get("_page")=="documents":
+        note+=(" There, a question about how much an item is or costs means its value per item for the item list (the unit "
+               "price), not its weight: that is what was paid for it, or a fair market price if it was not bought.")
+    return note
 
 
 def reply_language(message):
