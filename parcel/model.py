@@ -199,6 +199,14 @@ def shipment_context(task):
         data["document_check"]={"status":checks.get("status"),"issue_count":len(checks.get("issues",[])),
                                 # Codes and field names only: messages can quote addresses and item names.
                                 "issues":[{key:row[key] for key in ("code","field","item_index") if key in row} for row in checks.get("issues",[])[:10] if isinstance(row,dict)]}
+    # A carrier parcel the customer looked up on the Tracking page ("I haven't received it" may be about this one).
+    tracked=task.get("tracking")
+    if isinstance(tracked,dict) and tracked.get("tracking_number") and tracked.get("data_type")=="live_api":
+        latest=(tracked.get("events") or [{}])[0] or {}
+        data["parcel_looked_up_on_tracking_page"]={"tracking_number":tracked.get("tracking_number"),"status":tracked.get("status"),
+            "latest_event":{key:latest.get(key) for key in ("status","occurrenceDatetime","location") if latest.get(key)},
+            "estimated_delivery":tracked.get("estimated_delivery"),
+            "note":"a carrier parcel the customer tracked; it may not be this saved shipment"}
     page=PAGES.get(task.get("_page"))
     if page:
         from .domain import company_kind

@@ -266,6 +266,21 @@ class UserTestingFixTests(unittest.TestCase):
             self.assertIsNone(_tracking_number_turn(task, message), message)
         self.assertIsNotNone(_tracking_number_turn(dict(empty_task(), _page="summary"), "track SF1234567890"))
 
+    def test_not_receiving_a_parcel_gets_the_company_rules_and_a_person(self):
+        # Seen live: "I don't receive it" was answered with the unpaid shipment's next step.
+        from parcel.assistant import chat
+        answer = chat(empty_task(), "I don't receive it")
+        self.assertIn("Talk to a person", answer["text"]); self.assertIn("CNY 20/kg", answer["text"])
+        self.assertIn("转人工", chat(empty_task(), "我还没收到包裹")["text"])
+        self.assertNotIn("CNY 20/kg", chat(empty_task(), "I have not received the quote email")["text"] or "")
+
+    def test_the_model_sees_the_parcel_tracked_on_the_tracking_page(self):
+        task = dict(empty_task(), tracking={"tracking_number": "VHNV217DV6ZFNS", "status": "delivered", "data_type": "live_api",
+                                            "events": [{"status": "Delivered", "occurrenceDatetime": "2026-12-04T10:00:00Z"}]})
+        context = model.shipment_context(task)["parcel_looked_up_on_tracking_page"]
+        self.assertEqual((context["tracking_number"], context["status"]), ("VHNV217DV6ZFNS", "delivered"))
+        self.assertNotIn("parcel_looked_up_on_tracking_page", model.shipment_context(dict(task, tracking=dict(task["tracking"], data_type="official_synthetic_sample"))))
+
     def test_page_script_has_no_two_functions_of_one_name(self):
         # Seen live: a second etaText replaced the tracking one, and tracking a parcel failed with "from.slice".
         import re

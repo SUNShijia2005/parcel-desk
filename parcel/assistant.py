@@ -452,6 +452,9 @@ NOT_SERVED_PLACE = re.compile(r"夏威夷|阿拉斯加|波多黎各|\b(?:hawaii|
 SHIP_ASK = re.compile(r"[?？]|吗|能|可以|寄|送|发|\b(?:ship|send|deliver|mail|can|do you)\b", re.I)
 LOST_QUESTION = re.compile(r"丢了|丢件|丢失|弄丢|寄丢|破损|损坏|摔坏|被扣|扣关|赔偿|理赔|赔多少|怎么赔|保险|保价|"
                            r"\b(?:lost|missing|damaged|broken|never (?:arrived|came)|seized|compensat\w*|insurance|insured|claim)\b", re.I)
+# "I don't receive it", "没收到": a parcel that has not reached the customer is answered with the same rules.
+NOT_RECEIVED = re.compile(r"没(?:有)?收到|收不到|没拿到|没到货|一直没到|\b(?:(?:did ?n[o']?t|do ?n[o']?t|have ?n[o']?t|has ?n[o']?t|never|not|still not|yet to)\s+(?:receiv\w*|get|got|gotten)|not (?:been )?(?:received|delivered))\b", re.I)
+NOT_A_PARCEL = re.compile(r"报价|邮件|验证码|退款|付款|回复|\b(?:quote|e-?mail|code|refund|payment|reply|message|link)\b", re.I)
 DUTIES_QUESTION = re.compile(r"关税|税费|包税|交税|缴税|\b(?:dut(?:y|ies)|tax(?:es)?|tariffs?)\b", re.I)
 
 
@@ -467,6 +470,12 @@ def _coverage_text(message, english, direction):
 
 
 def _lost_text(message, english, direction):
+    # Not received: first how to report it, then the compensation rules.
+    if NOT_RECEIVED.search(message) and not LOST_QUESTION.search(message):
+        lead = ("Sorry it hasn't reached you. To report it, tap \u201cTalk to a person\u201d: staff can see the shipment and look into it. " if english else
+                "抱歉还没收到。请点“转人工”报告，客服能看到这单并帮你查。")
+        rules = _lost_text("lost", english, direction)
+        return lead + re.sub(r"\s*(?:To report a problem, tap \u201cTalk to a person\u201d\.|出了问题请点“转人工”。)$", "", rules)
     if direction == "us_cn":
         rules = air.AIR
         return (rules["compensation_en"] + " To report a problem, tap \u201cTalk to a person\u201d." if english else rules["compensation_zh"] + "出了问题请点“转人工”。")
@@ -491,7 +500,7 @@ GUIDELINES = [
     {"id": "where_we_ship", "direction": None, "when_zh": "问能不能寄到别的国家或阿拉斯加、夏威夷、波多黎各", "when_en": "asks about another country, or Alaska, Hawaii or Puerto Rico",
      "match": lambda m: bool((OTHER_COUNTRY.search(m) or NOT_SERVED_PLACE.search(m)) and SHIP_ASK.search(m)), "reply": _coverage_text},
     {"id": "lost_or_damaged", "direction": None, "when_zh": "问丢件、破损、赔偿或保险", "when_en": "asks about a lost or damaged parcel, compensation or insurance",
-     "match": _no_quote(LOST_QUESTION), "reply": _lost_text},
+     "match": lambda m: _no_quote(LOST_QUESTION)(m) or (_no_quote(NOT_RECEIVED)(m) and not NOT_A_PARCEL.search(m)), "reply": _lost_text},
     {"id": "duties", "direction": None, "when_zh": "问包不包税", "when_en": "asks whether duties are included",
      "match": _no_quote(DUTIES_QUESTION), "reply": _duties_text},
     {"id": "air_line_conditions", "direction": "us_cn", "when_zh": "问回国渠道的条件或区别", "when_en": "asks about the conditions of the luggage-home lines",
