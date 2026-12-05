@@ -2535,7 +2535,9 @@ $('model-settings-form').onsubmit = event => {
     health = await api('/api/health');
     await loadModelSettings();
     const id = storageGet('parcel-task-id'); let restored;
-    if (id) { try { restored = await api('/api/task?id=' + encodeURIComponent(id)); } catch (error) { if (!error.message.includes('不存在')) throw error; } }
+    // The service answered /api/health, so a remembered shipment that fails to load is gone (deleted, or another
+    // computer's): start a new one. The error text cannot decide this, since it is translated on the English page.
+    if (id) { try { restored = await api('/api/task?id=' + encodeURIComponent(id)); } catch { restored = null; } }
     await switchTo(restored && !restored.is_demo ? restored : await api('/api/tasks', {}));
   } catch (error) { $('messages').innerHTML = '<div class="form-error">' + esc(error.message) + ' <button class="text-button" onclick="location.reload()">' + tr('重新连接', 'Reconnect') + '</button></div>'; toast(error.message, true); }
 })();
