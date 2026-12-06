@@ -318,6 +318,15 @@ class UserTestingFixTests(unittest.TestCase):
             self.assertIsNone(re.search(r"蓝海|BlueWave", path.read_text()), path.name)
         self.assertIn("Do not list every line", model.REPLY_STYLE)
 
+    def test_usa_is_the_same_country_as_us(self):
+        # Seen live: the model saved the box size with destination_country "USA", and the saved New York was cleared.
+        from parcel.assistant import update
+        task = dict(empty_task(), fields={"destination_country": "US", "destination_city": "New York", "destination_state": "NY"})
+        update(task, {"destination_country": "USA", "length_cm": 50, "width_cm": 40, "height_cm": 40})
+        self.assertEqual((task["fields"]["destination_city"], task["fields"]["destination_state"], task["fields"]["destination_country"]), ("New York", "NY", "US"))
+        update(task, {"destination_country": "CA"})
+        self.assertIsNone(task["fields"]["destination_city"])
+
     def test_page_script_has_no_two_functions_of_one_name(self):
         # Seen live: a second etaText replaced the tracking one, and tracking a parcel failed with "from.slice".
         import re

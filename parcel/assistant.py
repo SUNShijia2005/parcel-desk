@@ -268,6 +268,9 @@ def extract_fields(message):
 def update(task, fields):
     """Apply a validated patch, clearing dependent results and stale destinations."""
     fields = clean_fields(fields)
+    # "USA", "United States" or 美国 is the same country as a saved "US": not a change that clears the city and state.
+    if isinstance(fields.get("destination_country"), str) and re.fullmatch(r"\s*(?:us|usa|u\.s\.a?\.?|united states(?: of america)?|america|美国)\s*", fields["destination_country"], re.I):
+        fields["destination_country"] = "US"
     previous = task["fields"]
     city_changed = "destination_city" in fields and fields["destination_city"] != previous.get("destination_city")
     state_changed = "destination_state" in fields and fields["destination_state"] != previous.get("destination_state")
