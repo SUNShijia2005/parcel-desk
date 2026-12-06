@@ -1355,10 +1355,11 @@ function inboundCard(home) {
     (saved ? '<p class="pay-note">' + tr('✓ 已保存，仓库将据此识别你的包裹。', '✓ Saved. The warehouse will match your parcel by this number.') + '</p>' : '') + '</section>';
 }
 // Simulated payment: prepay the estimate, then the warehouse (or pickup) weighs it and the difference is settled.
-let payMethod = 'wechat';
+// The customer's pick; until they pick, the English page starts on Bank card and the Chinese page on WeChat Pay.
+let payMethod = null;
+const chosenPayMethod = () => payMethod && (language === 'en' || payMethod !== 'card') ? payMethod : (language === 'en' ? 'card' : 'wechat');
 function paymentCard(progress, home) {
   const pay = task.payment, selected = task.selected_service || {};
-  if (language !== 'en' && payMethod === 'card') payMethod = 'wechat';
   if (!pay && !(progress.ready_for_summary && selected.service)) return '';
   // Amounts follow the page's currency like the rates do: "$64.36 (¥432.00)" in USD, "¥432.00" in CNY. The rate is
   // the quote's own (or the one implied by the chosen line's USD figure).
@@ -1371,7 +1372,7 @@ function paymentCard(progress, home) {
   const methods = '<div class="pay-methods" role="radiogroup" aria-label="' + tr('付款方式', 'Payment method') + '">' +
     // The English page also offers a bank card (simulated like the others: no card details are asked for).
     [...(language === 'en' ? [['card', '银行卡', 'Bank card']] : []), ['wechat', '微信支付', 'WeChat Pay'], ['alipay', '支付宝', 'Alipay']].map(([key, zh, en]) =>
-      '<button type="button" role="radio" aria-checked="' + String(payMethod === key) + '" class="pay-method ' + key + '" data-pay-method="' + key + '">' + tr(zh, en) + '</button>').join('') + '</div>';
+      '<button type="button" role="radio" aria-checked="' + String(chosenPayMethod() === key) + '" class="pay-method ' + key + '" data-pay-method="' + key + '">' + tr(zh, en) + '</button>').join('') + '</div>';
   const payButton = (kind, amount) => methods + '<button type="button" class="button primary pay-button" data-pay="' + kind + '" data-mutation>' +
     tr('模拟支付 ', 'Pay (simulated) ') + short(amount) + '</button><p class="pay-fineprint">' + tr('模拟付款，不会实际扣款。', 'Simulated payment: no money is charged.') + '</p>';
   let body;
@@ -1411,7 +1412,7 @@ $('summary-output').addEventListener('click', event => {
   const method = event.target.closest('[data-pay-method]');
   if (method) { payMethod = method.dataset.payMethod; render(); return; }
   const button = event.target.closest('[data-pay]');
-  if (button) { run(tr('正在付款…', 'Paying…'), async () => { await action('/api/pay', {kind:button.dataset.pay, method:payMethod}); toast(tr('付款成功（模拟）', 'Paid (simulated)')); }); return; }
+  if (button) { run(tr('正在付款…', 'Paying…'), async () => { await action('/api/pay', {kind:button.dataset.pay, method:chosenPayMethod()}); toast(tr('付款成功（模拟）', 'Paid (simulated)')); }); return; }
   if (event.target.closest('[data-copy-warehouse]')) {
     const text = event.target.closest('.inbound-card').querySelector('.inbound-address').textContent;
     const copied = navigator.clipboard?.writeText(text);
