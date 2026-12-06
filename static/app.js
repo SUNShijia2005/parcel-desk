@@ -1360,7 +1360,11 @@ function paymentCard(progress, home) {
   const pay = task.payment, selected = task.selected_service || {};
   if (language !== 'en' && payMethod === 'card') payMethod = 'wechat';
   if (!pay && !(progress.ready_for_summary && selected.service)) return '';
-  const yuan = amount => '¥' + money(amount);
+  // Amounts follow the page's currency like the rates do: "$64.36 (¥432.00)" in USD, "¥432.00" in CNY. The rate is
+  // the quote's own (or the one implied by the chosen line's USD figure).
+  const rate = task.quote?.exchange?.usd_cny || (selected.approx_usd ? selected.known_subtotal / selected.approx_usd : null);
+  const yuan = amount => { const p = shownPrice(amount, 'CNY', rate); return p.converted ? p.text + ' (' + p.original + ')' : p.text; };
+  const short = amount => shownPrice(amount, 'CNY', rate).text;
   const where = home ? tr('取件', 'pickup') : tr('仓库', 'warehouse');
   const methodName = row => tr(row.method_zh, row.method_en);
   const when = value => new Date(value).toLocaleString(language === 'en' ? 'en-US' : 'zh-CN', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'});
@@ -1369,7 +1373,7 @@ function paymentCard(progress, home) {
     [...(language === 'en' ? [['card', '银行卡', 'Bank card']] : []), ['wechat', '微信支付', 'WeChat Pay'], ['alipay', '支付宝', 'Alipay']].map(([key, zh, en]) =>
       '<button type="button" role="radio" aria-checked="' + String(payMethod === key) + '" class="pay-method ' + key + '" data-pay-method="' + key + '">' + tr(zh, en) + '</button>').join('') + '</div>';
   const payButton = (kind, amount) => methods + '<button type="button" class="button primary pay-button" data-pay="' + kind + '" data-mutation>' +
-    tr('模拟支付 ', 'Pay (simulated) ') + yuan(amount) + '</button><p class="pay-fineprint">' + tr('模拟付款，不会实际扣款。', 'Simulated payment: no money is charged.') + '</p>';
+    tr('模拟支付 ', 'Pay (simulated) ') + short(amount) + '</button><p class="pay-fineprint">' + tr('模拟付款，不会实际扣款。', 'Simulated payment: no money is charged.') + '</p>';
   let body;
   if (!pay) {
     body = '<p class="pay-amount">' + tr('预付 ', 'Prepay ') + '<strong>' + yuan(selected.known_subtotal) + '</strong></p>' +
