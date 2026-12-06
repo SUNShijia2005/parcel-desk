@@ -1987,6 +1987,9 @@ $('chat-form').onsubmit = event => {
   sentMessage = message; $('chat-message').value = ''; renderMessages();
   run(handoffOpen() ? tr('正在发送…', 'Sending…') : tr('正在回复…', 'Replying…'), async () => {
     try {
+      // On the Recipient and items page, unsaved form edits are saved (and checked) first, so the assistant sees
+      // what the customer just typed, e.g. for "can you check my documents?".
+      if (currentView === 'documents' && dirty('documents')) await saveDocuments();
       const data = await api('/api/chat', {id:task.id, version:task.version, message, page:currentView});
       // The reply has arrived: drop the placeholder and type out the new answer.
       sentMessage = null; revealFrom = before; task = data.task; render(); updateCurrentHistory();
