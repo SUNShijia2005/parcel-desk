@@ -4,6 +4,23 @@ STAT3108 Applied Deep Learning and AI · Fall 2026
 
 A local workspace for one customer-packaged parcel from mainland China to the United States. The customer flow is **shipment details → reference service selection → document checks → preparation summary**. Tracking and source lookup are separate tools; project metrics are in the optional evaluation view.
 
+## Demo
+
+[![Parcel Desk demo video](https://img.youtube.com/vi/VGAQHvhJ-qo/maxresdefault.jpg)](https://youtu.be/VGAQHvhJ-qo)
+
+A 4-minute walkthrough on YouTube: https://youtu.be/VGAQHvhJ-qo
+
+To run the same demo locally:
+
+```bash
+python3 app.py            # then open http://127.0.0.1:8765
+```
+
+- `http://127.0.0.1:8765/?trace` shows the agent's working (intent, tool calls, checks) next to each reply; `/?trace=0` hides it.
+- `http://127.0.0.1:8765/?settings` shows the model settings, where a Gemini or OpenAI-compatible key can be entered. Without a key the site runs its offline workflow.
+- `http://127.0.0.1:8765/agent` is the staff console that receives "Talk to a person" handoffs.
+- `python3 -m unittest discover -s tests` runs the offline test suite; it needs no API key.
+
 ## Start
 
 The app and Python tests use Python 3.9+ and the standard library.
