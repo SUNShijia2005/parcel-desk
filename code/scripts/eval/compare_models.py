@@ -19,7 +19,7 @@ import re
 import sys
 import time
 
-ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT))
+CODE=Path(__file__).resolve().parents[2];ROOT=CODE.parent;sys.path.insert(0,str(CODE))
 from run_info import run_info  # noqa: E402
 import app  # Load this project's optional .env.local configuration.
 from parcel import model

@@ -10,7 +10,7 @@ import re
 
 from .regions import resolve_destination, STATES
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]  # the repository root
 SEA = json.loads((ROOT / "data/parcel/sea_company.json").read_text())
 MIN_KG = 12
 NOT_SERVED = {"AK", "HI", "PR"}

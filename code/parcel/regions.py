@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import re
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]  # the repository root
 DATA = json.loads((ROOT / "data/parcel/regions.json").read_text())
 PROVINCES = DATA["cn_provinces"]
 STATES = {row["code"]: row for row in DATA["us_states"]}

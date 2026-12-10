@@ -13,7 +13,7 @@ from pathlib import Path
 import re
 from .transit import transit
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]  # the repository root
 RATES = json.loads((ROOT / "data/parcel/rates_us_export.json").read_text())
 LB_PER_KG = Decimal("2.20462262")
 CM_PER_IN = Decimal("2.54")

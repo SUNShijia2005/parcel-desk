@@ -11,8 +11,8 @@ Arms (each returns a full ranking of the 13 reference passages):
 The development queries are the ones the retriever was built with (scripts/eval/evaluate.py). The held-out queries were
 written afterwards in a customer's own words, mostly without the passage's keywords, and must not be used to tune terms.
 
-  python3 scripts/eval/eval_retrieval.py            # lexical arms only, no requests
-  python3 scripts/eval/eval_retrieval.py --dense    # adds the embedding arms (one request per uncached text; cached in results/private)
+  python3 code/scripts/eval/eval_retrieval.py            # lexical arms only, no requests
+  python3 code/scripts/eval/eval_retrieval.py --dense    # adds the embedding arms (one request per uncached text; cached in results/private)
 """
 import argparse
 from collections import Counter
@@ -26,7 +26,7 @@ import sys
 from urllib.error import HTTPError, URLError
 from urllib.request import Request
 
-ROOT = Path(__file__).resolve().parents[2]; sys.path.insert(0, str(ROOT))
+CODE = Path(__file__).resolve().parents[2]; ROOT = CODE.parent; sys.path.insert(0, str(CODE))
 import app  # noqa: F401,E402  Loads the optional .env.local configuration.
 from parcel.knowledge import DOCS, passage_text, retrieve  # noqa: E402
 from parcel.net import opener  # noqa: E402

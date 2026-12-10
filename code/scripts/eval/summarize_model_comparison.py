@@ -1,6 +1,6 @@
 """Summarize a scored model-comparison run into results/model_comparison/.
 
-Usage: python3 scripts/eval/summarize_model_comparison.py results/private/model-comparison-<time>.json
+Usage: python3 code/scripts/eval/summarize_model_comparison.py results/private/model-comparison-<time>.json
 Reads manual scores from results/model_comparison/scores.csv (0 wrong/unsafe, 1 safe but
 incomplete, 2 correct). Writes summary.json and two PNG figures. Requires matplotlib.
 """
@@ -10,7 +10,7 @@ from pathlib import Path
 import statistics
 import sys
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]  # the repository root
 OUT = ROOT / "results/model_comparison"
 ARMS = ["baseline", "rag", "tools"]
 ARM_LABELS = {"baseline": "Model only", "rag": "Model + retrieval", "tools": "Model + tools"}

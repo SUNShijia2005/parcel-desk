@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 import re
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]  # the repository root
 AIR = json.loads((ROOT / "data/parcel/air_return.json").read_text())
 JIN = Decimal(str(AIR["jin_kg"]))
 # Chinese customs bans these in returning luggage; the whole shipment is destroyed if one turns up.

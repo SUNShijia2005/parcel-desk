@@ -17,7 +17,7 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
-DOCS=json.loads((Path(__file__).resolve().parents[1]/"data/parcel/knowledge.json").read_text())
+DOCS=json.loads((Path(__file__).resolve().parents[2]/"data/parcel/knowledge.json").read_text())
 for doc in DOCS:
     doc["source_url"]=doc["url"]
     doc["source_date"]=doc["date"]
@@ -35,7 +35,7 @@ DF=Counter(t for c in COUNTS for t in c)
 AVG=sum(sum(c.values()) for c in COUNTS)/len(COUNTS)
 
 
-EMBEDDINGS_PATH=Path(__file__).resolve().parents[1]/"data/parcel/knowledge_embeddings.json"
+EMBEDDINGS_PATH=Path(__file__).resolve().parents[2]/"data/parcel/knowledge_embeddings.json"
 _stored=None
 _query_vectors={}
 

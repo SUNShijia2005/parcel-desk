@@ -1,6 +1,6 @@
 # Parcel Desk 演示流程
 
-启动：在项目目录运行 `python3 app.py`，打开 http://127.0.0.1:8765。Mac 也可运行 `run_local.command`。本地演示无需新增 API 账号或安装依赖。
+启动：在项目目录运行 `python3 code/app.py`，打开 http://127.0.0.1:8765。Mac 也可运行 `run_local.command`。本地演示无需新增 API 账号或安装依赖。
 
 ## 1. 载入任务（30 秒）
 

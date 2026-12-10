@@ -5,8 +5,8 @@ from pathlib import Path
 import sys
 import unittest
 
-ROOT=Path(__file__).resolve().parents[2]
-sys.path.insert(0,str(ROOT))
+CODE=Path(__file__).resolve().parents[2];ROOT=CODE.parent
+sys.path.insert(0,str(CODE))
 from parcel.knowledge import retrieve
 
 QUESTIONS=[
@@ -27,7 +27,7 @@ class RecordedResult(unittest.TextTestResult):
     def addError(self,test,error):super().addError(test,error);self.records.append({'id':test.id(),'category':test.__class__.__name__,'passed':False,'reason':self._exc_info_to_string(error,test)})
 
 def main():
-    suite=unittest.defaultTestLoader.discover(str(ROOT/'tests'),pattern='test_*.py')
+    suite=unittest.defaultTestLoader.discover(str(CODE/'tests'),pattern='test_*.py')
     result=unittest.TextTestRunner(verbosity=1,resultclass=RecordedResult).run(suite)
     categories={}
     for row in result.records:

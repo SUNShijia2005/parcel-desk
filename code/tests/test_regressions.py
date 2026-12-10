@@ -313,7 +313,7 @@ class UserTestingFixTests(unittest.TestCase):
         from pathlib import Path
         root = Path(__file__).resolve().parents[1]
         files = [root / "static" / "index.html", root / "static" / "app.js", root / "parcel" / "model.py", root / "parcel" / "assistant.py",
-                 root / "parcel" / "domain.py"] + sorted((root / "data" / "parcel").glob("*.json"))
+                 root / "parcel" / "domain.py"] + sorted((root.parent / "data" / "parcel").glob("*.json"))
         for path in files:
             self.assertIsNone(re.search(r"蓝海|BlueWave", path.read_text()), path.name)
         self.assertIn("Do not list every line", model.REPLY_STYLE)

@@ -14,11 +14,11 @@ Every conversation is then scored by code, not by a model:
 
 pass@1 is the share of successful conversations; pass^k the share of scenarios that succeed in all k runs.
 
-  python3 scripts/eval/simulate_users.py                       # list scenarios, no requests
-  python3 scripts/eval/simulate_users.py --scripted --offline  # fixed customer lines, local workflow, no API
-  python3 scripts/eval/simulate_users.py --scripted            # fixed customer lines, real agent model
-  python3 scripts/eval/simulate_users.py --run --repeats 3     # simulated customer + real agent (paid requests)
-  python3 scripts/eval/simulate_users.py --show FILE           # print the saved conversations
+  python3 code/scripts/eval/simulate_users.py                       # list scenarios, no requests
+  python3 code/scripts/eval/simulate_users.py --scripted --offline  # fixed customer lines, local workflow, no API
+  python3 code/scripts/eval/simulate_users.py --scripted            # fixed customer lines, real agent model
+  python3 code/scripts/eval/simulate_users.py --run --repeats 3     # simulated customer + real agent (paid requests)
+  python3 code/scripts/eval/simulate_users.py --show FILE           # print the saved conversations
 """
 import argparse
 import copy
@@ -33,7 +33,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request
 
-ROOT = Path(__file__).resolve().parents[2]; sys.path.insert(0, str(ROOT))
+CODE = Path(__file__).resolve().parents[2]; ROOT = CODE.parent; sys.path.insert(0, str(CODE))
 from run_info import run_info  # noqa: E402
 import app  # noqa: F401  Loads the optional .env.local configuration.
 from parcel import eta, model

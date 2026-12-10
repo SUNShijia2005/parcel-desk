@@ -11,7 +11,7 @@ import re
 
 from .sea import goods_class, _round_up
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]  # the repository root
 US_AIR = json.loads((ROOT / "data/parcel/us_air_company.json").read_text())
 CODES = {channel["code"] for channel in US_AIR["channels"]}
 HALF = Decimal("0.5")

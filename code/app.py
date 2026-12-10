@@ -9,7 +9,8 @@ import threading
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from urllib.parse import urlsplit,parse_qs
 
-ROOT=Path(__file__).resolve().parent
+CODE=Path(__file__).resolve().parent
+ROOT=CODE.parent  # the repository root: data/, results/, var/ and .env.local
 from parcel.config import load_local_config,model_settings,save_model_settings
 CONFIG_PATH=ROOT/".env.local"
 load_local_config(CONFIG_PATH)
@@ -197,7 +198,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(CSV_TEMPLATES[kind],ctype="text/csv; charset=utf-8",download=kind+"-template.csv")
             asset="index.html" if path in PAGES else STATIC.get(path)
             if asset:
-                f=ROOT/"static"/asset
+                f=CODE/"static"/asset
                 mime=mimetypes.guess_type(f.name)[0] or "application/octet-stream"
                 return self.send(f.read_bytes(),ctype=mime+("; charset=utf-8" if mime.startswith("text/") else ""))
             self.send({"error":"Not found"},404)

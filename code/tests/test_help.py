@@ -13,7 +13,7 @@ from parcel.domain import billable_weight, quote, ValidationError
 from parcel.knowledge import DOCS
 from parcel.storage import Store
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]  # the repository root
 
 
 class HelpContentTests(unittest.TestCase):

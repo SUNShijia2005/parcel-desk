@@ -1,13 +1,13 @@
 """Write data/parcel/regions.json: place names used to recognise origins, destinations and pasted addresses.
 
-Run: python3 scripts/data_prep/build_regions.py
+Run: python3 code/scripts/data_prep/build_regions.py
 Sources: administrative names of mainland China (provinces and major cities); USPS state codes and
 3-digit ZIP prefix ranges; one central ZIP code per listed US city, offered only as a suggestion to check.
 """
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]  # the repository root
 
 # name, full name, English, major cities
 CN = [

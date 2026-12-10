@@ -19,7 +19,7 @@ def _unavailable(reason):
     print("[tracking] "+reason,file=sys.stderr,flush=True)
     return ValidationError(UNAVAILABLE)
 
-ROOT=Path(__file__).resolve().parents[1]
+ROOT=Path(__file__).resolve().parents[2]  # the repository root
 SAMPLE="SHIP24_SAMPLE_DELIVERED_000"
 # 20–22 digit numbers starting 92–95 follow the USPS barcode format that FedEx Ground Economy and
 # UPS Mail Innovations also use; Ship24 cannot tell them apart and returns nothing until told where to

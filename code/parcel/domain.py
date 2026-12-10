@@ -14,7 +14,7 @@ from . import eta
 from .transit import transit
 from .goods_en import suggested_items, customs_name
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]  # the repository root
 RATES = json.loads((ROOT / "data/parcel/rates.json").read_text())
 # FedEx publishes a separate China export table for shipments leaving Guangdong and Fujian.
 RATES_SOUTH = json.loads((ROOT / "data/parcel/rates_south.json").read_text())

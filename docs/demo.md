@@ -1,6 +1,6 @@
 # Parcel Desk 当前演示与回归检查
 
-启动 `python3 app.py`，打开 http://127.0.0.1:8765。此次演示以寄件准备为终点，不实际下单或提交海关文件。
+启动 `python3 code/app.py`，打开 http://127.0.0.1:8765。此次演示以寄件准备为终点，不实际下单或提交海关文件。
 
 ## 0. 先确认聊天模式
 
@@ -61,8 +61,8 @@
 展开侧栏「项目与评估」，查看最近一次生成的Python测试结果及18条检索问题。准确的状态、总数和逐项结果以 `results/evaluation.json` 为准。JavaScript草稿逻辑另有17项检查：
 
 ```bash
-python3 scripts/eval/evaluate.py
-node tests/drafts.test.cjs
+python3 code/scripts/eval/evaluate.py
+node code/tests/drafts.test.cjs
 ```
 
 这些是组件和固定开发问题的结果。线上模型比较与真实客户运单验证尚未完成。只有明确配置模型后，对话才可能消费该模型服务的额度。

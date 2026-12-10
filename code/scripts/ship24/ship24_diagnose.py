@@ -1,8 +1,8 @@
 """Why does a real tracking number come back empty? Run on your own computer:
 
-    python3 scripts/ship24/ship24_diagnose.py                      # courier codes only (no tracker, no quota)
-    python3 scripts/ship24/ship24_diagnose.py NUMBER               # also track NUMBER once (uses quota)
-    python3 scripts/ship24/ship24_diagnose.py NUMBER fedex us-post # track NUMBER, telling Ship24 which couriers to try
+    python3 code/scripts/ship24/ship24_diagnose.py                      # courier codes only (no tracker, no quota)
+    python3 code/scripts/ship24/ship24_diagnose.py NUMBER               # also track NUMBER once (uses quota)
+    python3 code/scripts/ship24/ship24_diagnose.py NUMBER fedex us-post # track NUMBER, telling Ship24 which couriers to try
 
 The key is read locally as the app does and is never printed.
 """
