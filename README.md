@@ -10,6 +10,8 @@ A local workspace for one customer-packaged parcel from mainland China to the Un
 
 A 4-minute walkthrough on YouTube: https://youtu.be/VGAQHvhJ-qo
 
+Presentation slides (PDF): [docs/Parcel_Desk_presentation.pdf](docs/Parcel_Desk_presentation.pdf)
+
 To run the same demo locally:
 
 ```bash
