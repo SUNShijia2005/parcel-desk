@@ -10,10 +10,10 @@ and compares what was saved, in the spirit of Rasa's dialogue-understanding test
   missed       a value the customer stated was not saved (the customer has to say it again)
   wrong write  a wrong value was saved, or something was saved that should not have been (the dangerous error)
 
-  python3 scripts/eval_understanding.py             # local program only (no model), no requests
-  python3 scripts/eval_understanding.py --run       # with the configured model (paid requests)
-  python3 scripts/eval_understanding.py --list      # print the generated cases
-  python3 scripts/eval_understanding.py --split test2  # the current held-out messages
+  python3 scripts/eval/eval_understanding.py             # local program only (no model), no requests
+  python3 scripts/eval/eval_understanding.py --run       # with the configured model (paid requests)
+  python3 scripts/eval/eval_understanding.py --list      # print the generated cases
+  python3 scripts/eval/eval_understanding.py --split test2  # the current held-out messages
 
 Development set and held-out sets (lecture 17: develop the prompt on representative cases, then check it on held-out
 cases). The generated cases are the development set: the extraction rules were fixed while looking at them.
@@ -34,7 +34,7 @@ import sys
 import time
 from unittest.mock import patch
 
-ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT))
+ROOT = Path(__file__).resolve().parents[2]; sys.path.insert(0, str(ROOT))
 import app  # noqa: F401  Loads the optional .env.local configuration.
 from parcel import model
 from parcel.assistant import chat

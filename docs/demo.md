@@ -61,7 +61,7 @@
 展开侧栏「项目与评估」，查看最近一次生成的Python测试结果及18条检索问题。准确的状态、总数和逐项结果以 `results/evaluation.json` 为准。JavaScript草稿逻辑另有17项检查：
 
 ```bash
-python3 scripts/evaluate.py
+python3 scripts/eval/evaluate.py
 node tests/drafts.test.cjs
 ```
 

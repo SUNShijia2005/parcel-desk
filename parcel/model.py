@@ -62,7 +62,7 @@ purchasing, direct transfer or messaging is available. After tools return, answe
 
 SYSTEM=CONVERSATION_SYSTEM+SHIPPING_SYSTEM
 # Reply style for the small chat panel. Kept out of SYSTEM so the recorded model comparison keeps
-# its prompt: scripts/compare_models.py sets REPLY_STYLE to "" before running.
+# its prompt: scripts/eval/compare_models.py sets REPLY_STYLE to "" before running.
 REPLY_STYLE="""
 Format: the reply appears in a narrow chat panel as plain text. Do not use Markdown: no headings,
 no ** or __ emphasis, no tables, no horizontal rules. Answer first, in 1–3 short sentences (about
@@ -88,7 +88,7 @@ converted at the rate the tool gives."""
 # Repeated beside each question: models follow a nearby reminder far better than one in the system text.
 STYLE_REMINDER="Reply format: plain text for a small chat panel, no Markdown or emoji, 1-3 short sentences unless the user asks for steps."
 TOOL_ROUNDS=4
-# scripts/compare_models.py turns this off so the recorded comparison keeps its original loop.
+# scripts/eval/compare_models.py turns this off so the recorded comparison keeps its original loop.
 FINAL_ANSWER_ROUND=True
 # Matches emoji and pictographs so a stray 💡 or ✅ never reaches the chat panel.
 EMOJI=re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F]+ ?")
@@ -155,7 +155,7 @@ def air_facts():
             f"AIR-2 27.5 元/斤, needs 21 kg in total. Each box includes 80 元 insurance. {channels} "
             f"{AIR['box_rule_zh']} {AIR['transit_zh']}；{AIR['pickup_zh']}，{AIR['delivery_zh']}。{AIR['compensation_zh']} "
             f"Banned in luggage home: {AIR['refused_zh']} Company rules: " + "；".join(row["zh"] for row in AIR["rules"].values()))
-# Set to a list (e.g. by scripts/compare_models.py) to keep every raw provider response.
+# Set to a list (e.g. by scripts/eval/compare_models.py) to keep every raw provider response.
 RAW_LOG=None
 HISTORY_MESSAGES=24
 HISTORY_CHARACTERS=18000

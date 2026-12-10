@@ -11,7 +11,7 @@ import sys
 from urllib.error import HTTPError, URLError
 from urllib.request import Request
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from parcel.net import opener
 from parcel.tracking import SAMPLE as TRACKING_NUMBER, read_key

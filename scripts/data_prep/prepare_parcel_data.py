@@ -1,7 +1,7 @@
 """Extract factual rate rows from retained FedEx PDFs; preparation needs pypdf.
 
-Run: python scripts/prepare_parcel_data.py --source-dir /path/to/data/air_sources
-     python scripts/prepare_parcel_data.py --south-pdf /path/to/fedex-rates-exp-en-cns-2026.pdf
+Run: python scripts/data_prep/prepare_parcel_data.py --source-dir /path/to/data/air_sources
+     python scripts/data_prep/prepare_parcel_data.py --south-pdf /path/to/fedex-rates-exp-en-cns-2026.pdf
 The first writes data/parcel/rates.json (China export, provinces other than Guangdong/Fujian);
 the second writes data/parcel/rates_south.json (FedEx's separate Guangdong/Fujian table).
 The running application itself uses only the Python standard library.
@@ -14,7 +14,7 @@ import re
 
 ZONES = list("ABCDEFGH") + ["1", "2"]
 SERVICES = [("IPE", 1, "International Priority Express"), ("IP", 2, "International Priority"), ("IE", 4, "International Economy")]
-OUT = Path(__file__).resolve().parents[1] / "data/parcel"
+OUT = Path(__file__).resolve().parents[2] / "data/parcel"
 
 
 def extract_services(source):

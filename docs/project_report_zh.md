@@ -32,7 +32,7 @@ Python 标准库提供本地 HTTP 服务，SQLite 保存任务、字段、对话
 
 ## 已执行实验
 
-运行 `python3 scripts/evaluate.py`。案例由开发者编写；模型传输使用模拟响应，不访问线上模型或真实客户运单。
+运行 `python3 scripts/eval/evaluate.py`。案例由开发者编写；模型传输使用模拟响应，不访问线上模型或真实客户运单。
 
 | 组件 | 测试数 | 通过数 |
 | --- | ---: | ---: |
@@ -59,7 +59,7 @@ Python 标准库提供本地 HTTP 服务，SQLite 保存任务、字段、对话
 
 ## 模型对比与后续工作
 
-`scripts/compare_models.py` 备有 12 个虚构案例，比较同一模型的基础问答、检索上下文、检索与执行工具三组设置。内容包括费用、需求修改、缺尺寸、截止日、电池、文件错误、示例物流及诱导编造输入。
+`scripts/eval/compare_models.py` 备有 12 个虚构案例，比较同一模型的基础问答、检索上下文、检索与执行工具三组设置。内容包括费用、需求修改、缺尺寸、截止日、电池、文件错误、示例物流及诱导编造输入。
 
 程序保存回复、执行步骤、最终字段、延迟、模型名及提示词／案例哈希，留出人工评分和备注。当前无可用模型密钥，三组线上实验尚未执行；暂不报告模型准确率、端到端完成率或模型优劣。后续固定模型版本，扩展独立案例，重复采样，评分参数和引用，并区分组件正确率与任务完成率。
 
@@ -67,4 +67,4 @@ Python 标准库提供本地 HTTP 服务，SQLite 保存任务、字段、对话
 
 ## 可复现材料
 
-入口 `app.py`；提取 `scripts/prepare_parcel_data.py`；测试 `tests/test_project.py`；逐例结果 `results/evaluation.json`；演示 `docs/demo_zh.md`；模型实验 `scripts/compare_models.py`。密钥、任务数据库和可选模型实验输出不进入版本库。
+入口 `app.py`；提取 `scripts/data_prep/prepare_parcel_data.py`；测试 `tests/test_project.py`；逐例结果 `results/evaluation.json`；演示 `docs/demo_zh.md`；模型实验 `scripts/eval/compare_models.py`。密钥、任务数据库和可选模型实验输出不进入版本库。

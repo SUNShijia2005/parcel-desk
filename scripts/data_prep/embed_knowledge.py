@@ -1,6 +1,6 @@
 """Embed the 13 reference passages once and store the vectors, so a question needs only one embedding request.
 
-  python3 scripts/embed_knowledge.py     # one request; rerun whenever data/parcel/knowledge.json changes
+  python3 scripts/data_prep/embed_knowledge.py     # one request; rerun whenever data/parcel/knowledge.json changes
 
 Writes data/parcel/knowledge_embeddings.json: the embedding model, the provider host, and for every passage a hash of the
 embedded text and its unit-length vector. The app uses the vectors only when the model, host and text hashes still match.
@@ -12,7 +12,7 @@ from pathlib import Path
 import sys
 from urllib.parse import urlsplit
 
-ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT))
+ROOT = Path(__file__).resolve().parents[2]; sys.path.insert(0, str(ROOT))
 import app  # noqa: F401,E402  Loads the optional .env.local configuration.
 from parcel import model  # noqa: E402
 from parcel.knowledge import DOCS, EMBEDDINGS_PATH, passage_text, text_hash  # noqa: E402

@@ -2,7 +2,7 @@ import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "eval"))
 import compare_models as cm  # noqa: E402
 
 CASE = {case["id"]: case for case in cm.CASES}

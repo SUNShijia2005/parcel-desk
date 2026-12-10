@@ -8,11 +8,11 @@ Arms (each returns a full ranking of the 13 reference passages):
   dense         cosine similarity of embedding vectors from the configured provider's /embeddings endpoint (--dense)
   bm25+dense    reciprocal rank fusion of lexical and dense: the hybrid retrieval of lecture 18 (--dense)
 
-The development queries are the ones the retriever was built with (scripts/evaluate.py). The held-out queries were
+The development queries are the ones the retriever was built with (scripts/eval/evaluate.py). The held-out queries were
 written afterwards in a customer's own words, mostly without the passage's keywords, and must not be used to tune terms.
 
-  python3 scripts/eval_retrieval.py            # lexical arms only, no requests
-  python3 scripts/eval_retrieval.py --dense    # adds the embedding arms (one request per uncached text; cached in results/private)
+  python3 scripts/eval/eval_retrieval.py            # lexical arms only, no requests
+  python3 scripts/eval/eval_retrieval.py --dense    # adds the embedding arms (one request per uncached text; cached in results/private)
 """
 import argparse
 from collections import Counter
@@ -26,7 +26,7 @@ import sys
 from urllib.error import HTTPError, URLError
 from urllib.request import Request
 
-ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT))
+ROOT = Path(__file__).resolve().parents[2]; sys.path.insert(0, str(ROOT))
 import app  # noqa: F401,E402  Loads the optional .env.local configuration.
 from parcel.knowledge import DOCS, passage_text, retrieve  # noqa: E402
 from parcel.net import opener  # noqa: E402

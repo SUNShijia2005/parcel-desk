@@ -2,8 +2,8 @@
 
 Lexical: BM25 plus character/word TF-IDF, fused by reciprocal rank (always available, no requests).
 Dense (lecture 18): cosine similarity between the question's embedding and the passages' stored embeddings
-(data/parcel/knowledge_embeddings.json, built by scripts/embed_knowledge.py). On held-out customer questions dense
-retrieval found the right passage in the top 3 for 26/26, lexical for 13/26 (scripts/eval_retrieval.py), so the assistant
+(data/parcel/knowledge_embeddings.json, built by scripts/data_prep/embed_knowledge.py). On held-out customer questions dense
+retrieval found the right passage in the top 3 for 26/26, lexical for 13/26 (scripts/eval/eval_retrieval.py), so the assistant
 uses dense when it can ("auto") and falls back to lexical when the model is not configured or the request fails.
 Dense alone rather than fused with BM25: the two tie on the development queries, and fusion lowered held-out recall@3 to
 0.96, since BM25 has no signal on questions that share no words with the passage. That choice looked at the held-out set,
@@ -41,7 +41,7 @@ _query_vectors={}
 
 
 def passage_text(doc):
-    """What is embedded for a passage; the stored vectors and scripts/eval_retrieval.py use the same text."""
+    """What is embedded for a passage; the stored vectors and scripts/eval/eval_retrieval.py use the same text."""
     return doc["title"]+"\n"+doc["text"]+"\n"+doc.get("text_en","")
 
 

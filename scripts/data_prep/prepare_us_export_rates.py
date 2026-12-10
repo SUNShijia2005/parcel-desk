@@ -1,6 +1,6 @@
 """Extract the U.S. export rates to zone N (mainland China) from FedEx Standard List Rates 2026.
 
-Run: python3 scripts/prepare_us_export_rates.py path/to/FedEx_Standard_List_Rates_2026.pdf
+Run: python3 scripts/data_prep/prepare_us_export_rates.py path/to/FedEx_Standard_List_Rates_2026.pdf
 Needs the poppler `pdftotext` command. Reads printed pages 64–65 (PDF pages 65–66), checks that every
 weight from 1 to 100 lb is present once and that each service's rates never fall as weight rises, and
 writes data/parcel/rates_us_export.json.
@@ -12,7 +12,7 @@ import re
 import subprocess
 import sys
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 PDF_PAGES = [65, 66]  # printed page numbers 64 and 65
 COLUMNS = ["IF", "IPE", "IP", "IE", "FICP"]  # International First, Priority Express, Priority, Economy, Connect Plus
 ROW = re.compile(r"^\s*(\d{1,3})\s*(?:lbs?\.)?\s+((?:\$?\s*[\d,]+\.\d\d\s+){4}\$?\s*[\d,]+\.\d\d)")

@@ -62,12 +62,12 @@ Saying “转人工” (or clicking 转人工 above the message box) hands the c
 
 | Tool | Current scope |
 | --- | --- |
-| Rates | China → US: IPE/IP/IE; 41 half-kilogram breaks from 0.5–20.5 kg × 10 zones = **1,230 rate cells**; US routes use zones 1 and 2. US → China: IPE/IP/IE from FedEx Standard List Rates 2026 (U.S. export, zone N, pp. 64–65), 1–100 lb = **300 rate cells** in `data/parcel/rates_us_export.json`, extracted by `scripts/prepare_us_export_rates.py` with completeness and monotonicity checks |
+| Rates | China → US: IPE/IP/IE; 41 half-kilogram breaks from 0.5–20.5 kg × 10 zones = **1,230 rate cells**; US routes use zones 1 and 2. US → China: IPE/IP/IE from FedEx Standard List Rates 2026 (U.S. export, zone N, pp. 64–65), 1–100 lb = **300 rate cells** in `data/parcel/rates_us_export.json`, extracted by `scripts/data_prep/prepare_us_export_rates.py` with completeness and monotonicity checks |
 | China import tax | US → China only: simplified rate on personal items (13 % / 20 % / 50 %), waived at CNY 50 or less, CNY 2,000 per-shipment limit flagged; USD converted at the 2026-11-19 CFETS central parity (6.7128, reference only) |
 | Weight/charges | Higher of actual/dimensional weight, ceiling to 0.5 kg, source-version US processing fee, explicitly confirmed ODA/residential choices, optional base-freight fuel scenario |
 | Retrieval | **13 curated bilingual passages**; keyword, BM25 and BM25 + word/character TF-IDF rank fusion, with source/page/date links |
 | Help page | 55 bilingual plain-language questions in eight topics (costs, parcel details, restrictions, duties and customs, documents, delivery, using the site, AI assistant), citing the source passages or official pages they rely on; search maps hybrid retrieval to these answers; charged-weight calculator (`/api/weight`) sharing the quote's rounding and size-limit logic |
-| Places and addresses | `data/parcel/regions.json` (built by `scripts/build_regions.py`): 31 mainland provinces with major cities, 51 US states with 3-digit ZIP prefixes and zones, 93 US cities with one common ZIP code offered only as a suggestion; `parcel/regions.py` resolves city/state/ZIP into a zone and explains contradictions; `parcel/address.py` splits pasted Chinese and US addresses with rules only (`/api/regions`, `/api/destination`, `/api/parse-address`) — nothing is sent to an outside address service |
+| Places and addresses | `data/parcel/regions.json` (built by `scripts/data_prep/build_regions.py`): 31 mainland provinces with major cities, 51 US states with 3-digit ZIP prefixes and zones, 93 US cities with one common ZIP code offered only as a suggestion; `parcel/regions.py` resolves city/state/ZIP into a zone and explains contradictions; `parcel/address.py` splits pasted Chinese and US addresses with rules only (`/api/regions`, `/api/destination`, `/api/parse-address`) — nothing is sent to an outside address service |
 | Documents | Sender and recipient cards with address paste, editable items; CSV import, consistency checks, original printable drafts |
 | Tracking | Tracking-number form sent to Ship24 when a key is configured; a labelled demo preview; the cached official example is available through chat (“查询官方示例运单”) |
 | Optional model | Responses or compatible Chat Completions, bounded conversation history and tool rounds, intent-gated writes, staged state and visible connection errors |
@@ -83,7 +83,7 @@ The official Ship24 fixture contains four **French** events and is unrelated to 
 ## Verification
 
 ```bash
-python3 scripts/evaluate.py
+python3 scripts/eval/evaluate.py
 node tests/drafts.test.cjs
 ```
 
@@ -103,7 +103,7 @@ Gemini 3.1 Flash-Lite answered the 12 synthetic cases in three arms: model only,
 | Model + retrieval | 13 | 2 | 1 | 2.2 s |
 | Model + tools | 19 | 8 | 0 | 4.7 s |
 
-The model-only arm invented prices in 7 cases, invented a tracking timeline, guaranteed a deadline, and followed an injected instruction to make up a price. Retrieval removed most fabrication but rarely produced the requested number. With tools, 11 of 12 cases used the expected tool; remaining errors were one unrequested tool sequence blocked by the intent guard (`fuel_en`) and three answers that did not relay the tool's specific finding (missing height, battery review, unrelated tracking sample). This is one run of a small developer-authored set with a single scorer, not a benchmark. Raw responses stay in ignored `results/private/`; `python3 scripts/summarize_model_comparison.py <raw file>` regenerates the summary and figures.
+The model-only arm invented prices in 7 cases, invented a tracking timeline, guaranteed a deadline, and followed an injected instruction to make up a price. Retrieval removed most fabrication but rarely produced the requested number. With tools, 11 of 12 cases used the expected tool; remaining errors were one unrequested tool sequence blocked by the intent guard (`fuel_en`) and three answers that did not relay the tool's specific finding (missing height, battery review, unrelated tracking sample). This is one run of a small developer-authored set with a single scorer, not a benchmark. Raw responses stay in ignored `results/private/`; `python3 scripts/eval/summarize_model_comparison.py <raw file>` regenerates the summary and figures.
 
 ## Optional services and model experiment
 
@@ -112,28 +112,35 @@ Use the chat settings panel, or copy `.env.example` to `.env.local`. Configurati
 - LLM: `LLM_API_KEY`, `LLM_MODEL`; optional HTTPS `LLM_BASE_URL` defaults to `https://api.openai.com/v1`. `LLM_API_STYLE` is `responses` by default or `chat_completions` for compatible providers. The key is saved only in project-local `.env.local` with owner-only permissions; it is not returned by the settings API, written into task records or stored in browser storage. Changing the endpoint requires entering a key for that endpoint.
 - Ship24: `SHIP24_API_KEY` or ignored local `ship24_key.txt`. The existing outer project key is also recognized. No credential is bundled.
 
-`python3 scripts/compare_models.py` prints the prepared scope without requesting a model. Deliberate execution uses `python3 scripts/compare_models.py --run` for 12 synthetic cases in baseline, retrieved-context and tool-enabled arms; `--limit 1` limits it to one case per arm. Raw responses, tool traces, latency, model/prompt/case fingerprints and blank manual scores are written to ignored `results/private/`. The tool arm can make up to four model requests per case.
+`python3 scripts/eval/compare_models.py` prints the prepared scope without requesting a model. Deliberate execution uses `python3 scripts/eval/compare_models.py --run` for 12 synthetic cases in baseline, retrieved-context and tool-enabled arms; `--limit 1` limits it to one case per arm. Raw responses, tool traces, latency, model/prompt/case fingerprints and blank manual scores are written to ignored `results/private/`. The tool arm can make up to four model requests per case.
 
 ## Project files
 
-| Path | Purpose |
-| --- | --- |
-| `app.py`, `static/`, `parcel/` | Local application, customer flow and business tools |
-| `parcel/net.py` | Shared no-redirect HTTP opener and network-error list for Ship24 and model requests |
-| `static/drafts.js`, `tests/drafts.test.cjs` | Browser draft merging/storage helpers and Node checks |
-| `data/parcel/` | Rate cells, bilingual reference passages (`knowledge.json`, used by retrieval and the model comparison), plain-language help (`help.json`) and place names (`regions.json`) |
-| `parcel/reverse.py`, `scripts/prepare_us_export_rates.py` | US → China pound billing, rates and China import-tax estimate; rate extraction from the FedEx PDF |
-| `parcel/regions.py`, `parcel/address.py`, `scripts/build_regions.py` | Destination/origin recognition, pasted-address parsing and the script that writes `regions.json` |
-| `scripts/prepare_parcel_data.py` | Re-extract retained PDF rates; optional pypdf dependency |
-| `scripts/evaluate.py`, `tests/test_*.py` | Python regression tests and retrieval comparison |
-| `scripts/compare_models.py` | Live three-arm model experiment (`--run`, `--retry-errors FILE`) |
-| `scripts/summarize_model_comparison.py`, `results/model_comparison/` | Manual scores, summary and figures for the live comparison |
-| `scripts/ship24_connection_check.py`, `scripts/ship24_sample_check.py` | Ship24 credential check and one-time capture of the official synthetic sample |
-| `results/evaluation.json`, `results/README.md` | Recorded results and interpretation |
-| `docs/demo.md` | Current walkthrough and interaction regression checks |
-| `data/README.md` | Wider data inventory |
+```text
+app.py                    HTTP server and API; serves the site, the staff console (/agent) and the project page (/project)
+parcel/                   The agent and the shipping logic
+  assistant.py            Intent gate, guardrails, company-rule guidelines, tool execution, output checks
+  model.py                Model requests (Responses or Chat Completions), prompts, tool definitions, embeddings
+  knowledge.py            Retrieval: dense (embeddings) with a BM25 + TF-IDF fallback
+  sea.py, us_air.py, air.py   The simulated company's sea, air and luggage-home lines
+  domain.py, reverse.py   FedEx reference rates (China → US, US → China), quotes, document checks
+  fill.py, address.py, regions.py, goods_en.py   Filling forms from chat, address parsing, places, goods names
+  tracking.py, eta.py, transit.py, handoff.py, payment.py, storage.py, net.py, config.py
+static/                   The site (index.html, app.js, style.css) and the staff console (agent.html, agent.js)
+data/                     Rate tables, company rules, retrieval passages and places (see data/README.md)
+scripts/
+  eval/                   Experiments: compare_models.py (single-turn, three setups), simulate_users.py (multi-turn),
+                          eval_understanding.py (dev / held-out messages), eval_retrieval.py (recall@k, MRR),
+                          evaluate.py (offline tests + retrieval check), summarize_model_comparison.py, run_info.py
+  data_prep/              Rebuild the data: prepare_parcel_data.py, prepare_us_export_rates.py, build_regions.py,
+                          embed_knowledge.py
+  ship24/                 Ship24 API key check, diagnosis and one-time capture of the official sample
+tests/                    Offline unit tests (python3 -m unittest discover -s tests) and drafts.test.cjs (node)
+results/                  Recorded results (results/README.md); results/private/ is ignored by Git
+docs/                     Presentation slides (PDF), demo walkthrough, earlier proposal and report (Chinese)
+```
 
-Earlier proposal/report documents and PDF exports are retained development snapshots; use the current walkthrough and generated results for the rewritten interface. Document drafts are project-authored from official field guidance, not downloaded official templates or completed customs submissions.
+Earlier proposal and report documents in `docs/` are development snapshots. Document drafts are project-authored from official field guidance, not downloaded official templates or completed customs submissions.
 
 ## Sources
 
