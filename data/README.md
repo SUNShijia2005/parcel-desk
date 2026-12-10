@@ -1,31 +1,20 @@
-# Data inventory
+# Data
 
-Checked against the local project on November 17, 2026. Different record types and overlapping source representations should not be summed as independent shipments or routes.
+Everything the app reads at run time is in `data/parcel/`; `data/ship24/` holds one cached tracking response.
 
-| Collection | Local raw PDFs / pages | Structured records included here |
+| File | What it is | Used by |
 | --- | --- | --- |
-| air_sources | 8 / 36 | 438 Cargolux schedule rows; 94 dated ANA plans; 20 FedEx 10 kg zone rates; 6 Cathay fuel surcharges; 1 operational event |
-| global_sources | 24 / 50 | 34 public ocean rates; 54 standard transit-time records; 8 local charges |
-| feasibility_check | 5 / 8 | 35 dated sailing candidates; 12 advisory-index entries; 2 operational events |
-| source_discovery | 2 / 12 | Initial samples: 8 standard transit times and 3 local charges |
-| ship24 | 0 / 0 | 1 official synthetic shipment with 4 tracking events |
-| parcel | Derived from existing PDFs / guides | 1,230 rate cells (3 services × 41 weights × 10 zones), plus 13 curated bilingual passages |
-| Total local raw PDFs | **39 / 106** | All 39 files have distinct SHA-256 hashes |
+| `parcel/sea_company.json` | The simulated company's China → US sea lines: zones, price tiers, goods rules, compensation (real forwarder price list, company name removed) | `parcel/sea.py` |
+| `parcel/us_air_company.json` | The simulated company's China → US air lines (express and dedicated line) | `parcel/us_air.py` |
+| `parcel/air_return.json` | Luggage home by air, US → China: lines, box rules, insurance, compensation | `parcel/air.py` |
+| `parcel/rates.json`, `parcel/rates_south.json` | FedEx 2026 China export rates (IPE/IP/IE, 0.5–20.5 kg × 10 zones), shown as a reference price | `parcel/domain.py` |
+| `parcel/rates_us_export.json` | FedEx US export rates to China, the reference for luggage home | `parcel/reverse.py` |
+| `parcel/regions.json` | Chinese provinces and cities, US states, cities and ZIP prefixes | `parcel/regions.py` |
+| `parcel/knowledge.json` | 13 bilingual rule passages for retrieval, each with its source | `parcel/knowledge.py` |
+| `parcel/knowledge_embeddings.json` | Stored embeddings of those passages (gemini-embedding-001), rebuilt by `scripts/data_prep/embed_knowledge.py` | `parcel/knowledge.py` |
+| `parcel/help.json` | The Help page's questions and answers | `app.py` |
+| `ship24/official_sample_delivered.json` | Ship24's official synthetic tracking number, captured once through the live API (account identifiers redacted) | `parcel/tracking.py` |
 
-Six FedEx PDFs within air_sources contain import/export rates, service zones, deferred-freight rates/zones, and surcharges. Cargo-airline schedules and ocean data are broader reference collections; the current China-to-US parcel task uses applicable parcel-service material.
+The rate files keep their source URL, effective date and SHA-256 of the source PDF. `scripts/data_prep/prepare_parcel_data.py` and `scripts/data_prep/prepare_us_export_rates.py` re-extract them from the PDFs; `scripts/data_prep/build_regions.py` rebuilds the region table.
 
-## Parcel preparation completed
-
-- Extracted 0.5–20.5 kg customer-packaged IPE/IP/IE rates; reconciled all 10 IP 10 kg zone anchors and checked representative PDF pages.
-- Encoded US zones, dimensional-weight rounding and source-version surcharge logic.
-- Prepared 13 topic passages for retrieval; this is a curated subset of the wider collection.
-- Authored printable invoice/packing-list drafts with CSV import and consistency checks; no downloaded official template is claimed.
-- Added offline tests (current count in `results/evaluation.json`), 18 retrieval questions and 12 prepared model-comparison cases.
-
-Real-shipment lookup and live-model comparison remain unverified/unrun. Derived price cells are not independent shipments.
-
-## Files and reproduction
-
-The root-level JSON and Markdown files from each reference collection are included. Raw PDFs, webpages, session captures, ZIP archives, and full-document text remain local. Historical manifests and notes retain original URLs and local paths; referenced raw files are not implied to be present here.
-
-Use official URLs in manifests to obtain original documents and check effective dates and access terms. Earlier download scripts and raw snapshots remain in the local project. The Ship24 fixture was obtained through the live API using an official synthetic number; account-linked internal identifiers are redacted for publication.
+Earlier reference collections gathered while choosing the project (air cargo schedules, ocean freight rates, sailing feasibility checks) were not used by the app and were removed on December 10, 2026; they remain in the Git history before that date.
