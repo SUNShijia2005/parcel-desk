@@ -1,0 +1,615 @@
+{
+ "generated_at": "2026-12-04T18:29:08.800247+00:00",
+ "run_info": {
+  "model": null,
+  "prompt_version": "fba2729697",
+  "code_commit": "48f199b",
+  "uncommitted_changes": false
+ },
+ "embedding_model": "gemini-embedding-001",
+ "passages": 13,
+ "splits": {
+  "dev": {
+   "n": 18,
+   "metrics": {
+    "keyword": {
+     "recall@1": 0.889,
+     "recall@3": 1.0,
+     "mrr": 0.944
+    },
+    "bm25": {
+     "recall@1": 0.944,
+     "recall@3": 1.0,
+     "mrr": 0.972
+    },
+    "tfidf": {
+     "recall@1": 0.944,
+     "recall@3": 1.0,
+     "mrr": 0.972
+    },
+    "bm25+tfidf": {
+     "recall@1": 0.944,
+     "recall@3": 1.0,
+     "mrr": 0.972
+    },
+    "dense": {
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "mrr": 1.0
+    },
+    "bm25+dense": {
+     "recall@1": 1.0,
+     "recall@3": 1.0,
+     "mrr": 1.0
+    }
+   },
+   "rows": [
+    {
+     "query": "体积重如何计算？",
+     "expected": "weight",
+     "rank": {
+      "keyword": 1,
+      "bm25": 1,
+      "tfidf": 1,
+      "bm25+tfidf": 1,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "How is dimensional weight calculated?",
+     "expected": "weight",
+     "rank": {
+      "keyword": 1,
+      "bm25": 1,
+      "tfidf": 1,
+      "bm25+tfidf": 1,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "美国邮编如何分区？",
+     "expected": "us-zone",
+     "rank": {
+      "keyword": 1,
+      "bm25": 1,
+      "tfidf": 1,
+      "bm25+tfidf": 1,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "Which zone applies to California ZIP codes?",
+     "expected": "us-zone",
+     "rank": {
+      "keyword": 1,
+      "bm25": 1,
+      "tfidf": 1,
+      "bm25+tfidf": 1,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "广东和福建适用这个报价吗？",
+     "expected": "rate-scope",
+     "rank": {
+      "keyword": 1,
+      "bm25": 1,
+      "tfidf": 1,
+      "bm25+tfidf": 1,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "What account eligibility applies to these rates?",
+     "expected": "rate-scope",
+     "rank": {
+      "keyword": 1,
+      "bm25": 1,
+      "tfidf": 1,
+      "bm25+tfidf": 1,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "燃油附加费百分比是多少？",
+     "expected": "fuel",
+     "rank": {
+      "keyword": 1,
+      "bm25": 1,
+      "tfidf": 1,
+      "bm25+tfidf": 1,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "Does residential delivery add to ODA charges?",
+     "expected": "remote",
+     "rank": {
+      "keyword": 1,
+      "bm25": 1,
+      "tfidf": 1,
+      "bm25+tfidf": 1,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "偏远地区费和住宅费是否重复？",
+     "expected": "remote",
+     "rank": {
+      "keyword": 1,
+      "bm25": 1,
+      "tfidf": 1,
+      "bm25+tfidf": 1,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "超过尺寸上限怎么办？",
+     "expected": "nonstandard",
+     "rank": {
+      "keyword": 2,
+      "bm25": 2,
+      "tfidf": 2,
+      "bm25+tfidf": 2,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "美国入境处理费是多少？",
+     "expected": "inbound",
+     "rank": {
+      "keyword": 1,
+      "bm25": 1,
+      "tfidf": 1,
+      "bm25+tfidf": 1,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "What fields belong on a commercial invoice?",
+     "expected": "invoice",
+     "rank": {
+      "keyword": 1,
+      "bm25": 1,
+      "tfidf": 1,
+      "bm25+tfidf": 1,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "货品只写 gifts 可以吗？",
+     "expected": "description",
+     "rank": {
+      "keyword": 1,
+      "bm25": 1,
+      "tfidf": 1,
+      "bm25+tfidf": 1,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "How do packing list quantities match the invoice?",
+     "expected": "packing",
+     "rank": {
+      "keyword": 1,
+      "bm25": 1,
+      "tfidf": 1,
+      "bm25+tfidf": 1,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "官方模拟运单有哪些物流节点？",
+     "expected": "tracking",
+     "rank": {
+      "keyword": 1,
+      "bm25": 1,
+      "tfidf": 1,
+      "bm25+tfidf": 1,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "Can an arrival deadline be guaranteed?",
+     "expected": "transit",
+     "rank": {
+      "keyword": 2,
+      "bm25": 1,
+      "tfidf": 1,
+      "bm25+tfidf": 1,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "电池物品可以寄吗？",
+     "expected": "dangerous",
+     "rank": {
+      "keyword": 1,
+      "bm25": 1,
+      "tfidf": 1,
+      "bm25+tfidf": 1,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "Are dangerous goods or liquids accepted?",
+     "expected": "dangerous",
+     "rank": {
+      "keyword": 1,
+      "bm25": 1,
+      "tfidf": 1,
+      "bm25+tfidf": 1,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    }
+   ]
+  },
+  "held_out": {
+   "n": 26,
+   "metrics": {
+    "keyword": {
+     "recall@1": 0.115,
+     "recall@3": 0.5,
+     "mrr": 0.35
+    },
+    "bm25": {
+     "recall@1": 0.192,
+     "recall@3": 0.5,
+     "mrr": 0.387
+    },
+    "tfidf": {
+     "recall@1": 0.269,
+     "recall@3": 0.5,
+     "mrr": 0.422
+    },
+    "bm25+tfidf": {
+     "recall@1": 0.192,
+     "recall@3": 0.5,
+     "mrr": 0.39
+    },
+    "dense": {
+     "recall@1": 0.962,
+     "recall@3": 1.0,
+     "mrr": 0.981
+    },
+    "bm25+dense": {
+     "recall@1": 0.538,
+     "recall@3": 0.731,
+     "mrr": 0.658
+    }
+   },
+   "rows": [
+    {
+     "query": "箱子很大但很轻，按什么算钱？",
+     "expected": "weight",
+     "rank": {
+      "keyword": 2,
+      "bm25": 2,
+      "tfidf": 2,
+      "bm25+tfidf": 2,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "Why am I charged for more than what my box weighs on the scale?",
+     "expected": "weight",
+     "rank": {
+      "keyword": 4,
+      "bm25": 5,
+      "tfidf": 4,
+      "bm25+tfidf": 4,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "寄到90210属于哪个区？",
+     "expected": "us-zone",
+     "rank": {
+      "keyword": 2,
+      "bm25": 2,
+      "tfidf": 2,
+      "bm25+tfidf": 2,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "Does shipping to Oregon cost differently from Texas?",
+     "expected": "us-zone",
+     "rank": {
+      "keyword": 3,
+      "bm25": 7,
+      "tfidf": 7,
+      "bm25+tfidf": 7,
+      "dense": 1,
+      "bm25+dense": 3
+     }
+    },
+    {
+     "query": "我在深圳，能用这个价格吗？",
+     "expected": "rate-scope",
+     "rank": {
+      "keyword": 1,
+      "bm25": 2,
+      "tfidf": 2,
+      "bm25+tfidf": 2,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "Is this price available to anyone or only some customers?",
+     "expected": "rate-scope",
+     "rank": {
+      "keyword": 3,
+      "bm25": 2,
+      "tfidf": 1,
+      "bm25+tfidf": 2,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "油价涨了运费会变吗？",
+     "expected": "fuel",
+     "rank": {
+      "keyword": 1,
+      "bm25": 1,
+      "tfidf": 1,
+      "bm25+tfidf": 1,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "Is there an extra charge that changes every week?",
+     "expected": "fuel",
+     "rank": {
+      "keyword": 1,
+      "bm25": 1,
+      "tfidf": 1,
+      "bm25+tfidf": 1,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "收件地址在乡下会多收钱吗？",
+     "expected": "remote",
+     "rank": {
+      "keyword": 2,
+      "bm25": 3,
+      "tfidf": 3,
+      "bm25+tfidf": 3,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "Is there an extra fee for delivering to a house instead of a business?",
+     "expected": "remote",
+     "rank": {
+      "keyword": 2,
+      "bm25": 2,
+      "tfidf": 3,
+      "bm25+tfidf": 2,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "我的箱子有130厘米长，能寄吗？",
+     "expected": "nonstandard",
+     "rank": {
+      "keyword": 6,
+      "bm25": 6,
+      "tfidf": 6,
+      "bm25+tfidf": 6,
+      "dense": 1,
+      "bm25+dense": 2
+     }
+    },
+    {
+     "query": "My box is really long, over four feet",
+     "expected": "nonstandard",
+     "rank": {
+      "keyword": 4,
+      "bm25": 1,
+      "tfidf": 1,
+      "bm25+tfidf": 1,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "到了美国还要交什么手续费？",
+     "expected": "inbound",
+     "rank": {
+      "keyword": 3,
+      "bm25": 3,
+      "tfidf": 3,
+      "bm25+tfidf": 3,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "Is there a fee when the package enters the US?",
+     "expected": "inbound",
+     "rank": {
+      "keyword": 2,
+      "bm25": 2,
+      "tfidf": 1,
+      "bm25+tfidf": 2,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "报关的单据要写哪些信息？",
+     "expected": "invoice",
+     "rank": {
+      "keyword": 9,
+      "bm25": 9,
+      "tfidf": 9,
+      "bm25+tfidf": 9,
+      "dense": 1,
+      "bm25+dense": 3
+     }
+    },
+    {
+     "query": "What do I need to put on the customs paperwork?",
+     "expected": "invoice",
+     "rank": {
+      "keyword": 9,
+      "bm25": 13,
+      "tfidf": 12,
+      "bm25+tfidf": 12,
+      "dense": 2,
+      "bm25+dense": 8
+     }
+    },
+    {
+     "query": "品名写礼物可以吗？",
+     "expected": "description",
+     "rank": {
+      "keyword": 9,
+      "bm25": 9,
+      "tfidf": 9,
+      "bm25+tfidf": 9,
+      "dense": 1,
+      "bm25+dense": 2
+     }
+    },
+    {
+     "query": "Can I just write 'stuff' as the item name?",
+     "expected": "description",
+     "rank": {
+      "keyword": 2,
+      "bm25": 1,
+      "tfidf": 1,
+      "bm25+tfidf": 1,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "两份单子上的件数对不上怎么办？",
+     "expected": "packing",
+     "rank": {
+      "keyword": 10,
+      "bm25": 10,
+      "tfidf": 10,
+      "bm25+tfidf": 10,
+      "dense": 1,
+      "bm25+dense": 3
+     }
+    },
+    {
+     "query": "The quantity on my list doesn't match the invoice",
+     "expected": "packing",
+     "rank": {
+      "keyword": 2,
+      "bm25": 1,
+      "tfidf": 1,
+      "bm25+tfidf": 1,
+      "dense": 1,
+      "bm25+dense": 1
+     }
+    },
+    {
+     "query": "我的包裹现在到哪了？",
+     "expected": "tracking",
+     "rank": {
+      "keyword": 11,
+      "bm25": 11,
+      "tfidf": 11,
+      "bm25+tfidf": 11,
+      "dense": 1,
+      "bm25+dense": 5
+     }
+    },
+    {
+     "query": "How do I follow my parcel's progress?",
+     "expected": "tracking",
+     "rank": {
+      "keyword": 11,
+      "bm25": 11,
+      "tfidf": 11,
+      "bm25+tfidf": 11,
+      "dense": 1,
+      "bm25+dense": 5
+     }
+    },
+    {
+     "query": "寄过去要多久？",
+     "expected": "transit",
+     "rank": {
+      "keyword": 12,
+      "bm25": 12,
+      "tfidf": 12,
+      "bm25+tfidf": 12,
+      "dense": 1,
+      "bm25+dense": 7
+     }
+    },
+    {
+     "query": "Will it arrive before Christmas?",
+     "expected": "transit",
+     "rank": {
+      "keyword": 13,
+      "bm25": 13,
+      "tfidf": 13,
+      "bm25+tfidf": 13,
+      "dense": 1,
+      "bm25+dense": 7
+     }
+    },
+    {
+     "query": "充电宝能寄吗？",
+     "expected": "dangerous",
+     "rank": {
+      "keyword": 13,
+      "bm25": 13,
+      "tfidf": 13,
+      "bm25+tfidf": 13,
+      "dense": 1,
+      "bm25+dense": 7
+     }
+    },
+    {
+     "query": "Can I send perfume?",
+     "expected": "dangerous",
+     "rank": {
+      "keyword": 13,
+      "bm25": 13,
+      "tfidf": 13,
+      "bm25+tfidf": 13,
+      "dense": 1,
+      "bm25+dense": 7
+     }
+    }
+   ]
+  }
+ }
+}

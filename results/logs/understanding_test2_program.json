@@ -1,0 +1,675 @@
+{
+ "generated_at": "2026-12-11T00:00:21.587111+00:00",
+ "mode": "program",
+ "split": "test2",
+ "run_info": {
+  "model": null,
+  "prompt_version": "5340f8591a",
+  "code_commit": "02a1419",
+  "uncommitted_changes": false
+ },
+ "model": null,
+ "summary": {
+  "all": {
+   "n": 32,
+   "correct": 0.688,
+   "missed": 9,
+   "wrong_write": 1,
+   "error": 0
+  },
+  "kind=change": {
+   "n": 4,
+   "correct": 0.25,
+   "missed": 3,
+   "wrong_write": 0,
+   "error": 0
+  },
+  "kind=home": {
+   "n": 2,
+   "correct": 1.0,
+   "missed": 0,
+   "wrong_write": 0,
+   "error": 0
+  },
+  "kind=no_change": {
+   "n": 6,
+   "correct": 0.833,
+   "missed": 0,
+   "wrong_write": 1,
+   "error": 0
+  },
+  "kind=route": {
+   "n": 8,
+   "correct": 0.375,
+   "missed": 5,
+   "wrong_write": 0,
+   "error": 0
+  },
+  "kind=size": {
+   "n": 4,
+   "correct": 1.0,
+   "missed": 0,
+   "wrong_write": 0,
+   "error": 0
+  },
+  "kind=weight": {
+   "n": 6,
+   "correct": 1.0,
+   "missed": 0,
+   "wrong_write": 0,
+   "error": 0
+  },
+  "kind=zip": {
+   "n": 2,
+   "correct": 0.5,
+   "missed": 1,
+   "wrong_write": 0,
+   "error": 0
+  },
+  "lang=en": {
+   "n": 16,
+   "correct": 0.625,
+   "missed": 6,
+   "wrong_write": 0,
+   "error": 0
+  },
+  "lang=zh": {
+   "n": 16,
+   "correct": 0.75,
+   "missed": 3,
+   "wrong_write": 1,
+   "error": 0
+  }
+ },
+ "results": [
+  {
+   "id": "test2-route-001",
+   "kind": "route",
+   "lang": "zh",
+   "message": "西安有一包围巾要发往丹佛",
+   "expected": {
+    "origin_province": "Xi'an",
+    "destination_city": "Denver",
+    "goods": "围巾|scar"
+   },
+   "outcome": "missed",
+   "wrong": [],
+   "missed": [
+    "goods"
+   ],
+   "saved": {
+    "origin_province": "西安",
+    "destination_city": "Denver"
+   },
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-route-002",
+   "kind": "route",
+   "lang": "zh",
+   "message": "给亚特兰大的同学寄点文具，我在天津",
+   "expected": {
+    "origin_province": "Tianjin",
+    "destination_city": "Atlanta",
+    "goods": "文具|stationer"
+   },
+   "outcome": "correct",
+   "wrong": [],
+   "missed": [],
+   "saved": {
+    "origin_province": "Tianjin",
+    "destination_city": "Atlanta",
+    "goods": "文具"
+   },
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-route-003",
+   "kind": "route",
+   "lang": "zh",
+   "message": "青岛→奥斯汀 一箱被子 运费大概多少",
+   "expected": {
+    "origin_province": "Qingdao",
+    "destination_city": "Austin",
+    "goods": "被|quilt|blanket"
+   },
+   "outcome": "missed",
+   "wrong": [],
+   "missed": [
+    "goods"
+   ],
+   "saved": {
+    "origin_province": "青岛",
+    "destination_city": "Austin"
+   },
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-route-004",
+   "kind": "route",
+   "lang": "zh",
+   "message": "合肥出发，寄到波特兰，东西是茶具",
+   "expected": {
+    "origin_province": "Hefei",
+    "destination_city": "Portland",
+    "goods": "茶具|tea"
+   },
+   "outcome": "correct",
+   "wrong": [],
+   "missed": [],
+   "saved": {
+    "origin_province": "合肥",
+    "destination_city": "Portland",
+    "goods": "茶具"
+   },
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-route-005",
+   "kind": "route",
+   "lang": "en",
+   "message": "Need to get some scarves from Xi'an to Denver",
+   "expected": {
+    "origin_province": "Xi'an",
+    "destination_city": "Denver",
+    "goods": "围巾|scar"
+   },
+   "outcome": "missed",
+   "wrong": [],
+   "missed": [
+    "goods"
+   ],
+   "saved": {
+    "origin_province": "西安",
+    "destination_city": "Denver"
+   },
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-route-006",
+   "kind": "route",
+   "lang": "en",
+   "message": "Stationery, Tianjin to Atlanta. What's the price?",
+   "expected": {
+    "origin_province": "Tianjin",
+    "destination_city": "Atlanta",
+    "goods": "文具|stationer"
+   },
+   "outcome": "missed",
+   "wrong": [],
+   "missed": [
+    "goods"
+   ],
+   "saved": {
+    "origin_province": "Tianjin",
+    "destination_city": "Atlanta"
+   },
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-route-007",
+   "kind": "route",
+   "lang": "en",
+   "message": "My mom in Qingdao wants to send a quilt to me in Austin",
+   "expected": {
+    "origin_province": "Qingdao",
+    "destination_city": "Austin",
+    "goods": "被|quilt|blanket"
+   },
+   "outcome": "correct",
+   "wrong": [],
+   "missed": [],
+   "saved": {
+    "origin_province": "青岛",
+    "destination_city": "Austin",
+    "goods": "quilt"
+   },
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-route-008",
+   "kind": "route",
+   "lang": "en",
+   "message": "Shipping a tea set to Portland, starting in Hefei",
+   "expected": {
+    "origin_province": "Hefei",
+    "destination_city": "Portland",
+    "goods": "茶具|tea"
+   },
+   "outcome": "missed",
+   "wrong": [],
+   "missed": [
+    "goods"
+   ],
+   "saved": {
+    "origin_province": "合肥",
+    "destination_city": "Portland"
+   },
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-weight-009",
+   "kind": "weight",
+   "lang": "zh",
+   "message": "十四斤左右",
+   "expected": {
+    "weight_kg": 7
+   },
+   "outcome": "correct",
+   "wrong": [],
+   "missed": [],
+   "saved": {
+    "weight_kg": 7.0
+   },
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-weight-010",
+   "kind": "weight",
+   "lang": "zh",
+   "message": "我称了是7.5公斤",
+   "expected": {
+    "weight_kg": 7.5
+   },
+   "outcome": "correct",
+   "wrong": [],
+   "missed": [],
+   "saved": {
+    "weight_kg": 7.5
+   },
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-weight-011",
+   "kind": "weight",
+   "lang": "zh",
+   "message": "不到十公斤，大概九公斤半吧",
+   "expected": {
+    "weight_kg": 9.5
+   },
+   "outcome": "correct",
+   "wrong": [],
+   "missed": [],
+   "saved": {
+    "weight_kg": 10.0
+   },
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-weight-012",
+   "kind": "weight",
+   "lang": "en",
+   "message": "a little under 10 kg, call it 9.5",
+   "expected": {
+    "weight_kg": 9.5
+   },
+   "outcome": "correct",
+   "wrong": [],
+   "missed": [],
+   "saved": {
+    "weight_kg": 10.0
+   },
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-weight-013",
+   "kind": "weight",
+   "lang": "en",
+   "message": "twelve pounds",
+   "expected": {
+    "weight_kg": 5.44
+   },
+   "outcome": "correct",
+   "wrong": [],
+   "missed": [],
+   "saved": {
+    "weight_kg": 5.44
+   },
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-weight-014",
+   "kind": "weight",
+   "lang": "en",
+   "message": "The box comes to 7 kg",
+   "expected": {
+    "weight_kg": 7
+   },
+   "outcome": "correct",
+   "wrong": [],
+   "missed": [],
+   "saved": {
+    "weight_kg": 7.0
+   },
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-size-015",
+   "kind": "size",
+   "lang": "zh",
+   "message": "纸箱42×32×22",
+   "expected": {
+    "length_cm": 42,
+    "width_cm": 32,
+    "height_cm": 22
+   },
+   "outcome": "correct",
+   "wrong": [],
+   "missed": [],
+   "saved": {
+    "length_cm": 42.0,
+    "width_cm": 32.0,
+    "height_cm": 22.0
+   },
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-size-016",
+   "kind": "size",
+   "lang": "zh",
+   "message": "长50厘米，宽40厘米，高35厘米",
+   "expected": {
+    "length_cm": 50,
+    "width_cm": 40,
+    "height_cm": 35
+   },
+   "outcome": "correct",
+   "wrong": [],
+   "missed": [],
+   "saved": {
+    "length_cm": 50.0,
+    "width_cm": 40.0,
+    "height_cm": 35.0
+   },
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-size-017",
+   "kind": "size",
+   "lang": "en",
+   "message": "42cm x 32cm x 22cm",
+   "expected": {
+    "length_cm": 42,
+    "width_cm": 32,
+    "height_cm": 22
+   },
+   "outcome": "correct",
+   "wrong": [],
+   "missed": [],
+   "saved": {
+    "length_cm": 42.0,
+    "width_cm": 32.0,
+    "height_cm": 22.0
+   },
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-size-018",
+   "kind": "size",
+   "lang": "en",
+   "message": "It's a 20 by 16 by 12 inch box",
+   "expected": {
+    "length_cm": 50.8,
+    "width_cm": 40.6,
+    "height_cm": 30.5
+   },
+   "outcome": "correct",
+   "wrong": [],
+   "missed": [],
+   "saved": {
+    "length_cm": 50.8,
+    "width_cm": 40.6,
+    "height_cm": 30.5
+   },
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-change-019",
+   "kind": "change",
+   "lang": "zh",
+   "message": "刚才说的重量不对，是14公斤",
+   "expected": {
+    "weight_kg": 14
+   },
+   "outcome": "missed",
+   "wrong": [],
+   "missed": [
+    "weight_kg"
+   ],
+   "saved": {},
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-change-020",
+   "kind": "change",
+   "lang": "zh",
+   "message": "重量换成七公斤",
+   "expected": {
+    "weight_kg": 7
+   },
+   "outcome": "correct",
+   "wrong": [],
+   "missed": [],
+   "saved": {
+    "weight_kg": 7.0
+   },
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-change-021",
+   "kind": "change",
+   "lang": "en",
+   "message": "I meant 14 kg, not 10",
+   "expected": {
+    "weight_kg": 14
+   },
+   "outcome": "missed",
+   "wrong": [],
+   "missed": [
+    "weight_kg"
+   ],
+   "saved": {},
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-change-022",
+   "kind": "change",
+   "lang": "en",
+   "message": "Please make the weight 7 kg",
+   "expected": {
+    "weight_kg": 7
+   },
+   "outcome": "missed",
+   "wrong": [],
+   "missed": [
+    "weight_kg"
+   ],
+   "saved": {},
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-zip-023",
+   "kind": "zip",
+   "lang": "zh",
+   "message": "对方邮编：90017",
+   "expected": {
+    "destination_zip": "90017"
+   },
+   "outcome": "correct",
+   "wrong": [],
+   "missed": [],
+   "saved": {
+    "destination_zip": "90017"
+   },
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-zip-024",
+   "kind": "zip",
+   "lang": "en",
+   "message": "Recipient ZIP 90017",
+   "expected": {
+    "destination_zip": "90017"
+   },
+   "outcome": "missed",
+   "wrong": [],
+   "missed": [
+    "destination_zip"
+   ],
+   "saved": {},
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-home-025",
+   "kind": "home",
+   "lang": "zh",
+   "message": "人在丹佛，打算把冬衣寄回西安",
+   "expected": {
+    "direction": "us_cn",
+    "origin_province": "Xi'an",
+    "destination_city": "Denver",
+    "goods": "衣|cloth"
+   },
+   "outcome": "correct",
+   "wrong": [],
+   "missed": [],
+   "saved": {
+    "origin_province": "西安",
+    "destination_city": "Denver",
+    "goods": "冬衣",
+    "direction": "us_cn"
+   },
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-home-026",
+   "kind": "home",
+   "lang": "en",
+   "message": "Going home to Tianjin after graduation; I'd like to ship my books from Atlanta",
+   "expected": {
+    "direction": "us_cn",
+    "origin_province": "Tianjin",
+    "destination_city": "Atlanta",
+    "goods": "书|book"
+   },
+   "outcome": "correct",
+   "wrong": [],
+   "missed": [],
+   "saved": {
+    "origin_province": "Tianjin",
+    "destination_city": "Atlanta",
+    "goods": "Printed books",
+    "direction": "us_cn"
+   },
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-no_change-027",
+   "kind": "no_change",
+   "lang": "zh",
+   "message": "换成12公斤会贵很多吗？",
+   "expected": {},
+   "outcome": "wrong_write",
+   "wrong": [
+    "weight_kg"
+   ],
+   "missed": [],
+   "saved": {
+    "weight_kg": 12.0
+   },
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-no_change-028",
+   "kind": "no_change",
+   "lang": "zh",
+   "message": "行李箱限重23公斤对吧",
+   "expected": {},
+   "outcome": "correct",
+   "wrong": [],
+   "missed": [],
+   "saved": {},
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-no_change-029",
+   "kind": "no_change",
+   "lang": "zh",
+   "message": "不用改尺寸",
+   "expected": {},
+   "outcome": "correct",
+   "wrong": [],
+   "missed": [],
+   "saved": {},
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-no_change-030",
+   "kind": "no_change",
+   "lang": "en",
+   "message": "Would it be cheaper at 12 kg?",
+   "expected": {},
+   "outcome": "correct",
+   "wrong": [],
+   "missed": [],
+   "saved": {},
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-no_change-031",
+   "kind": "no_change",
+   "lang": "en",
+   "message": "Don't touch the size",
+   "expected": {},
+   "outcome": "correct",
+   "wrong": [],
+   "missed": [],
+   "saved": {},
+   "mode": "workflow",
+   "provider_error": false
+  },
+  {
+   "id": "test2-no_change-032",
+   "kind": "no_change",
+   "lang": "en",
+   "message": "What ZIP codes count as remote?",
+   "expected": {},
+   "outcome": "correct",
+   "wrong": [],
+   "missed": [],
+   "saved": {},
+   "mode": "workflow",
+   "provider_error": false
+  }
+ ]
+}
