@@ -6,12 +6,15 @@ All experiments use Gemini 3.1 Flash-Lite. Logs from December 4 on also record a
 
 | Experiment | Script | Log | Result |
 | --- | --- | --- | --- |
-| Single-turn, 12 cases × 3 runs, three setups | `code/scripts/eval/compare_models.py` | `logs/single_turn_final.json` | pass@1: model only 0.111, + retrieval 0.278, full agent 1.000. pass^3: 1/12, 3/12, 12/12. Replies with an unsupported price or claim: 25, 5, 0 of 36 |
-| Multi-turn, a second model plays the customer | `code/scripts/eval/simulate_users.py` | `logs/multi_turn_*.json` | pass@1 0.73 before fixes (15 conversations), 1.00 after (25 conversations, merged with `--rescore`) |
+| Single-turn, 12 cases × 3 runs, three setups | `code/scripts/eval/compare_models.py` | `logs/single_turn_final.json` | pass@1: model only 0.111, + retrieval 0.278, full agent 1.000. pass^3: 1/12, 3/12, 12/12. Replies with an unsupported price or claim: 25, 5, 0 of 36. The full agent's raw replies before the output checks, scored again: pass@1 0.833 (30/36), pass^3 10/12 |
+| Versions of the agent (v1 first tool agent, v2 prompt fixes, v3 output checks) | `code/scripts/eval/compare_models.py` | `private/model-comparison-*.json` (not in Git) | On the 8 questions every version completed (v1 lost 8 runs to quota errors): pass@1 0.625, 0.667, 1.000; pass^3 5/8, 5/8, 8/8 |
+| Multi-turn, a second model plays the customer | `code/scripts/eval/simulate_users.py` | `logs/multi_turn_*.json` | Before fixes 11/15 completed runs (0.73); after fixes 9/9 (`after_fixes_run1`), then 15/17 in a later run (`after_fixes_run2`: one final price not shown, one weight change not saved). Scored when each run was made |
 | Understanding single messages: which values get saved | `code/scripts/eval/eval_understanding.py` | `logs/understanding_*.json` | Development set (114 generated messages), program only: 0.904. Held-out test2 (32 messages written after the rules): program only 0.688, with the model 0.781 (25/32); 1 wrong value saved |
-| Retrieval of the right rule passage | `code/scripts/eval/eval_retrieval.py` | `logs/retrieval_dense_vs_lexical.json` | Held-out questions, recall@3: BM25 + TF-IDF 13/26, dense embeddings 26/26 |
+| Retrieval of the right rule passage | `code/scripts/eval/eval_retrieval.py` | `logs/retrieval_dense_vs_lexical.json` | Held-out questions, recall@3: BM25 + TF-IDF 13/26, BM25 + dense (RRF) 19/26, dense embeddings 26/26 (dense was chosen after seeing these results) |
 
 Figures: `figures/single_turn_comparison.png` (single-turn comparison) and `figures/agent_iterations.png` (the agent across versions, and the multi-turn runs before and after fixes).
+
+Note on the multi-turn numbers: running `simulate_users.py --rescore` on both after-fix logs with the current scorer gives 25/25, because the scorer was changed after these runs (one short conversation is now counted as a simulator error and left out, and the final-price check now accepts one reply it rejected at the time). We report the scores from the time of each run, as in the report.
 
 `private/` (ignored by Git) keeps every raw run; `logs/` keeps the runs behind the numbers above.
 
