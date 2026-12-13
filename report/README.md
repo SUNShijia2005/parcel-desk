@@ -1,3 +1,3 @@
 # Report
 
-The two-page project summary report (PDF, IEEE two-column) goes here as `SUN_ParcelDesk_2page_report.pdf`. It is due December 13, 2026.
+`SUN_ParcelDesk_2page_report.pdf`: the two-page project summary report (IEEE two-column), submitted December 13, 2026.
